@@ -19,10 +19,7 @@
 package com.hypermax.hooker.home;
 
 import static com.hypermax.libhook.utils.api.DeviceHelper.Miui.isPad;
-import static com.hypermax.libhook.utils.api.DeviceHelper.System.isHyperOSVersion;
-import static com.hypermax.libhook.utils.api.DeviceHelper.System.isMoreHyperOSVersion;
 
-import androidx.annotation.NonNull;
 import androidx.preference.Preference;
 import androidx.preference.SwitchPreference;
 
@@ -34,10 +31,9 @@ import com.hypermax.libhook.rules.home.dock.DockWindowPolicy;
 import fan.preference.ColorPickerPreference;
 import fan.preference.DropDownPreference;
 
-public class HomeDockSettings extends DashboardFragment implements Preference.OnPreferenceChangeListener {
+public class HomeDockSettings extends DashboardFragment {
 
     SwitchPreference mDisableRecentIcon;
-    SwitchPreference mIconAppTitle;
     SwitchPreference mAddDockEnable;
     SwitchPreference mDockHeight;
     Preference mDockBackgroundBlur;
@@ -57,7 +53,6 @@ public class HomeDockSettings extends DashboardFragment implements Preference.On
         mDockHeight = findPreference("prefs_key_home_dock_bg_all_app");
         mDockBackgroundColor = findPreference("prefs_key_home_dock_bg_color");
         mAddDockEnable = findPreference("prefs_key_home_dock_bg_custom_enable");
-        mIconAppTitle = findPreference("prefs_key_home_dock_icon_title");
         mDockUnlockStyle = findPreference("prefs_key_home_dock_unlock_style");
         // The old keyframe mode was removed rather than retuned. Persist the one-way rename so
         // an existing installation visibly selects 重力势能 instead of retaining an orphaned value.
@@ -68,50 +63,20 @@ public class HomeDockSettings extends DashboardFragment implements Preference.On
         }
         mDisableRecentIcon.setVisible(isPad());
 
-        if (isMoreHyperOSVersion(4f)) {
-            mAddDockEnable.setSummary(R.string.home_dock_os4_window_hint);
-            mDockHeight.setVisible(false);
-        }
-
-        if (isPad() && !isHyperOSVersion(4f)) {
-            setFuncHint(mAddDockEnable, 1);
-            setFuncHint(mIconAppTitle, 1);
-            setFuncHint(mDockHeight, 1);
-        }
-
+        mAddDockEnable.setSummary(R.string.home_dock_os4_window_hint);
+        mDockHeight.setVisible(false);
 
         int mBlurMode = PrefsBridge.getStringAsInt("prefs_key_home_dock_add_blur", 0);
         mDockBackgroundBlurEnable = findPreference("prefs_key_home_dock_add_blur");
 
-        if (isMoreHyperOSVersion(4f)) {
-            mDockBackgroundBlurEnable.setEntries(R.array.home_dock_os4_styles);
-            mDockBackgroundBlurEnable.setEntryValues(R.array.home_dock_os4_style_values);
-            mBlurMode = DockWindowPolicy.normalizeBackgroundMode(mBlurMode);
-            mDockBackgroundBlurEnable.setValue(String.valueOf(mBlurMode));
-        } else if (isMoreHyperOSVersion(3f)) {
-            if (mBlurMode == 2) {
-                cleanKey(mDockBackgroundBlurEnable.getKey());
-            }
+        mDockBackgroundBlurEnable.setEntries(R.array.home_dock_os4_styles);
+        mDockBackgroundBlurEnable.setEntryValues(R.array.home_dock_os4_style_values);
+        mBlurMode = DockWindowPolicy.normalizeBackgroundMode(mBlurMode);
+        mDockBackgroundBlurEnable.setValue(String.valueOf(mBlurMode));
 
-            mDockBackgroundBlurEnable.setEntries(R.array.blur_switch_new);
-            mDockBackgroundBlurEnable.setEntryValues(R.array.blur_switch_value_new);
-        }
-
-        setCanBeVisible(mBlurMode);
-        mDockBackgroundBlurEnable.setOnPreferenceChangeListener(this);
+        mDockBackgroundBlur.setVisible(false);
+        mDockBackgroundColor.setVisible(false);
+        findPreference("prefs_key_home_dock_bg_opacity").setVisible(true);
         HomeOS4AdaptationGate.apply(getPreferenceScreen(), getPreferenceScreenResId());
-    }
-
-    @Override
-    public boolean onPreferenceChange(@NonNull Preference preference, Object o) {
-        if (preference == mDockBackgroundBlurEnable) {
-            setCanBeVisible(Integer.parseInt((String) o));
-        }
-        return true;
-    }
-
-    private void setCanBeVisible(int mode) {
-        mDockBackgroundBlur.setVisible(mode == 2 && !isMoreHyperOSVersion(4f));
-        mDockBackgroundColor.setVisible(mode == 0 && !isMoreHyperOSVersion(4f));
     }
 }

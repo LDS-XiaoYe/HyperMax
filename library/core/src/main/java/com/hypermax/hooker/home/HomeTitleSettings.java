@@ -19,8 +19,6 @@
 package com.hypermax.hooker.home;
 
 import static com.hypermax.libhook.utils.api.DeviceHelper.Miui.isPad;
-import static com.hypermax.libhook.utils.api.DeviceHelper.System.isHyperOSVersion;
-import static com.hypermax.libhook.utils.api.DeviceHelper.System.isMoreHyperOSVersion;
 import static com.hypermax.sub.SubPickerActivity.INPUT_MODE;
 
 import android.content.Intent;
@@ -44,8 +42,7 @@ public class HomeTitleSettings extends DashboardFragment {
 
     @Override
     public int getPreferenceScreenResId() {
-        if (isMoreHyperOSVersion(3f)) return R.xml.home_title_new;
-        return R.xml.home_title;
+        return R.xml.home_title_new;
     }
 
     @Override
@@ -66,39 +63,31 @@ public class HomeTitleSettings extends DashboardFragment {
             return true;
         });
 
-        if (isHyperOSVersion(4f)) {
-            mDisableHideTheme.setVisible(isPad());
-        } else {
-            setPreVisible(mDisableHideTheme, isPad());
+        mDisableHideTheme.setVisible(isPad());
+
+        SwitchPreference titleColorOverride = findPreference("prefs_key_home_title_title_color_enable");
+        if (titleColorOverride != null) {
+            titleColorOverride.setVisible(true);
+            var prefs = getSharedPreferences();
+            if (!prefs.contains(titleColorOverride.getKey())) {
+                titleColorOverride.setChecked(prefs.getInt("prefs_key_home_title_title_color", -1) != -1);
+            }
+            findPreference("prefs_key_home_title_title_color").setDependency(titleColorOverride.getKey());
         }
 
-        // Only OS4 uses the native icon scale controls. Keep OS2/OS3 values and UI intact.
-        if (isHyperOSVersion(4f)) {
-            replaceIconSizeForOS4();
-        }
+        replaceIconSizeForOS4();
 
-        Bundle args1 = new Bundle();
-        Bundle args2 = new Bundle();
+        Bundle args = new Bundle();
         mRecommend = new RecommendPreference(requireContext());
         getPreferenceScreen().addPreference(mRecommend);
 
-        args2.putString(":settings:fragment_args_key", "prefs_key_home_other_all_hide_app_activity");
+        args.putString(":settings:fragment_args_key", "prefs_key_home_other_all_hide_app_activity");
         mRecommend.addRecommendView(getString(R.string.home_other_app_icon_hide),
             null,
             HomeOtherSettings.class,
-            args2,
+            args,
             R.string.home_other
         );
-
-        if (!isMoreHyperOSVersion(3f)) {
-            args1.putString(":settings:fragment_args_key", "prefs_key_home_other_shortcut_background_blur");
-            mRecommend.addRecommendView(getString(R.string.home_other_shortcut_background_blur),
-                null,
-                HomeOtherSettings.class,
-                args1,
-                R.string.home_other
-            );
-        }
 
         HomeOS4AdaptationGate.apply(getPreferenceScreen(), getPreferenceScreenResId());
     }
@@ -113,6 +102,10 @@ public class HomeTitleSettings extends DashboardFragment {
         findPreference("prefs_key_home_layout_small_folder_scale").setVisible(true);
         findPreference("prefs_key_home_layout_big_folder_scale_enable").setVisible(true);
         findPreference("prefs_key_home_layout_big_folder_scale").setVisible(true);
+        findPreference("prefs_key_home_layout_medium_folder_horizontal_scale_enable").setVisible(true);
+        findPreference("prefs_key_home_layout_medium_folder_horizontal_scale").setVisible(true);
+        findPreference("prefs_key_home_layout_medium_folder_vertical_scale_enable").setVisible(true);
+        findPreference("prefs_key_home_layout_medium_folder_vertical_scale").setVisible(true);
         findPreference("prefs_key_home_layout_widget_scale_enable").setVisible(true);
         findPreference("prefs_key_home_layout_widget_scale").setVisible(true);
 

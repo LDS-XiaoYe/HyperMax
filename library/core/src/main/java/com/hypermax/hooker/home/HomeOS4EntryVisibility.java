@@ -6,8 +6,8 @@ import com.hypermax.core.R;
 public final class HomeOS4EntryVisibility {
     private HomeOS4EntryVisibility() {}
 
-    public static boolean isHidden(int xml, String key, boolean xmlHidden, boolean os4) {
-        if (!os4 || key == null) return xmlHidden;
+    public static boolean isHidden(int xml, String key, boolean xmlHidden) {
+        if (key == null) return xmlHidden;
         if (xml == R.xml.home_title_new) {
             if ("prefs_key_home_title_icon_size_enable".equals(key)
                 || "prefs_key_home_title_icon_size".equals(key)) return true;
@@ -17,6 +17,10 @@ public final class HomeOS4EntryVisibility {
                 || "prefs_key_home_layout_small_folder_scale".equals(key)
                 || "prefs_key_home_layout_big_folder_scale_enable".equals(key)
                 || "prefs_key_home_layout_big_folder_scale".equals(key)
+                || "prefs_key_home_layout_medium_folder_horizontal_scale_enable".equals(key)
+                || "prefs_key_home_layout_medium_folder_horizontal_scale".equals(key)
+                || "prefs_key_home_layout_medium_folder_vertical_scale_enable".equals(key)
+                || "prefs_key_home_layout_medium_folder_vertical_scale".equals(key)
                 || "prefs_key_home_layout_widget_scale_enable".equals(key)
                 || "prefs_key_home_layout_widget_scale".equals(key)) return false;
         } else if (xml == R.xml.home_layout) {

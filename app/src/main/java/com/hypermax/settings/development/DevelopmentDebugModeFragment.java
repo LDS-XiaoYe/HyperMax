@@ -50,8 +50,6 @@ public class DevelopmentDebugModeFragment extends SettingsPreferenceFragment {
     SwitchPreference mDebugMode;
 
     DropDownPreference mHomeVersion;
-    DropDownPreference mSecurityVersion;
-    DropDownPreference mCameraVersion;
     EditTextPreference mEditHomeVersion;
 
     @Override
@@ -63,8 +61,6 @@ public class DevelopmentDebugModeFragment extends SettingsPreferenceFragment {
     public void initPrefs() {
         mDebugMode = findPreference("prefs_key_development_debug_mode");
         mHomeVersion = findPreference("prefs_key_debug_mode_home");
-        mSecurityVersion = findPreference("prefs_key_debug_mode_security");
-        mCameraVersion = findPreference("prefs_key_debug_mode_camera");
         mEditHomeVersion = findPreference("prefs_key_debug_mode_home_edit");
 
         mDebugMode.setOnPreferenceChangeListener((preference, newValue) -> {
@@ -100,9 +96,6 @@ public class DevelopmentDebugModeFragment extends SettingsPreferenceFragment {
             return true;
         });
 
-        setSimpleDropDownListener(mSecurityVersion, "com.miui.securitycenter");
-        setSimpleDropDownListener(mCameraVersion, "com.android.camera");
-
         mEditHomeVersion.setOnPreferenceChangeListener((preference, newValue) -> {
             int newVal = parseIntSafe(newValue);
             DebugModeUtils.INSTANCE.setChooseResult("com.miui.home", newVal);
@@ -110,15 +103,6 @@ public class DevelopmentDebugModeFragment extends SettingsPreferenceFragment {
         });
 
         setPreference();
-    }
-
-    private void setSimpleDropDownListener(DropDownPreference pref, String packageName) {
-        if (pref == null) return;
-        pref.setOnPreferenceChangeListener((preference, newValue) -> {
-            int newVal = parseIntSafe(newValue);
-            DebugModeUtils.INSTANCE.setChooseResult(packageName, newVal);
-            return true;
-        });
     }
 
     private int parseIntSafe(Object value) {

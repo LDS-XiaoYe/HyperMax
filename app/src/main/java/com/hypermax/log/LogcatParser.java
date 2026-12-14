@@ -36,6 +36,10 @@ final class LogcatParser {
     }
 
     void line(String line) {
+        // Outside a module record only a matching header can start one.
+        // Inside a record every header still terminates multiline output.
+        if (current == null && (!line.startsWith("[")
+            || (!line.contains("/HyperMax") && !line.contains("/HomeTweaks")))) return;
         Matcher next = HEADER.matcher(line);
         if (next.matches()) {
             finish();

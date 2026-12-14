@@ -12,7 +12,6 @@ import com.hypermax.R;
 import com.hypermax.home.Header;
 
 import fan.core.utils.HyperMaterialUtils;
-import fan.core.utils.RomUtils;
 
 public class CustomOrderViewHolder extends RecyclerView.ViewHolder {
 
@@ -42,7 +41,7 @@ public class CustomOrderViewHolder extends RecyclerView.ViewHolder {
 
     public final void setBackground(View view) {
         if (view != null) {
-            int bgResId = HyperMaterialUtils.isFeatureEnable(view.getContext()) && RomUtils.getHyperOsVersion() >= 2 ? R.drawable.item_card_bg_blur : R.drawable.item_card_bg;
+            int bgResId = HyperMaterialUtils.isFeatureEnable(view.getContext()) ? R.drawable.item_card_bg_blur : R.drawable.item_card_bg;
             view.setBackground(view.getContext().getResources().getDrawable(bgResId));
         }
     }

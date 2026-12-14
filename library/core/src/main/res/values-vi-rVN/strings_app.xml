@@ -1630,7 +1630,7 @@
     <string name="mediaeditor_unlock_cloud_custom_photo_desc">Chỉ hỗ trợ các phiên bản 2.0.9.0.6 trở lên và có thể bị ảnh hưởng bởi cấu hình Xiaomi Cloud Control.</string>
     <string name="security_center_disable_safepay_auto_check">Tắt tính năng kiểm tra tự động cho các ứng dụng</string>
     <string name="weather_unlock_blur_title">Mở khóa các vật liệu tiên tiến toàn cầu</string>
-    <string name="weather_unlock_blur_desc">Chỉ một số phiên bản nhất định được hỗ trợ và thiết bị cần chạy hệ điều hành HyperOS3 trở lên</string>
+    <string name="weather_unlock_blur_desc">Chỉ một số phiên bản nhất định được hỗ trợ</string>
     <string name="misound_bluetooth_category">Hiệu ứng âm thanh</string>
     <string name="misound_bluetooth_lock_selection">Khóa lựa chọn hiệu ứng âm thanh</string>
     <string name="misound_bluetooth_lock_selection_desc">Không nên chuyển đổi hiệu ứng âm thanh khi đang kết nối tai nghe</string>
@@ -1643,7 +1643,6 @@
     <string name="development_tools">Gỡ lỗi</string>
     <string name="development_system">Trình quản lý</string>
     <string name="development_cache">Bộ nhớ đệm &amp; Log</string>
-    <string name="settings_float_nav">Thanh đáy nổi</string>
     <string name="system_framework_bypass_force_mi_appstore_desc">Tránh việc tự động chuyển hướng người dùng đến Xiaomi App Store mà không hỏi ý kiến, đồng thời cho phép người dùng lựa chọn các cửa hàng ứng dụng của bên thứ ba</string>
     <string name="milink_unlock_send_app">Mở khóa tất cả các ứng dụng chuyển tệp</string>
     <string name="milink_unlock_send_app_desc">Bạn cần chọn thêm phạm vi cho \"com.xiaomi.mirror\"</string>

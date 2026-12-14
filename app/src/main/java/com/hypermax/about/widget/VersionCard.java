@@ -37,7 +37,6 @@ import androidx.core.app.NotificationCompat;
 import com.hypermax.BuildConfig;
 import com.hypermax.R;
 import com.hypermax.about.controller.AboutAnimationController;
-import com.hypermax.common.log.AndroidLog;
 import com.hypermax.common.view.CubicEaseOutInterpolater;
 import com.hypermax.libhook.utils.api.DisplayUtils;
 import com.hypermax.utils.EggHelper;
@@ -50,9 +49,6 @@ import java.security.SecureRandom;
 import java.util.Random;
 
 import fan.cardview.HyperCardView;
-import fan.core.utils.MiuiBlurUtils;
-import fan.device.DeviceUtils;
-import fan.internal.utils.ViewUtils;
 
 
 public class VersionCard extends FrameLayout implements View.OnClickListener {
@@ -64,7 +60,6 @@ public class VersionCard extends FrameLayout implements View.OnClickListener {
 
     private View mIconView;
     private ImageView mIconImageView;
-    private ImageView mTextIconImageView;
 
     private CubicEaseOutInterpolater mInterpolater;
     private boolean mNeedStartAnim = true;
@@ -73,7 +68,6 @@ public class VersionCard extends FrameLayout implements View.OnClickListener {
     private HyperCardView mUpdateText;
     private ViewGroup mVersionLayout;
     private TextView mVersionNameText;
-    private int mModeValue = 0;
     public AboutAnimationController mAboutAnimationController;
     private int mScrollValue = 0;
     private String mVersionName;
@@ -112,7 +106,6 @@ public class VersionCard extends FrameLayout implements View.OnClickListener {
 
         mIconView = findViewById(R.id.app_logo);
         mIconImageView = findViewById(R.id.app_logo_view);
-        mTextIconImageView = findViewById(R.id.app_text_logo_view);
         mVersionNameText = findViewById(R.id.app_version_text);
         mVersionLayout = findViewById(R.id.version_layout);
 
@@ -146,7 +139,6 @@ public class VersionCard extends FrameLayout implements View.OnClickListener {
             mHandler.sendEmptyMessageDelayed(0, 1500L);
         }
         setEgg();
-        setLogoBlur();
     }
 
     private void showEmojiBurst(View anchor, String emoji) {
@@ -430,48 +422,6 @@ public class VersionCard extends FrameLayout implements View.OnClickListener {
             mUpdateText.setClickable(true);
             mUpdateText.setOnClickListener(this);
         }
-    }
-
-    private void setLogoBlur() {
-        int logoView = isAprilFoolsThemeView ? R.drawable.ic_hyperceiler_logo_sp : R.drawable.ic_hyperceiler_logo;
-        int textView = isAprilFoolsThemeView ? R.drawable.ic_text_logo_sp : R.drawable.ic_text_logo;
-        int textViewLite = isAprilFoolsThemeView ? R.drawable.ic_text_logo_lite_sp : R.drawable.ic_text_logo_lite;
-        if (!DeviceUtils.isMiuiLiteRom() && MiuiBlurUtils.isEnable() && MiuiBlurUtils.isEffectEnable(getContext())) {
-            MiuiBlurUtils.setBackgroundBlur(mRootView, (int) ((getResources().getDisplayMetrics().density * 50.0f) + 0.5f));
-            MiuiBlurUtils.setViewBlurMode(mRootView, 0);
-            int[] logoColors = {
-                getResources().getColor(R.color.app_about_logo_color1),
-                getResources().getColor(R.color.app_about_logo_color2),
-                getResources().getColor(R.color.app_about_logo_color3)
-            };
-            if (ViewUtils.isNightMode(getContext().getApplicationContext())) {
-                mModeValue = 18;
-            } else {
-                mModeValue = 19;
-            }
-            enableTextBlur(mIconImageView, true, logoColors, new int[]{mModeValue, 100, 106});
-            mIconImageView.setBackgroundResource(logoView);
-
-            enableTextBlur(mTextIconImageView, true, logoColors, new int[]{mModeValue, 100, 106});
-            mTextIconImageView.setBackgroundResource(textView);
-
-            AndroidLog.d("VersionCard", "startLogoBlur: enabled");
-        } else {
-            mIconImageView.setBackgroundResource(logoView);
-            mTextIconImageView.setBackgroundResource(textViewLite);
-        }
-    }
-
-    private void enableTextBlur(View view, boolean z, int[] iArr, int[] iArr2) {
-        if (z) {
-            MiuiBlurUtils.setViewBlurMode(view, 3);
-            for (int i = 0; i < iArr.length; i++) {
-                MiuiBlurUtils.addBackgroundBlenderColor(view, iArr[i], iArr2[i]);
-            }
-            return;
-        }
-        MiuiBlurUtils.setViewBlurMode(view, 0);
-        MiuiBlurUtils.clearBackgroundBlendConfig(view);
     }
 
     public void setCardClickView(View view, View view2) {

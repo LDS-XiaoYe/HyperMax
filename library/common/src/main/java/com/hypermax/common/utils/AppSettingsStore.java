@@ -16,19 +16,17 @@ import java.util.Map;
 public final class AppSettingsStore {
 
     private static final String TAG = "AppSettingsStore";
-    private static final Uri GLOBAL_URI = Uri.parse("content://hyperceiler.provider.settings/global");
+    private static final Uri GLOBAL_URI = Uri.parse("content://hypermax.provider.settings/global");
     private static final String COLUMN_NAME = "name";
     private static final String COLUMN_VALUE = "value";
 
     public static final String KEY_HIDE_APP_ICON = "settings_hide_app_icon";
-    public static final String KEY_FLOAT_NAV = "settings_float_nav";
     public static final String KEY_SCOPE_SYNC = "settings_scope_sync";
     public static final String KEY_ICON = "settings_icon";
     public static final String KEY_ICON_MODE = "settings_icon_mode";
     public static final String KEY_APP_LANGUAGE = "settings_app_language";
 
     public static final String PREF_HIDE_APP_ICON = "prefs_key_settings_hide_app_icon";
-    public static final String PREF_FLOAT_NAV = "prefs_key_settings_float_nav";
     public static final String PREF_SCOPE_SYNC = "prefs_key_settings_scope_sync";
     public static final String PREF_ICON = "prefs_key_settings_icon";
     public static final String PREF_ICON_MODE = "prefs_key_settings_icon_mode";
@@ -43,14 +41,6 @@ public final class AppSettingsStore {
 
     public static void setHideAppIconEnabled(@Nullable Context context, boolean enabled) {
         putBoolean(context, KEY_HIDE_APP_ICON, PREF_HIDE_APP_ICON, enabled);
-    }
-
-    public static boolean isFloatNavEnabled(@Nullable Context context) {
-        return getBoolean(context, KEY_FLOAT_NAV, PREF_FLOAT_NAV, false);
-    }
-
-    public static void setFloatNavEnabled(@Nullable Context context, boolean enabled) {
-        putBoolean(context, KEY_FLOAT_NAV, PREF_FLOAT_NAV, enabled);
     }
 
     public static boolean isScopeSyncEnabled(@Nullable Context context) {
@@ -113,7 +103,6 @@ public final class AppSettingsStore {
 
         Map<String, ?> allPrefs = PrefsBridge.getAll();
         syncBooleanIfPresent(context, allPrefs, PREF_HIDE_APP_ICON, KEY_HIDE_APP_ICON, true);
-        syncBooleanIfPresent(context, allPrefs, PREF_FLOAT_NAV, KEY_FLOAT_NAV, false);
         syncBooleanIfPresent(context, allPrefs, PREF_SCOPE_SYNC, KEY_SCOPE_SYNC, false);
         syncIntIfPresent(context, allPrefs, PREF_ICON, KEY_ICON, 0);
         syncIntIfPresent(context, allPrefs, PREF_ICON_MODE, KEY_ICON_MODE, 0);
@@ -122,7 +111,6 @@ public final class AppSettingsStore {
 
     public static void resetGlobalToDefaults(@Nullable Context context) {
         putGlobalString(context, KEY_HIDE_APP_ICON, Boolean.toString(true));
-        putGlobalString(context, KEY_FLOAT_NAV, Boolean.toString(false));
         putGlobalString(context, KEY_SCOPE_SYNC, Boolean.toString(false));
         putGlobalString(context, KEY_ICON, Integer.toString(0));
         putGlobalString(context, KEY_ICON_MODE, Integer.toString(0));

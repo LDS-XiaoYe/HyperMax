@@ -20,8 +20,6 @@
 package com.hypermax.hooker;
 
 
-import static com.hypermax.libhook.utils.api.DeviceHelper.System.isMoreHyperOSVersion;
-import static com.hypermax.libhook.utils.api.DeviceHelper.System.isHyperOSVersion;
 
 import android.content.Context;
 import android.app.Activity;
@@ -57,10 +55,7 @@ public class HomeFragment extends DashboardFragment {
 
     @Override
     public int getPreferenceScreenResId() {
-        if (isMoreHyperOSVersion(3f)) {
-            return R.xml.home_new;
-        }
-        return R.xml.home;
+        return R.xml.home_new;
     }
 
     public static boolean isHyperOsPackage(Context context, String packageName) {
@@ -95,7 +90,7 @@ public class HomeFragment extends DashboardFragment {
         if (mHeaderHomeIsRust != null) mHeaderHomeIsRust.setVisible(mHomeIsRuntime);
         updateRuntimeSupportWarning();
         if (findPreference("prefs_key_home_os4_unadapted_tip") != null) {
-            findPreference("prefs_key_home_os4_unadapted_tip").setVisible(isHyperOSVersion(4f));
+            findPreference("prefs_key_home_os4_unadapted_tip").setVisible(true);
         }
     }
 

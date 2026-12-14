@@ -6,7 +6,6 @@ import androidx.fragment.app.FragmentActivity;
 
 import fan.bottomsheet.BottomSheetBehavior;
 import fan.core.utils.HyperMaterialUtils;
-import fan.core.utils.RomUtils;
 
 public class CustomOrderBottomSheetModel extends CustomBottomSheetModel {
 
@@ -23,7 +22,7 @@ public class CustomOrderBottomSheetModel extends CustomBottomSheetModel {
         behavior.setFixedHeightRatioEnabled(false);
         behavior.setState(3);
 
-        if (HyperMaterialUtils.isFeatureEnable(mActivity) && RomUtils.getHyperOsVersion() >= 2) {
+        if (HyperMaterialUtils.isFeatureEnable(mActivity)) {
             behavior.setModeConfig(0);
             applyBlur(true);
         }

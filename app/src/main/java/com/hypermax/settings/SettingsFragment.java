@@ -60,6 +60,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
+import com.hypermax.common.utils.GlassPopupBridge;
 import fan.appcompat.app.AlertDialog;
 import fan.internal.utils.ViewUtils;
 import fan.preference.DropDownPreference;
@@ -68,7 +69,6 @@ import fan.provision.OobeUtils;
 public class SettingsFragment extends BasePreferenceFragment
     implements Preference.OnPreferenceClickListener, Preference.OnPreferenceChangeListener {
 
-    SwitchPreference mFloatBottomPreference;
     DropDownPreference mIconModePreference;
     DropDownPreference mIconModeValue;
     SwitchPreference mHideAppIcon;
@@ -118,14 +118,12 @@ public class SettingsFragment extends BasePreferenceFragment
         int iconModeStyle = AppSettingsStore.getIconModeIndex(requireContext());
         int languageIndex = LanguageHelper.getCurrentLanguageIndex(requireContext());
         boolean hideAppIconEnabled = AppSettingsStore.isHideAppIconEnabled(requireContext());
-        boolean isFloating = AppSettingsStore.isFloatNavEnabled(requireContext());
         boolean scopeSyncEnabled = AppSettingsStore.isScopeSyncEnabled(requireContext());
 
         mIconModePreference = findPreference("prefs_key_settings_icon");
         mIconModeValue = findPreference("prefs_key_settings_icon_mode");
         mLanguage = findPreference("prefs_key_settings_app_language");
         mHideAppIcon = findPreference("prefs_key_settings_hide_app_icon");
-        mFloatBottomPreference = findPreference("prefs_key_settings_float_nav");
         mLogLevel = findPreference("prefs_key_log_level_v2");
         mScopeSyncPreference = findPreference("prefs_key_settings_scope_sync");
         mScopePreference = findPreference("prefs_key_settings_scope");
@@ -134,9 +132,6 @@ public class SettingsFragment extends BasePreferenceFragment
 
         if (mHideAppIcon != null) {
             mHideAppIcon.setPersistent(false);
-        }
-        if (mFloatBottomPreference != null) {
-            mFloatBottomPreference.setPersistent(false);
         }
         if (mScopeSyncPreference != null) {
             mScopeSyncPreference.setPersistent(false);
@@ -155,9 +150,6 @@ public class SettingsFragment extends BasePreferenceFragment
 
         if (mHideAppIcon != null) {
             mHideAppIcon.setChecked(hideAppIconEnabled);
-        }
-        if (mFloatBottomPreference != null) {
-            mFloatBottomPreference.setChecked(isFloating);
         }
         if (mScopeSyncPreference != null) {
             mScopeSyncPreference.setChecked(scopeSyncEnabled);
@@ -208,12 +200,6 @@ public class SettingsFragment extends BasePreferenceFragment
                 return true;
             });
         }
-
-        mFloatBottomPreference.setOnPreferenceChangeListener((preference, newValue) -> {
-            boolean enabled = Boolean.TRUE.equals(newValue);
-            AppSettingsStore.setFloatNavEnabled(requireContext(), enabled);
-            return true;
-        });
 
         if (mScopeSyncPreference != null) {
             updateScopePreferenceTitle(scopeSyncEnabled);
@@ -408,7 +394,7 @@ public class SettingsFragment extends BasePreferenceFragment
                 showDialog(
                     getString(com.hypermax.core.R.string.rest_success),
                     getString(com.hypermax.core.R.string.rest_success_message),
-                    (dialog, which) -> restartApp()
+                    this::restartApp
                 );
                 return;
             }
@@ -468,7 +454,7 @@ public class SettingsFragment extends BasePreferenceFragment
             showDialog(
                 getString(com.hypermax.core.R.string.rest_success),
                 restoreMessage,
-                (dialog, which) -> restartApp()
+                this::restartApp
             );
         });
     }
@@ -502,22 +488,21 @@ public class SettingsFragment extends BasePreferenceFragment
 
     private void showScopeAuthorizationNotice(Set<String> newlyAddedScopes, Runnable onConfirmed) {
         String scopeList = TextUtils.join("、", newlyAddedScopes);
-        new AlertDialog.Builder(requireContext())
-            .setTitle(com.hypermax.core.R.string.rest_scope_authorize_title)
-            .setMessage(getString(com.hypermax.core.R.string.rest_scope_authorize_notice, scopeList))
-            .setPositiveButton(android.R.string.ok, (dialog, which) -> onConfirmed.run())
-            .show();
+        showDialog(getString(com.hypermax.core.R.string.rest_scope_authorize_title),
+            getString(com.hypermax.core.R.string.rest_scope_authorize_notice, scopeList), onConfirmed);
     }
 
     private void showDialog(String title, String message) {
         showDialog(title, message, null);
     }
 
-    private void showDialog(String title, String message, android.content.DialogInterface.OnClickListener onClickListener) {
+    private void showDialog(String title, String message, Runnable onConfirmed) {
+        Runnable confirm = () -> { if (onConfirmed != null) onConfirmed.run(); };
+        if (GlassPopupBridge.showNotice(requireContext(), title, message, confirm)) return;
         new AlertDialog.Builder(requireContext())
             .setTitle(title)
             .setMessage(message)
-            .setPositiveButton(android.R.string.ok, onClickListener)
+            .setPositiveButton(android.R.string.ok, (dialog, which) -> confirm.run())
             .show();
     }
 

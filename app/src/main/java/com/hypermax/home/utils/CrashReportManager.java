@@ -14,9 +14,7 @@ import java.util.StringJoiner;
 public class CrashReportManager {
     private static final Map<String, Integer> NAME_MAP = Map.of(
         "com.android.systemui", com.hypermax.core.R.string.system_ui,
-        "com.android.settings", com.hypermax.core.R.string.system_settings,
-        "com.miui.home", com.hypermax.core.R.string.mihome,
-        "com.miui.securitycenter", com.hypermax.core.R.string.security_center_hyperos
+        "com.miui.home", com.hypermax.core.R.string.mihome
     );
 
     public static List<String> getCrashList() {

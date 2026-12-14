@@ -1,3 +1,4 @@
+#include "nativehook/android_diagnostics.h"
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 #include "dock_native_layout.h"
 #include "dock_native_resolver.h"
@@ -8,6 +9,8 @@
 #include "nativehook/code_patch_io.h"
 #include "nativehook/inline_hook_backend.h"
 #include "nativehook/memory_io.h"
+#include "home_recent_statusbar.h"
+#include "nativehook/safe_mode.h"
 
 #include <android/log.h>
 #include <dlfcn.h>
@@ -86,15 +89,20 @@ extern std::atomic<uint64_t> dock_motion_active_callbacks;
 extern std::atomic<uint32_t> dock_motion_subscribed;
 }
 
+// Translation-unit boundary for the layout host. Registration and readiness
+// are one operation under the guard lock, so a concurrent guard maintenance
+// pass cannot revoke the guard between the check and the page registration.
+bool home_madvise_protect_range(uintptr_t address, size_t bytes, bool first_render);
+
 namespace {
 constexpr char kTag[] = "HyperMax.DockNative";
+// Defined after the maintenance loop; the loop calls it once per pass.
+void maybe_install_madvise_guard();
 constexpr size_t kTargetCount = 3;
 constexpr size_t kPatchBytes = 4 * sizeof(uint32_t);
 constexpr unsigned kInventorySettlingScans = 3;
 constexpr unsigned kScanCooldownChecks = 4;
 
-// Defined after the maintenance loop; the loop calls it once per pass.
-void maybe_install_madvise_guard();
 // Defined with the page-lifetime policy; used by the slot host as protect_range.
 bool protect_patch_range(uintptr_t address, size_t bytes);
 // Bounded retries for the page-lifetime guard before it reports unavailable.
@@ -832,6 +840,9 @@ HookBank make_bank(size_t index, const ResolvedInstance &instance) {
             *instance.unlock_original_words};
         bank.unlock_available = true;
     }
+    const char* ids[]={"home.dock.motion.scale","home.dock.motion.animate","home.dock.motion.set"};
+    for(size_t i=0;i<bank.slots.size();++i)bank.slots[i].diagnostic_id=ids[i];
+    bank.unlock_slots[0].diagnostic_id="home.dock.motion.unlock";
     return bank;
 }
 
@@ -872,6 +883,10 @@ nhk::InlineHookHost<kPatchBytes / sizeof(uint32_t)> &slot_host() {
         };
         value.protect_range = [](uintptr_t address, size_t bytes) {
             return protect_patch_range(address, bytes);
+        };
+        value.on_diagnostic=[](const nhk::DiagnosticEvent& event){
+            size_t index=event.file_offset; // image-relative evidence; does not dereference a target
+            nhk::android_diagnostics::bank("home.dock.motion",index,event,"Dock 动画跟随");
         };
         value.on_guard = [](const nhk::HookEvent &event) {
             dock_motion_guard_events.fetch_add(1, std::memory_order_relaxed);
@@ -1177,6 +1192,10 @@ bool maintain_dock_motion_hooks_impl(bool force) {
 //                      is kept published and no further install is attempted
 std::atomic<uint32_t> madvise_guard_state{0};
 std::atomic<uint32_t> madvise_guard_attempts{0};
+// The health and layout workers may both ask for protection. This mutex spans
+// that check and the protected-page table publication; without it, guard
+// maintenance could revoke state 1 after the check but before registration.
+std::mutex madvise_guard_mutex;
 // Published before the GOT slot can reach the replacement; the hook reads it
 // with acquire semantics. Never cleared while a replacement may still be
 // reachable - clearing it would turn the runtime's own madvise into a failure.
@@ -1184,6 +1203,7 @@ std::atomic<void *> g_real_madvise{nullptr};
 // Install record, so the guard can be re-verified against the live slots
 // instead of being assumed healthy for process life.
 std::vector<nhk::GotHook<>> g_madvise_hooks;
+uint64_t g_madvise_diagnostic_epoch=0;
 
 // Explicit budget: a snapshot larger than this is refused outright rather than
 // silently truncated. An image whose tables sit above the first few megabytes
@@ -1242,29 +1262,33 @@ struct RuntimeContainerProbe {
     std::string path;
     uint64_t inode = 0;
     std::optional<std::pair<uint64_t, uint64_t>> entry;
+    uint64_t retry_at_ns = 0;
 };
 
 constexpr size_t kRuntimeContainerProbeLimit = 8;
-// Only ever touched with `hook_mutex` held: the guard install and maintenance
-// passes are both driven from the single maintenance worker. Probing an APK
-// reads its tail and central directory, so the answer is cached for the process
-// lifetime instead of once per pass.
+// Both callers hold madvise_guard_mutex. ZIP lookup also returns an empty
+// result on read failure, so only a found entry survives for the cache lifetime.
 std::vector<RuntimeContainerProbe> runtime_container_probes;
 
-/** Stored `libhyper_os_flutter.so` entry of a container, probed at most once. */
 std::optional<std::pair<uint64_t, uint64_t>> runtime_container_entry(
-    const std::string &path, uint64_t inode) {
-    for (const auto &probe : runtime_container_probes) {
-        if (probe.path == path && probe.inode == inode) return probe.entry;
+    std::string_view path, uint64_t inode, uint64_t now_ns) {
+    auto cached = std::ranges::find_if(runtime_container_probes, [&](const auto &probe) {
+        return probe.path == path && probe.inode == inode;
+    });
+    if (cached == runtime_container_probes.end()) {
+        if (runtime_container_probes.size() >= kRuntimeContainerProbeLimit) {
+            // A late executable mapping must get a probe even when preloads
+            // occupied all of the cache entries during startup.
+            runtime_container_probes.erase(runtime_container_probes.begin());
+        }
+        runtime_container_probes.push_back({std::string(path), inode, {}});
+        cached = std::prev(runtime_container_probes.end());
     }
-    if (runtime_container_probes.size() >= kRuntimeContainerProbeLimit) return std::nullopt;
-    RuntimeContainerProbe probe;
-    probe.path = path;
-    probe.inode = inode;
-    probe.entry = nhk::zip_stored_entry(path, "libhyper_os_flutter.so");
-    const auto entry = probe.entry;
-    runtime_container_probes.push_back(std::move(probe));
-    return entry;
+    if (cached->entry || now_ns < cached->retry_at_ns) return cached->entry;
+    cached->entry = nhk::zip_stored_entry(cached->path, "libhyper_os_flutter.so");
+    const uint64_t delay_ns = 5000000000ULL;
+    cached->retry_at_ns = now_ns <= UINT64_MAX - delay_ns ? now_ns + delay_ns : UINT64_MAX;
+    return cached->entry;
 }
 
 /**
@@ -1309,22 +1333,27 @@ bool runtime_candidate_loaded(const std::vector<nhk::FileMapping> &all,
 }
 
 std::optional<RuntimeImageTarget> identify_runtime_image(
-    const std::vector<nhk::FileMapping> &all) {
+    const std::vector<nhk::FileMapping> &all, uint64_t now_ns) {
     for (const auto &mapping : all) {
         if (!flutter_runtime_path(mapping.path)) continue;
         RuntimeImageTarget target{
             std::string(nhk::strip_deleted(mapping.path)), 0, UINT64_MAX};
         if (runtime_candidate_loaded(all, target)) return target;
     }
+    std::vector<std::pair<std::string_view, uint64_t>> checked;
     for (const auto &mapping : all) {
-        if (mapping.writable || mapping.path.empty() || mapping.path.front() != '/') continue;
-        const std::string_view path = nhk::strip_deleted(mapping.path);
-        if (!path.ends_with(".apk")) continue;
-        const auto entry = runtime_container_entry(std::string(path), mapping.inode);
+        // A resource-only APK cannot be the executable Flutter image.
+        if (!mapping.executable || mapping.writable || !mapping.inode) continue;
+        const auto path = nhk::strip_deleted(mapping.path);
+        const auto key = std::pair{path, mapping.inode};
+        if (!path.ends_with(".apk") || std::ranges::find(checked, key) != checked.end()) continue;
+        const bool launcher_apk = path.find("/com.miui.home") != std::string_view::npos;
+        if (!launcher_apk && checked.size() >= kRuntimeContainerProbeLimit) continue;
+        checked.push_back(key);
+        const auto entry = runtime_container_entry(path, mapping.inode, now_ns);
         if (!entry) continue;
         const uint64_t begin = page_down(entry->first);
         const uint64_t end = page_up(entry->first + entry->second);
-        if (mapping.file_offset < begin || mapping.file_offset >= end) continue;
         RuntimeImageTarget target{std::string(path), begin, end};
         if (runtime_candidate_loaded(all, target)) return target;
     }
@@ -1414,15 +1443,7 @@ bool read_pointer_safely(uintptr_t slot, const void *&value) {
  * between must be registered, and a full table refuses the range.
  */
 bool protect_patch_range(uintptr_t address, size_t bytes) {
-    if (bytes == 0 || nhk::add_overflows(address, bytes)) return false;
-    const uint64_t page = host_page_size();
-    const uintptr_t first = static_cast<uintptr_t>(page_down(address));
-    const uintptr_t last = static_cast<uintptr_t>(page_down(address + bytes - 1));
-    for (uintptr_t current = first; current <= last; current += page) {
-        if (!nhk::add_protected_page(current)) return false;
-        if (current > UINTPTR_MAX - page) break; // Defensive: no wrap-around loop.
-    }
-    return true;
+    return home_madvise_protect_range(address, bytes, false);
 }
 
 /**
@@ -1495,6 +1516,7 @@ void maintain_madvise_guard() {
         // through it), and let the next install pass discover the new one.
         if (logged_outcome != 1) {
             logged_outcome = 1;
+            nhk::android_diagnostics::emit("home.dock.madvise","Dock 页保护","NATIVE_GOT","GENERATION_CHANGED","IMAGE_GENERATION","GENERATION_CHANGED",std::to_string(g_madvise_diagnostic_epoch),"Existing maintenance proved that the recorded image generation disappeared; no old address written");
             __android_log_print(ANDROID_LOG_INFO, kTag,
                 "madvise guard generation changed; rediscovering the runtime image");
         }
@@ -1560,6 +1582,7 @@ void maintain_madvise_guard() {
         // leave it alone, keep the forward target, and stop trying.
         if (logged_outcome != 2) {
             logged_outcome = 2;
+            nhk::android_diagnostics::emit("home.dock.madvise","Dock 页保护","NATIVE_GOT","DEGRADED","GOT_HEALTH","FOREIGN_MODIFICATION",std::to_string(g_madvise_diagnostic_epoch),"Existing GOT health check observed third-party takeover; original policy retained");
             __android_log_print(ANDROID_LOG_WARN, kTag,
                 "madvise guard slot taken over by a third party; leaving it alone");
         }
@@ -1571,6 +1594,7 @@ void maintain_madvise_guard() {
         // a fresh install pass is safe again.
         if (logged_outcome != 3) {
             logged_outcome = 3;
+            nhk::android_diagnostics::emit("home.dock.madvise","Dock 页保护","NATIVE_GOT","DEGRADED","GOT_HEALTH","HOOK_LOST",std::to_string(g_madvise_diagnostic_epoch),"Existing GOT health check observed original pointers; existing recovery policy retained");
             __android_log_print(ANDROID_LOG_INFO, kTag,
                 "madvise guard slots returned to original; re-arming");
         }
@@ -1597,18 +1621,18 @@ void report_guard_pending(const std::string &key, const std::string &detail) {
         "madvise guard pending: %s", detail.c_str());
 }
 
-void maybe_install_madvise_guard() {
+void maybe_install_madvise_guard_locked(bool first_render = false) {
     // The generation check walks /proc/self/maps, which is not free. The guard settles once and
     // is re-checked every ~40 passes (tens of seconds) instead of every fourth pass.
     static std::atomic<uint32_t> maintain_tick{0};
-    if (maintain_tick.fetch_add(1, std::memory_order_relaxed) % 40U == 0U) {
+    if (!first_render && maintain_tick.fetch_add(1, std::memory_order_relaxed) % 40U == 0U) {
         maintain_madvise_guard();
     }
     static uint64_t retry_at_ns = 0;
     static unsigned pending_failures = 0;
     const uint64_t now_ns = monotonic_now_ns();
     const uint32_t state = madvise_guard_state.load(std::memory_order_acquire);
-    if (state == 0U && now_ns && now_ns < retry_at_ns) return;
+    if (!first_render && state == 0U && now_ns && now_ns < retry_at_ns) return;
     if (state == 1U || state == 2U || state == 4U) return; // Settled (or residual).
     uint32_t expected = 0;
     if (!madvise_guard_state.compare_exchange_strong(expected, 3U,
@@ -1632,7 +1656,7 @@ void maybe_install_madvise_guard() {
         const uint32_t attempt = madvise_guard_attempts.fetch_add(1) + 1;
         if (attempt >= kMadviseGuardMaxAttempts) {
             __android_log_print(ANDROID_LOG_WARN, kTag,
-                "madvise guard unavailable after %u attempts: %s (fail-open)",
+                "madvise guard unavailable after %u attempts: %s; protected hooks remain stock",
                 attempt, reason);
             madvise_guard_state.store(2U, std::memory_order_release);
         } else {
@@ -1640,12 +1664,17 @@ void maybe_install_madvise_guard() {
             madvise_guard_state.store(0U, std::memory_order_release);
         }
     };
-    const auto stay_pending = [&](const char *reason) {
-        if (pending_failures < 6) ++pending_failures;
-        const uint64_t delay = std::min<uint64_t>(1ULL << pending_failures, 60) * 1000000000ULL;
-        retry_at_ns = now_ns && now_ns <= UINT64_MAX - delay ? now_ns + delay : 0;
-        report_guard_pending(reason, reason);
+    const auto defer_pending = [&](const std::string &key, const std::string &detail) {
+        if (!first_render) {
+            if (pending_failures < 6) ++pending_failures;
+            const uint64_t delay = std::min<uint64_t>(1ULL << pending_failures, 60) * 1000000000ULL;
+            retry_at_ns = now_ns && now_ns <= UINT64_MAX - delay ? now_ns + delay : 0;
+        }
+        report_guard_pending(key, detail);
         madvise_guard_state.store(0U, std::memory_order_release);
+    };
+    const auto stay_pending = [&](const char *reason) {
+        defer_pending(reason, reason);
     };
 
     std::vector<nhk::FileMapping> all; std::string maps_text;
@@ -1656,15 +1685,14 @@ void maybe_install_madvise_guard() {
     // `extractNativeLibs=false` the kernel reports the APK path for the runtime's
     // mappings, so matching on "libhyper_os_flutter.so" alone only ever finds the
     // vendor's transient preload copy - which the spawner dlcloses moments later.
-    const auto target = identify_runtime_image(all);
+    const auto target = identify_runtime_image(all, now_ns);
     if (!target) {
         // Not loaded yet: stay pending and spend no attempt. The runtime may be
         // dlopen'd seconds after the launcher starts, and a budget consumed by
         // "not yet" would end in a permanent give-up before it ever appears.
-        report_guard_pending("runtime-not-mapped",
+        defer_pending("runtime-not-mapped",
             "runtime not mapped across " + std::to_string(all.size())
                 + " file mapping(s)");
-        madvise_guard_state.store(0U, std::memory_order_release);
         return;
     }
     // Stable-snapshot discipline, measured on the *target's own* mappings: the
@@ -1688,9 +1716,8 @@ void maybe_install_madvise_guard() {
         }
     }
     if (header_map == nullptr) {
-        report_guard_pending("runtime-window-empty",
+        defer_pending("runtime-window-empty",
             "no mapping inside the runtime window of " + target->path);
-        madvise_guard_state.store(0U, std::memory_order_release);
         return;
     }
     if (header_map->end - header_map->begin < kGuardHeaderBytes) {
@@ -1843,7 +1870,13 @@ void maybe_install_madvise_guard() {
         g_madvise_hooks.size(), target->path.c_str(),
         static_cast<unsigned long long>(target->view_begin));
     pending_failures = 0; retry_at_ns = 0;
+    nhk::android_diagnostics::emit("home.dock.madvise","Dock 页保护","NATIVE_GOT","INSTALLED","GOT_INSTALL","INSTALL_OK",std::to_string(++g_madvise_diagnostic_epoch),"Existing GOT installer verified installation; execution/effect unverified");
     madvise_guard_state.store(1U, std::memory_order_release);
+}
+
+void maybe_install_madvise_guard() {
+    std::lock_guard guard(madvise_guard_mutex);
+    maybe_install_madvise_guard_locked();
 }
 
 bool maintain_dock_motion_hooks(bool force) noexcept {
@@ -1896,11 +1929,18 @@ void *health_worker(void *) {
     unsigned unresolved = 0;
     unsigned startup_passes = 0;
     for (;;) {
-        // With the Dock switched off there is nothing to maintain: skip the pass entirely, which
-        // is what makes a disabled Dock cost the launcher nothing at all.
+        // The page-lifetime policy must be settled before either the recents
+        // bank or a layout registration can publish a patch range. This remains
+        // independent of the glass preference.
+        maybe_install_madvise_guard();
+        const auto recent_revision=home_recent_bar::maintenance_revision();
+        // Independent of the glass preference, on the existing health worker.
+        home_recent_bar::maintain(hook_function,unhook_function,protect_patch_range);
+        // Glass off skips motion discovery/repair. The guard call above still
+        // covers independently registered layout code pages.
         if (!dock_motion_feature_active()) {
             unresolved = 0;
-            pause_for(5000000000L);
+            home_recent_bar::wait_for_maintenance(5000000000L,recent_revision);
             continue;
         }
         /*
@@ -1919,7 +1959,7 @@ void *health_worker(void *) {
          */
         (void)refresh_dock_screen_state();
         if (!dock_motion_screen_active() && startup_passes >= 3) {
-            pause_for(30000000000L);
+            home_recent_bar::wait_for_maintenance(30000000000L,recent_revision);
             continue;
         }
         if (startup_passes < 3) ++startup_passes;
@@ -1929,7 +1969,7 @@ void *health_worker(void *) {
             // 1 s in the steady state. The pass itself is a handful of word reads (A1/A3), so the
             // cadence is no longer what the loop costs - it only bounds how long a kernel-restored
             // patch can stay missing.
-            pause_for(1000000000L);
+            home_recent_bar::wait_for_maintenance(1000000000L,recent_revision);
             continue;
         }
         /*
@@ -1938,7 +1978,7 @@ void *health_worker(void *) {
          * unmatched launcher build costs a scan per minute instead of thirty.
          */
         if (unresolved < 1000U) ++unresolved;
-        pause_for(unresolved_retry_delay(unresolved));
+        home_recent_bar::wait_for_maintenance(unresolved_retry_delay(unresolved),recent_revision);
     }
 }
 
@@ -2000,7 +2040,7 @@ uint32_t dock_native_motion_state() {
 }
 
 void start_dock_native_motion(Hook hook, Unhook unhook) {
-    if (hook == nullptr || started.exchange(true)) return;
+    if (nhk::home_safe_mode::decision().blocked || hook == nullptr || started.exchange(true)) return;
     hook_function = hook;
     unhook_function = unhook;
     // Register with the shared backend boundary so the slot host installs
@@ -2012,4 +2052,36 @@ void start_dock_native_motion(Hook hook, Unhook unhook) {
         started.store(false, std::memory_order_release);
         __android_log_print(ANDROID_LOG_WARN, kTag, "motion worker unavailable");
     }
+}
+// The Dart image is now mapped, after a worker may have sampled an incomplete
+// Flutter image. Give first layout one validated attempt without inheriting
+// that pending deadline or waiting on the worker.
+bool home_madvise_prepare_first_render() {
+    if (madvise_guard_state.load(std::memory_order_acquire) == 1U) return true;
+    std::unique_lock guard(madvise_guard_mutex, std::try_to_lock);
+    if (!guard.owns_lock()) return false;
+    maybe_install_madvise_guard_locked(true);
+    return madvise_guard_state.load(std::memory_order_acquire) == 1U;
+}
+
+// Only state 1 authorizes registration. First render has already attempted
+// preparation, so each slot only checks and registers under a nonblocking lock.
+bool home_madvise_protect_range(uintptr_t address, size_t bytes, bool first_render) {
+    if (bytes == 0 || nhk::add_overflows(address, bytes)) return false;
+    std::unique_lock guard(madvise_guard_mutex, std::defer_lock);
+    if (first_render) {
+        if (!guard.try_lock()) return false;
+    } else {
+        guard.lock();
+        maybe_install_madvise_guard_locked();
+    }
+    if (madvise_guard_state.load(std::memory_order_acquire) != 1U) return false;
+    const uint64_t page = host_page_size();
+    const uintptr_t first = static_cast<uintptr_t>(page_down(address));
+    const uintptr_t last = static_cast<uintptr_t>(page_down(address + bytes - 1));
+    for (uintptr_t current = first; current <= last; current += page) {
+        if (!nhk::add_protected_page(current)) return false;
+        if (current > UINTPTR_MAX - page) break; // Defensive: no wrap-around loop.
+    }
+    return true;
 }

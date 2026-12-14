@@ -4,13 +4,47 @@ package com.hypermax.libhook.provider;
 import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.database.MatrixCursor;
+import android.os.Bundle;
 import java.util.HashMap;
 import java.util.Map;
 
 /** One authoritative physical-file revision; a null cell is a known missing key. */
 public final class HomeLayoutPrefsSnapshot {
-    public static final int SCHEMA = 1;
+    private static String lastMediumDiagnostic;
+    public static final int SCHEMA = 4;
+    public static final String HAPTIC_PROFILE_V1 = "hc_recents_haptic_profile_v1";
+    public static final String RECENT_ICON_KEY = "home_recent_remove_icon";
+    public static final String RECENT_TEXT_KEY = "home_recent_hide_text";
+    public static final String RECENT_HEADER_VERSION = "hc_recent_header_version";
+    public static final String RECENT_HEADER_FLAGS = "hc_recent_header_flags";
+    public static final String DISMISS_KEY = "home_recent_modify_animation";
+    public static final String DISMISS_VERSION = "hc_recent_dismiss_version";
+    public static final String INFINITE_KEY = "home_other_infinite_scroll";
+    public static final String INFINITE_VERSION = "hc_infinite_scroll_version";
+    public static final String FREEFORM_SHORTCUT_KEY = "home_other_freeform_shortcut_menu";
+    public static final String SHARE_APK_KEY = "home_other_allow_share_apk";
+    public static final String SHORTCUT_MENU_KEY = "home_other_shortcut_remove_restrictions";
+    // Optional cursor extras preserve schema 4's exact columns for older clients.
+    public static final String RECENTS_BAR_KEY = "home_recent_hide_status_bar_in_task_view";
+    public static final String DOCK_HORIZONTAL_KEY = "home_layout_hotseats_margin_horizontal";
+    public static final String DOCK_HORIZONTAL_VERSION = "hc_dock_horizontal_version";
+    public static final String RECENTS_BAR_VERSION = "hc_recents_bar_version";
+    public static final String RECENT_CARDS_KEY = "home_recent_hide_card";
+    public static final String RECENT_CARDS_VERSION = "hc_recent_cards_version";
     private static final String[][] KEYS = {
+        {"boolean", "home_drawer_hide_search"},
+        {"integer", "task_view_corners"},
+        {"integer", "task_view_header_height"},
+        {"integer", "task_view_header_horizontal_offset"},
+        {"integer", "home_recent_animation_speed"},
+        {"integer", "home_recent_task_view_height"},
+        {"integer", "task_view_horizontal1"},
+        {"integer", "task_view_horizontal2"},
+        {"integer", "home_recent_vertical_task_view_card_size"},
+        {"integer", "home_recent_text_size"},
+        {"integer", "home_recent_text_color"},
+        {"integer", "home_recent_freeform_background_color"},
+
         {"boolean", "home_gesture_enable"},
         {"boolean", "home_navigation_quick_back"},
         {"integer", "home_gesture_double_tap_action"},
@@ -37,6 +71,7 @@ public final class HomeLayoutPrefsSnapshot {
         {"integer", "home_layout_indicator_margin_bottom"},
         {"string", "home_other_seek_points"},
         {"boolean", "home_dock_unlock_hotseat"},
+        {"boolean", "home_dock_icon_title"},
         {"boolean", "home_widget_allow_moved_to_minus_one_screen"},
         {"boolean", "home_folder_auto_close"},
         {"integer", "home_title_font_size"},
@@ -77,6 +112,17 @@ public final class HomeLayoutPrefsSnapshot {
         {"integer", "home_animation_open_rate"},
         {"boolean", "home_animation_recents_enable"},
         {"integer", "home_animation_recents_rate"},
+        {"boolean", "allow_hook"},
+        {"boolean", "framework_api_allow_hook"},
+        {"text", "framework_check_reason"},
+        {"text", "framework_check_name"},
+        {"text", "framework_check_version"},
+        {"long", "framework_check_version_code"},
+        {"boolean", "home_other_high_models"},
+        {"boolean", "home_other_disable_prestart"},
+        {"boolean", "home_dock_bg_custom_enable"},
+        {"string", "home_dock_add_blur"},
+        {"boolean", "home_title_hide_report_text"},
     };
     private HomeLayoutPrefsSnapshot() {}
     public static String[][] specs() {
@@ -84,12 +130,23 @@ public final class HomeLayoutPrefsSnapshot {
         for (int i = 0; i < result.length; i++) result[i] = KEYS[i].clone();
         return result;
     }
+    public static final String TITLE_COLOR_OVERRIDE_KEY = "home_title_title_color_enable";
+
     public static Cursor cursor(SharedPreferences prefs) {
         if (prefs == null) return null;
+        try { return cursorValues(prefs.getAll()); }
+        catch (RuntimeException unavailable) { return null; }
+    }
+
+    /** Build the same schema from one already-captured physical-file revision. */
+    public static Cursor cursorValues(Map<String, ?> snapshot) {
+        return cursorValues(snapshot, -1);
+    }
+
+    static Cursor cursorValues(Map<String, ?> snapshot, int hapticProfile) {
+        if (snapshot == null) return null;
         try {
-            // getAll() snapshots SharedPreferences under its own lock. Do not interleave
-            // contains()/getInt() Binder calls with UI commits or package replacement.
-            Map<String, ?> values = new HashMap<>(prefs.getAll());
+            Map<String, ?> values = new HashMap<>(snapshot);
             String[] columns = new String[KEYS.length + 1];
             columns[0] = "schema";
             for (int i = 0; i < KEYS.length; i++) columns[i + 1] = KEYS[i][1];
@@ -116,8 +173,96 @@ public final class HomeLayoutPrefsSnapshot {
                         if (!(value instanceof java.util.Set<?> records)) return null;
                         row.add(encodeTitleRecords(records));
                     }
+                    case "text" -> {
+                        if (!(value instanceof String)) return null;
+                        row.add(value);
+                    }
+                    case "long" -> {
+                        if (!(value instanceof Long)) return null;
+                        row.add(value);
+                    }
                     default -> { return null; }
                 }
+            }
+            Object hideBar = values.get("prefs_key_" + RECENTS_BAR_KEY);
+            if (hideBar != null && !(hideBar instanceof Boolean)) return null;
+            Bundle extras = new Bundle();
+            if (hapticProfile >= 0) extras.putInt(HAPTIC_PROFILE_V1, hapticProfile);
+            Object freeform = values.get("prefs_key_" + FREEFORM_SHORTCUT_KEY);
+            if (freeform instanceof Boolean enabled) extras.putInt(FREEFORM_SHORTCUT_KEY, enabled ? 1 : 0);
+            Object shareApk = values.get("prefs_key_" + SHARE_APK_KEY);
+            if (shareApk instanceof Boolean enabled) extras.putInt(SHARE_APK_KEY, enabled ? 1 : 0);
+            Object shortcutMenu = values.get("prefs_key_" + SHORTCUT_MENU_KEY);
+            if (shortcutMenu instanceof Boolean enabled) extras.putInt(SHORTCUT_MENU_KEY, enabled ? 1 : 0);
+            Object dismiss = values.get("prefs_key_" + DISMISS_KEY);
+            if (dismiss == null || dismiss instanceof Boolean) {
+                extras.putInt(DISMISS_VERSION, 1);
+                extras.putInt(DISMISS_KEY, Boolean.TRUE.equals(dismiss) ? 1 : 0);
+            }
+            extras.putInt(RECENTS_BAR_VERSION, 1);
+            extras.putInt(RECENTS_BAR_KEY, Boolean.TRUE.equals(hideBar) ? 1 : 0);
+            Object horizontal = values.get("prefs_key_" + DOCK_HORIZONTAL_KEY);
+            Object horizontalEnabled = values.get("prefs_key_" + DOCK_HORIZONTAL_KEY + "_enable");
+            if ((horizontal == null || horizontal instanceof Integer)
+                && (horizontalEnabled == null || horizontalEnabled instanceof Boolean)) {
+                int margin = horizontal instanceof Integer number ? number : 20;
+                if (margin >= 0 && margin <= 100) {
+                    extras.putInt(DOCK_HORIZONTAL_VERSION, 1);
+                    extras.putInt(DOCK_HORIZONTAL_KEY, margin);
+                    extras.putInt(DOCK_HORIZONTAL_KEY + "_enable", Boolean.TRUE.equals(horizontalEnabled) ? 1 : 0);
+                }
+            }
+            Object infinite = values.get("prefs_key_" + INFINITE_KEY);
+            if (infinite != null && !(infinite instanceof Boolean)) return null;
+            extras.putInt(INFINITE_VERSION, 1);
+            extras.putInt(INFINITE_KEY, Boolean.TRUE.equals(infinite) ? 1 : 0);
+            // Optional extension, from the SAME getAll revision. A malformed
+            // app selection must not invalidate unrelated launcher settings.
+            Object hiddenCards = values.get("prefs_key_" + RECENT_CARDS_KEY);
+            if (hiddenCards == null || hiddenCards instanceof java.util.Set<?>) {
+                try {
+                    String packet = encodeTitleRecords(hiddenCards == null ? java.util.Set.of()
+                        : (java.util.Set<?>) hiddenCards);
+                    extras.putString(RECENT_CARDS_KEY, packet);
+                    extras.putInt(RECENT_CARDS_VERSION, 1);
+                } catch (IllegalArgumentException invalid) { /* Extension unavailable, stock cards retained. */ }
+            }
+            Object hideIcon = values.get("prefs_key_" + RECENT_ICON_KEY);
+            Object hideText = values.get("prefs_key_" + RECENT_TEXT_KEY);
+            if ((hideIcon == null || hideIcon instanceof Boolean)
+                && (hideText == null || hideText instanceof Boolean)) {
+                extras.putInt(RECENT_HEADER_VERSION, 1);
+                extras.putInt(RECENT_HEADER_FLAGS, (Boolean.TRUE.equals(hideIcon) ? 1 : 0)
+                    | (Boolean.TRUE.equals(hideText) ? 2 : 0));
+            }
+            int effectId=0;
+            Object effect=values.get("prefs_key_home_recent_card_haptic_effect_id");
+            try {if(effect!=null) {
+                String text=effect.toString().trim();
+                effectId=text.startsWith("0x")||text.startsWith("0X")?Integer.parseInt(text.substring(2),16):Integer.parseInt(text,10);
+            }}
+            catch(NumberFormatException invalid){effectId=-1;}
+            if(effectId>=0) {
+                extras.putInt("haptic_custom_version",1);
+                extras.putInt("home_recent_card_haptic_custom",Boolean.TRUE.equals(values.get("prefs_key_home_recent_card_haptic_custom"))?1:0);
+                extras.putInt("home_recent_card_haptic_effect_id",effectId);
+            }
+            extras.putInt("medium_scales_version",1);
+            for(String kind:new String[]{"medium_folder_horizontal","medium_folder_vertical"}) {
+                String key="home_layout_"+kind+"_scale";
+                Object percent=values.get("prefs_key_"+key);
+                extras.putInt(key,percent instanceof Integer number?Math.max(60,Math.min(140,number)):100);
+                extras.putInt(key+"_enable",Boolean.TRUE.equals(values.get("prefs_key_"+key+"_enable"))?1:0);
+            }
+            if (values.get("prefs_key_" + TITLE_COLOR_OVERRIDE_KEY) instanceof Boolean enabled)
+                extras.putInt(TITLE_COLOR_OVERRIDE_KEY, enabled ? 1 : 0);
+            result.setExtras(extras);
+            String medium="horizontal="+extras.getInt("home_layout_medium_folder_horizontal_scale_enable",0)+"/"
+                +extras.getInt("home_layout_medium_folder_horizontal_scale",100)+" vertical="
+                +extras.getInt("home_layout_medium_folder_vertical_scale_enable",0)+"/"
+                +extras.getInt("home_layout_medium_folder_vertical_scale",100);
+            if(!medium.equals(lastMediumDiagnostic)) {
+                lastMediumDiagnostic=medium;android.util.Log.i("HyperMax.HomeConfig","provider medium "+medium);
             }
             return result;
         } catch (RuntimeException unavailable) { return null; }

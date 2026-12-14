@@ -195,11 +195,16 @@ public class XposedLogLoader {
 
         ensureDirs(targetDir);
         clearDirectory(targetDir);
-        final String captured = ShellUtils.rootExecCmd("set -- '" + sourceDir + "'/*; "
-            + "if [ ! -e \"$1\" ]; then echo HC_LSPD_EMPTY; "
-            + "elif cp -f '" + sourceDir + "'/* '" + targetDir.getAbsolutePath() + "/' 2>&1 "
-            + "&& chmod -R 644 '" + targetDir.getAbsolutePath() + "'/* 2>&1; "
-            + "then echo HC_LSPD_COPY_OK; else echo HC_LSPD_COPY_FAILED; fi").trim();
+        // rootExecCmd prefixes nsenter. Run the entire script in its mount
+        // namespace so shell builtins and glob expansion see the same files.
+        final String captured = ShellUtils.rootExecCmd("sh -c '"
+            + "result=HC_LSPD_EMPTY; "
+            + "for file in \"$1\"/modules_*.log \"$1\"/verbose_*.log; do "
+            + "[ -f \"$file\" ] || continue; "
+            + "cp -f \"$file\" \"$2/\" && chmod 644 \"$2/${file##*/}\" "
+            + "|| { echo HC_LSPD_COPY_FAILED; exit 1; }; "
+            + "result=HC_LSPD_COPY_OK; done; echo \"$result\""
+            + "' sh '" + sourceDir + "' '" + targetDir.getAbsolutePath() + "'").trim();
         if (captured.endsWith("HC_LSPD_COPY_OK")) {
             LogSyncDiagnostics.record(dao, diagnosticTag, "I", "LSPOSED_COPY_OK: " + sourceDir);
         } else if (captured.endsWith("HC_LSPD_EMPTY")) {

@@ -186,7 +186,7 @@ public final class HotReloadManager {
         }
 
         String normalizedPreferred = ScopeManager.normalizeScopePackageName(preferredPackage);
-        LinkedHashSet<String> packages = ScopeManager.normalizeScopePackages(scope);
+        LinkedHashSet<String> packages = ScopeManager.filterScopePackages(scope, ScopeManager.launcherScope(context));
         List<ScopeApp> apps = new ArrayList<>(packages.size());
         for (String packageName : packages) {
             if (!ScopeManager.isScopePackageInstalled(context, packageName)) {

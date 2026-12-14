@@ -4,7 +4,7 @@
 #include "common.h"
 #include "image.h"
 
-namespace hometweaks {
+namespace home_layout_engine {
 
 struct TargetFunction {
     const char* needle;
@@ -15,7 +15,7 @@ struct TargetFunction {
 size_t TargetFunctionCount();
 const TargetFunction& TargetFunctionAt(size_t index);
 
-constexpr size_t kMaxTargetSlots = 224;
+constexpr size_t kMaxTargetSlots = 256;
 
 class SymbolIndex {
 public:

@@ -89,6 +89,7 @@ public class XposedInitEntry extends XposedModule {
 
     @Override
     public void onModuleLoaded(@NonNull ModuleLoadedParam param) {
+        if (!DeviceHelper.System.isHyperOSVersion(4f)) return;
         initModule(param);
     }
 
@@ -123,12 +124,14 @@ public class XposedInitEntry extends XposedModule {
 
     @Override
     public void onSystemServerStarting(@NonNull SystemServerStartingParam lpparam) {
+        if (!DeviceHelper.System.isHyperOSVersion(4f)) return;
         mTarget = PackageTarget.ofSystemServer(lpparam);
         EzXposed.initOnSystemServerStarting(lpparam);
     }
 
     @Override
     public void onPackageReady(@NonNull PackageReadyParam lpparam) {
+        if (!DeviceHelper.System.isHyperOSVersion(4f)) return;
         super.onPackageReady(lpparam);
         if (!lpparam.isFirstPackage()) return;
         mTarget = PackageTarget.ofPackageReady(lpparam);
@@ -137,16 +140,20 @@ public class XposedInitEntry extends XposedModule {
 
     @Override
     public boolean onHotReloading(@NonNull HotReloadingParam param) {
+        if (!DeviceHelper.System.isHyperOSVersion(4f)) return false;
         // Reject before capture/cleanup or pausing the live config publisher. On OS4/SDK37,
         // even an identical APK's resource migration reproduced a later native resource crash.
         // Keep the old generation intact until normal process startup loads the new APK.
         if (HotReloadCompatibility.requiresProcessRestart(
-                Build.VERSION.SDK_INT, DeviceHelper.System.isHyperOSVersion(4f))) {
+                Build.VERSION.SDK_INT, true)) {
             ModuleLog.w("HyperMax.HotReload", "RESTART_REQUIRED: keeping live hooks/resources intact"
                 + " sdk=" + Build.VERSION.SDK_INT + " process=" + processName);
             return false;
         }
         final PackageTarget target = BaseLoad.getTarget();
+        if (LAUNCHER_PACKAGE.equals(processName) && NativeHomeHooksOS4.INSTANCE.hasNativeLoadStarted()) {
+            return false;
+        }
         final boolean layoutHost = target != null && target.isSystemServer();
         if (layoutHost && !HomeLayoutNativeEndpointOS4.pauseForHotReload()) {
             HomeLayoutNativeEndpointOS4.resumeAfterRejectedHotReload();
@@ -203,6 +210,7 @@ public class XposedInitEntry extends XposedModule {
 
     @Override
     public void onHotReloaded(@NonNull HotReloadedParam param) {
+        if (!DeviceHelper.System.isHyperOSVersion(4f)) return;
         // API 102 不会为热重载自动重放 onModuleLoaded；这里重建新 generation 的运行时并注册
         // onTargetReady。重复调用保持幂等，避免重复注册回调。
         initializeRuntime(param, true);
@@ -257,7 +265,7 @@ public class XposedInitEntry extends XposedModule {
         try {
             ModuleLog.i(LAUNCHER_ENTRY_TAG,
                 "stage=module-entry pkg=" + LAUNCHER_PACKAGE + " process=" + name);
-            NativeHomeHooksOS4.INSTANCE.ensureLoadedFromModuleEntry(name);
+            NativeHomeHooksOS4.INSTANCE.ensureLoadedFromModuleEntry(name, prefsInited);
         } catch (Throwable t) {
             ModuleLog.w(LAUNCHER_ENTRY_TAG, "stage=module-entry probe failed", t);
         }
@@ -293,7 +301,11 @@ public class XposedInitEntry extends XposedModule {
             throw new IllegalStateException("Target state is unavailable before hook initialization");
         }
         BaseLoad.beginHookInitialization();
+        boolean retryLauncherPrefs = !prefsInited && processName != null
+            && processName.startsWith(LAUNCHER_PACKAGE);
+        if (retryLauncherPrefs) initPrefs();
         if (!prepareHookLoad(target.getPackageName())) {
+            if (retryLauncherPrefs) NativeHomeHooksOS4.INSTANCE.onPreferencesReadyAfterRetry();
             attachHookLogLevelObserver(target.isSystemServer());
             if (target.isSystemServer()) {
                 loadSystemEntryHooks(target);

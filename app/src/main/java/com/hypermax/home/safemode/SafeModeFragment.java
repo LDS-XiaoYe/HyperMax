@@ -18,7 +18,6 @@
  */
 package com.hypermax.home.safemode;
 
-import static com.hypermax.common.utils.api.ProjectApi.isDebug;
 import static com.hypermax.libhook.utils.api.PropUtils.getProp;
 
 import android.content.pm.PackageManager;
@@ -44,7 +43,6 @@ import org.xmlpull.v1.XmlPullParserException;
 
 import java.io.IOException;
 import java.util.HashSet;
-import java.util.Objects;
 import java.util.Set;
 
 public class SafeModeFragment extends SettingsPreferenceFragment implements Preference.OnPreferenceChangeListener {
@@ -53,10 +51,7 @@ public class SafeModeFragment extends SettingsPreferenceFragment implements Pref
 
     private String mPkgList;
     private SwitchPreference mHome;
-    private SwitchPreference mSettings;
     private SwitchPreference mSystemUi;
-    private SwitchPreference mSecurityCenter;
-    private SwitchPreference mDemo;
 
     @Override
     public int getPreferenceScreenResId() {
@@ -67,19 +62,12 @@ public class SafeModeFragment extends SettingsPreferenceFragment implements Pref
     public void initPrefs() {
         mPkgList = getProp(CrashScope.PROP_SAFE_MODE);
         mHome = findPreference("prefs_key_home_safe_mode_enable");
-        mSettings = findPreference("prefs_key_system_settings_safe_mode_enable");
         mSystemUi = findPreference("prefs_key_system_ui_safe_mode_enable");
-        mSecurityCenter = findPreference("prefs_key_security_center_safe_mode_enable");
-        mDemo = findPreference("prefs_key_demo_safe_mode_enable");
-        Objects.requireNonNull(mDemo).setVisible(isDebug());
 
         setCheckedState();
 
         mHome.setOnPreferenceChangeListener(this);
-        mDemo.setOnPreferenceChangeListener(this);
-        mSettings.setOnPreferenceChangeListener(this);
         mSystemUi.setOnPreferenceChangeListener(this);
-        mSecurityCenter.setOnPreferenceChangeListener(this);
 
         setPreference();
     }
@@ -87,10 +75,7 @@ public class SafeModeFragment extends SettingsPreferenceFragment implements Pref
     private void setCheckedState() {
         Set<String> pkgSet = new HashSet<>(CrashScope.getCrashingAliases());
         mSystemUi.setChecked(isEnabled("systemui", "system_ui_safe_mode_enable", pkgSet));
-        mSettings.setChecked(isEnabled("settings", "settings_safe_mode_enable", pkgSet));
         mHome.setChecked(isEnabled("home", "home_safe_mode_enable", pkgSet));
-        mSecurityCenter.setChecked(isEnabled("center", "security_center_safe_mode_enable", pkgSet));
-        mDemo.setChecked(isEnabled("demo", "demo_safe_mode_enable", pkgSet));
     }
 
     private boolean isEnabled(String alias, String configKey, Set<String> pkgSet) {
@@ -148,14 +133,8 @@ public class SafeModeFragment extends SettingsPreferenceFragment implements Pref
         String key = null;
         if (preference == mHome) {
             key = "home";
-        } else if (preference == mSettings) {
-            key = "settings";
         } else if (preference == mSystemUi) {
             key = "systemui";
-        } else if (preference == mSecurityCenter) {
-            key = "center";
-        } else if (preference == mDemo) {
-            key = "demo";
         }
         if (key != null) {
             if ((boolean) o) {

@@ -1701,7 +1701,7 @@
     <string name="security_center_disable_offline_info_manager">停用網路助理離線配置</string>
     <string name="trustservice">MiTrustService</string>
     <string name="weather_unlock_blur_title">解鎖全域高級材質</string>
-    <string name="weather_unlock_blur_desc">僅支援部分版本，且裝置需要在 HyperOS3 及以上版本</string>
+    <string name="weather_unlock_blur_desc">僅支援部分版本</string>
     <string name="analytics">Analytics</string>
     <string name="aiasst_unlock_split_screen_translation">解鎖分割畫面翻譯</string>
     <string name="joyose">Joyose</string>
@@ -1714,7 +1714,6 @@
     <string name="development_tools">除錯</string>
     <string name="development_system">管理</string>
     <string name="development_cache">緩存與日誌</string>
-    <string name="settings_float_nav">懸浮底欄</string>
     <string name="health_unlock_foucs_app_sign_white_list_title">允許所有應用程式發送焦點通知到手錶/手環</string>
     <string name="rest_success_message">請重新啟動應用程式以使配置生效。</string>
     <string name="array_class">經典</string>

@@ -22,7 +22,7 @@ import java.util.HashMap;
 import java.util.List;
 
 public final class Settings {
-    public static final String AUTHORITY = "hyperceiler.provider.settings";
+    public static final String AUTHORITY = "hypermax.provider.settings";
     public static final String PERMISSION_READ = "hypermax.permission.READ_SETTINGS";
     public static final String PERMISSION_WRITE = "hypermax.permission.WRITE_SETTINGS";
 

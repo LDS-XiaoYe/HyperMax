@@ -23,11 +23,15 @@ extern "C" {
 #include "xz/xz.h"
 }
 
-namespace hometweaks {
+namespace home_layout_engine {
 namespace {
 
 const TargetFunction kTargets[] = {
+        {"DockScope.isInDock", "DockScope.isInDock", "OS4 Dock 应用标题位置判断"},
+        {"ProgressShortCutIconWidget._buildTextWidget", "ProgressShortCutIconWidget._buildTextWidget", "OS4 Dock 下载图标标题"},
         {"FolderAnimController._initScale", "FolderAnimController._initScale", "OS4 独立缩放及归位动画"},
+        {"FolderClingGetxController.getStableIconRectInFolder", "FolderClingGetxController.getStableIconRectInFolder", "OS4 应用返回文件夹的图标落点尺寸"},
+        {"CheckRectHelper.deterministicFolderLandingRect", "CheckRectHelper.deterministicFolderLandingRect", "OS4 文件夹落点调用校验"},
         {"WidgetContainerWidget.build", "WidgetContainerWidget.build", "OS4 独立缩放及归位动画"},
         {"_TransformedWidgetContainer.build", "_TransformedWidgetContainer.build", "OS4 独立缩放及归位动画"},
         {"EditModeGetxController.isInNormalEditing", "EditModeGetxController.isInNormalEditing", "Dock 编辑状态字段校验"},
@@ -186,13 +190,19 @@ const TargetFunction kTargets[] = {
         /*
          * The app-open duration ratio has two Dart boundaries. `getAnimDurationRatio` is the shared
          * entry every consumer funnels through (flight, Folme spring, blur, wallpaper), so replacing
-         * its result keeps the whole app-open move in step; `FlightCohort.animDurationRatio` only
-         * feeds the icon flight and is kept as the fallback because it is the boundary already
-         * proven to bind on launcher 7719. The hook tries them in this order.
+         * its result keeps the whole app-open move in step. FlightCohort supplies a consumer
+         * root; its call must reach that shared getter and then the verified double-return
+         * Rust API. No name/prologue-only fallback is admitted.
          */
         {"getAnimDurationRatio", "getAnimDurationRatio", "动画 时长倍率统一入口"},
         {"FlightCohort.animDurationRatio", "FlightCohort.animDurationRatio",
          "动画 应用打开时长倍率"},
+        {"RustLibApiImpl.crateApiSceneAnimationTransitionAnimDurationApiGetAnimDurationRatio",
+         "RustLibApiImpl.crateApiSceneAnimationTransitionAnimDurationApiGetAnimDurationRatio", "动画 倍率 API 返回类型证据"},
+        {"DeviceLevelUtils.isHighAnimationRate", "DeviceLevelUtils.isHighAnimationRate", "动画 高速档位生产者"},
+        {"DeviceLevelUtils.isLowAnimationRate", "DeviceLevelUtils.isLowAnimationRate", "动画 低速档位生产者"},
+        {"WidgetPositionUtil._getCellRectInHotSeatPad", "WidgetPositionUtil._getCellRectInHotSeatPad", "布局 Dock 边距实际消费者"},
+        {"EdgeInsets.deflateRect", "EdgeInsets.deflateRect", "布局 指示器 Insets 几何字段语义"},
         /*
          * The gear-derived speed factor of the launcher's own animation-rate setting
          * (`miui_home_animation_rate`). Measured on device: app open/close transitions respond to
@@ -250,6 +260,8 @@ const TargetFunction kTargets[] = {
         {"GridController.folderCellHeight", "GridController.folderCellHeight", "候选 文件夹格高"},
         {"FolderGridViewGetxController.folderCellHeight",
          "FolderGridViewGetxController.folderCellHeight", "文件夹行间距"},
+        {"FolderIconGetxController.folderIconSize",
+         "FolderIconGetxController.folderIconSize", "文件夹图标宽高基准"},
         {"GridController.folderCellWidth", "GridController.folderCellWidth", "候选 文件夹格宽"},
         {"GridController.screenMarginBottom", "GridController.screenMarginBottom",
          "候选 屏幕下边距"},
@@ -333,6 +345,7 @@ const TargetFunction kTargets[] = {
         {"RxObjectMixin.value", "RxObjectMixin.value", "文件夹配置接收对象校验"},
         {"FolderHeaderWidget._buildText", "FolderHeaderWidget._buildText", "文件夹原逻辑布局"},
         {"FolderHeaderWidget._buildEditor", "FolderHeaderWidget._buildEditor", "文件夹原逻辑布局"},
+        {"FolderHeaderWidget._textStyle", "FolderHeaderWidget._textStyle", "文件夹标题文字闭包调用关系"},
         {"_FlutterTextViewState._resolveEffectiveTextAlign", "_FlutterTextViewState._resolveEffectiveTextAlign", "文件夹原逻辑布局"},
         {"FolderGridViewGetxController.folderGridPaddingTop",
          "FolderGridViewGetxController.folderGridPaddingTop", "候选 文件夹网格上边距"},

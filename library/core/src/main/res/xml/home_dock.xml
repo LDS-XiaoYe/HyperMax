@@ -60,7 +60,7 @@
             android:key="prefs_key_home_dock_bg_custom_enable"
             android:title="@string/home_dock_bg_enable" />
 
-        <fan.preference.DropDownPreference
+        <com.hypermax.common.preference.HyperMaxDropDownPreference
             android:defaultValue="daybreak"
             android:dependency="prefs_key_home_dock_bg_custom_enable"
             android:key="prefs_key_home_dock_unlock_style"
@@ -74,7 +74,7 @@
             android:summary="@string/home_dock_bg_all_app_more"
             android:title="@string/home_dock_bg_all_app" />
 
-        <fan.preference.DropDownPreference
+        <com.hypermax.common.preference.HyperMaxDropDownPreference
             android:defaultValue="0"
             android:dependency="prefs_key_home_dock_bg_custom_enable"
             android:key="prefs_key_home_dock_add_blur"
@@ -87,6 +87,17 @@
             android:fragment="com.hypermax.sub.CustomBackgroundSettings"
             android:key="prefs_key_home_dock_bg_custom"
             android:title="@string/home_dock_bg_custom" />
+
+        <SeekBarPreferenceCompat
+            android:dependency="prefs_key_home_dock_bg_custom_enable"
+            android:key="prefs_key_home_dock_bg_opacity"
+            android:title="@string/home_dock_bg_opacity"
+            app:defaultValue="100"
+            app:format="%s%%"
+            app:minValue="0"
+            app:maxValue="100"
+            app:showSeekBarValue="true"
+            app:stepValue="1" />
 
         <SeekBarPreferenceCompat
             android:dependency="prefs_key_home_dock_bg_custom_enable"

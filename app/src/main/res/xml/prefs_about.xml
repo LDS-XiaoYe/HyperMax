@@ -25,151 +25,18 @@
         android:summary="@string/xposed_description"
         app:isPreferenceVisible="false" />
 
-    <!--<PreferenceCategory>
-
-        <Preference
-            android:enabled="false"
-            android:key="prefs_key_about_device_name"
-            android:layout="@layout/preference_big_title"
-            android:title="HyperCeiler User's Device" />
-
-        <Preference
-            android:enabled="false"
-            android:key="prefs_key_about_device_info_device"
-            android:layout="@layout/preference_second_title"
-            android:summary="@string/about_device_info_device"
-            android:title="HyperCeiler Device" />
-
-        <Preference
-            android:enabled="false"
-            android:key="prefs_key_about_device_info_android"
-            android:layout="@layout/preference_second_title"
-            android:summary="@string/about_device_info_android"
-            android:title="15" />
-
-        <Preference
-            android:enabled="false"
-            android:key="prefs_key_about_device_info_os"
-            android:layout="@layout/preference_second_title"
-            android:summary="@string/about_device_info_os"
-            android:title="OS2.0.1.0.UNBCNXM" />
-
-        <Preference
-            android:enabled="false"
-            android:key="prefs_key_about_device_info_padding"
-            android:layout="@layout/preference_padding"
-            android:title="68D8CAA79216300F9DEE19A24CB6301ABF1687DF" />
-
-    </PreferenceCategory>-->
-
     <PreferenceCategory>
 
         <Preference
             android:key="prefs_key_about_author"
-            android:icon="@drawable/ic_sevtinge"
+            android:icon="@drawable/ic_lds_xiaoye"
             android:layout="@layout/preference_round_layout"
-            android:summary="\@Sevtinge"
-            android:title="Sevtinge">
+            android:summary="\@LDS-XiaoYe"
+            android:title="LDS_XIAOYE">
             <intent
                 android:action="android.intent.action.VIEW"
-                android:data="https://github.com/sevtinge" />
+                android:data="https://github.com/LDS-XiaoYe" />
         </Preference>
 
     </PreferenceCategory>
-
-    <PreferenceCategory>
-
-        <Preference
-            android:key="prefs_key_about_contributer"
-            android:title="@string/about_contributer"
-            android:fragment="com.hypermax.about.AboutContributorsFragment" />
-
-        <Preference android:title="@string/about_offical">
-            <intent
-                android:action="android.intent.action.VIEW"
-                android:data="https://hyperceiler.sevtinge.com" />
-        </Preference>
-
-        <Preference
-            android:summary="@string/about_crwd_desc"
-            android:title="@string/about_crwd">
-            <intent
-                android:action="android.intent.action.VIEW"
-                android:data="https://hosted.weblate.org/engage/hyperceiler/" />
-        </Preference>
-
-        <Preference
-            android:summary="@string/about_donation_desc"
-            android:title="@string/about_donation">
-            <intent
-                android:action="android.intent.action.VIEW"
-                android:data="https://www.sevtinge.com/donation" />
-        </Preference>
-
-    </PreferenceCategory>
-
-    <PreferenceCategory>
-        <Preference android:title="@string/about_protocol">
-            <intent
-                android:action="android.intent.action.VIEW"
-                android:data="https://hyperceiler.sevtinge.com/Protocol" />
-        </Preference>
-
-        <Preference android:title="@string/about_privacy">
-            <intent
-                android:action="android.intent.action.VIEW"
-                android:data="https://hyperceiler.sevtinge.com/Privacy" />
-        </Preference>
-    </PreferenceCategory>
-
-    <PreferenceCategory android:title="@string/about_translator_title">
-
-        <fan.preference.TextPreference
-            android:title="@string/translator"
-            android:text="@string/language">
-            <intent
-                android:action="android.intent.action.VIEW"
-                android:data="@string/translator_url" />
-        </fan.preference.TextPreference>
-
-    </PreferenceCategory>
-
-    <PreferenceCategory android:title="@string/about_chat_title">
-
-        <Preference android:title="@string/about_tg_group">
-            <intent
-                android:action="android.intent.action.VIEW"
-                android:data="https://t.me/cemiuiler" />
-        </Preference>
-
-        <Preference android:title="@string/about_tg_channel">
-            <intent
-                android:action="android.intent.action.VIEW"
-                android:data="https://t.me/cemiuiler_release" />
-        </Preference>
-
-    </PreferenceCategory>
-
-    <PreferenceCategory android:title="@string/about_other_title">
-        <Preference
-            android:summary="@string/about_github_desc"
-            android:title="@string/about_github">
-            <intent
-                android:action="android.intent.action.VIEW"
-                android:data="https://github.com/ReChronoRain/HyperCeiler" />
-        </Preference>
-
-        <com.hypermax.prefs.XmlPreference
-            android:key="prefs_key_about_use"
-            android:title="@string/about_use"
-            app:inflatedXml="@xml/prefs_about_use" />
-
-        <Preference
-            android:fragment="com.hypermax.home.helper.HelpFragment"
-            android:key="prefs_key_help"
-            android:title="@string/help" />
-    </PreferenceCategory>
-
-    <PreferenceCategory android:layout="@layout/preference_copyright" />
-
 </PreferenceScreen>

@@ -23,7 +23,7 @@ public class SwitchMediator {
     }
 
     public void attach() {
-        mManager.setOnSwitchChangeListener((position, itemId) -> {
+        mManager.setOnSwitchChangeListener(position -> {
             mIsInternalClick = true;
             mViewPager.setCurrentItem(position, mSmoothScroll);
             mIsInternalClick = false;

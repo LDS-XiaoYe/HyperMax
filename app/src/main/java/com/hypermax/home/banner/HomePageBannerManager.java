@@ -38,10 +38,7 @@ public class HomePageBannerManager {
     private static final String AUTO_SAFE_MODE_BANNER_ID = "auto_safe_mode";
     private static final Map<String, Integer> SAFE_MODE_APP_NAME_RES_MAP = Map.of(
         "com.android.systemui", com.hypermax.core.R.string.system_ui,
-        "com.android.settings", com.hypermax.core.R.string.system_settings,
-        "com.miui.home", com.hypermax.core.R.string.mihome,
-        "com.hchen.demo", R.string.demo,
-        "com.miui.securitycenter", com.hypermax.core.R.string.security_center_hyperos
+        "com.miui.home", com.hypermax.core.R.string.mihome
     );
     private static volatile List<BannerBean> sCachedBannerList;
     private static volatile long sCachedAtUptimeMs = 0L;

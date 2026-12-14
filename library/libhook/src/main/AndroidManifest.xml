@@ -3,6 +3,11 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <application>
         <provider
+            android:name=".provider.HomeDockGlassProvider"
+            android:authorities="com.hypermax.provider.homeglass"
+            android:process=":home_glass"
+            android:exported="true" />
+        <provider
             android:name=".provider.SharedPrefsProvider"
             android:authorities="com.hypermax.provider.sharedprefs"
             android:defaultToDeviceProtectedStorage="true"

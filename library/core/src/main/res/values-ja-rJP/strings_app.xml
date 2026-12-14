@@ -1638,14 +1638,13 @@
     <string name="mediaeditor_unlock_cloud_custom_photo_desc">バージョン 2.0.9.0.6 以降のみをサポートします。Xiaomi クラウドコントロール設定の影響を受ける可能性があります。</string>
     <string name="security_center_disable_safepay_auto_check">アプリの自動チェックを無効化</string>
     <string name="weather_unlock_blur_title">全体で高度なマテリアルを有効化</string>
-    <string name="weather_unlock_blur_desc">一部のバージョンでのみサポートされています。デバイスは HyperOS 3 以降を実行している必要があります</string>
+    <string name="weather_unlock_blur_desc">一部のバージョンでのみサポートされています</string>
     <string name="phrase">クリップボードとよく使用するフレーズ</string>
     <string name="development_tools">デバッグ</string>
     <string name="development_system">マネージャー</string>
     <string name="development_cache">キャッシュ &amp; ログ</string>
     <string name="milink_unlock_send_app">すべてのアプリの転送をアンロック</string>
     <string name="milink_unlock_send_app_desc">「デバイス相互接続サービス」のスコープを追加で選択する必要があります</string>
-    <string name="settings_float_nav">フローティングボトムバー</string>
     <string name="system_framework_bypass_force_mi_appstore_desc">確認なしに Xiaomi アプリストアに直接リダイレクトすることを回避して、サードパーティのアプリストアを選択できるようにします</string>
     <string name="health_unlock_foucs_app_sign_white_list_title">すべてのアプリがスマートウォッチやスマートバンドにフォーカス通知を送信できるようにする</string>
 </resources>

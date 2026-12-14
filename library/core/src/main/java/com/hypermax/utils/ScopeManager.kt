@@ -127,6 +127,10 @@ object ScopeManager {
     }
 
     @JvmStatic
+    fun launcherScope(context: Context): Set<String> =
+        context.resources.getStringArray(com.hypermax.libhook.R.array.xposed_scope).toSet()
+
+    @JvmStatic
     fun isSystemScopePackage(packageName: String?): Boolean {
         return normalizeScopePackageName(packageName) == SYSTEM_SCOPE_PACKAGE
     }

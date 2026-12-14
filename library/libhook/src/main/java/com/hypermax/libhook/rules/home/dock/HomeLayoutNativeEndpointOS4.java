@@ -1,24 +1,65 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 package com.hypermax.libhook.rules.home.dock;
 
+import android.content.BroadcastReceiver;
 import android.content.ContentResolver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageManager;
 import android.database.ContentObserver;
 import android.net.Uri;
 import android.os.Binder;
 import android.os.IBinder;
 import android.os.Parcel;
+import android.os.RemoteException;
+import android.os.SystemClock;
 
 import com.hypermax.common.utils.PrefsBridge;
 import com.hypermax.libhook.base.BaseHook;
+import com.hypermax.libhook.base.BaseLoad;
+import com.hypermax.libhook.base.FrameworkHookGate;
 import com.hypermax.libhook.provider.HomeLayoutPrefsSnapshot;
 
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
 
 /** Synchronous, authenticated preference snapshot for the dex-less Rust launcher. */
 public final class HomeLayoutNativeEndpointOS4 {
     public static final int TRANSACTION_CODE = 0x0048434C;
     public static final int ACK = 0x48434C34;
+    /** Separate versioned reply; older layout clients keep their existing wire format. */
+    public static final int HYOS_TRANSACTION_CODE = 0x00484359;
+    public static final int HYOS_ACK = 0x48435931;
+    public static final int HYOS_ALLOWED = 1;
+    public static final int HYOS_HIGH_MODELS = 2;
+    public static final int HYOS_DISABLE_PRESTART = 4;
+    public static final int HYOS_SOFT_GLASS = 8;
+    public static final int HYOS_DOCK = 16;
+    public static final int HYOS_HIDE_REPORT = 32;
+    private static final int HYOS_SHORTCUT_MENU = 64;
+    private static final int HYOS_SHARE_APK = 128;
+    private static final int HYOS_FREEFORM_SHORTCUT = 256;
+    private static final int HYOS_SHORTCUT_ACTIONS = HYOS_SHARE_APK | HYOS_FREEFORM_SHORTCUT;
+    /** HCS1 is a fixed 188-byte atomic authorization + layout reply. HCY1/HCL4 stay unchanged. */
+    public static final int COMBINED_TRANSACTION_CODE = 0x00484353;
+    public static final int COMBINED_ACK = 0x48435331;
+    public static final int COMBINED_REPLY_BYTES = 188;
+    public static final int OBSERVE_TRANSACTION_CODE = 0x00484358;
+    private static final int OBSERVE_ACK = 0x48435831;
+    private static final String OBSERVER_DESCRIPTOR = "com.hypermax.home.ConfigObserver";
+    public static final int COMBINED_BACK_TRANSACTION_CODE = 0x00484342;
+    private static final int COMBINED_BACK_ACK = 0x48435332;
+    public static final int COMBINED_SHORTCUT_TRANSACTION_CODE = 0x00484355;
+    private static final int COMBINED_SHORTCUT_ACK = 0x48435333;
+    public static final int COMBINED_SHORTCUT_ACTIONS_TRANSACTION_CODE = 0x00484341;
+    private static final int COMBINED_SHORTCUT_ACTIONS_ACK = 0x48435334;
+    private static final long SHORTCUT_MENU_POLICY = 4;
+    private static final long SHARE_APK_POLICY = 8;
+    private static final long FREEFORM_SHORTCUT_POLICY = 16;
+    private static final long SHORTCUT_ACTION_POLICIES = SHARE_APK_POLICY | FREEFORM_SHORTCUT_POLICY;
     private static final String DESCRIPTOR = "android.view.IWindowManager";
     /**
      * Where the current values come from.
@@ -35,40 +76,169 @@ public final class HomeLayoutNativeEndpointOS4 {
      * on a binder call. A refresh can start the module app, so idle refreshes must be sparse.
      */
     private static final String PREFS_AUTHORITY = "com.hypermax.provider.sharedprefs";
-    // Physical settings writes notify /pref/<type>/<key>. Polling every 1.5 s kept the
-    // module app and system_server waking even when the launcher was covered or asleep.
-    private static final long PREFS_REFRESH_MS = 60000;
-    private static final long UNOBSERVED_REFRESH_MS = 5000;
+    private static final String PREFS_CHANGES_URI = "content://" + PREFS_AUTHORITY + "/pref";
+    // ContentObserver pushes preference writes immediately; periodic fallback only runs when
+    // observer registration is unavailable, avoiding waking the module app every 1.5s while idle.
+    private static final long PREFS_REFRESH_MS = 60_000L;
     private static final long INITIAL_RETRY_MS = 1500;
+    private static final long MAX_REFRESH_BACKOFF_MS = 30_000L;
     private static final long CHANGE_MIN_INTERVAL_NS = 150_000_000L;
-    /**
-     * Cap on retries after failed cycles. Change notifications provide the prompt path while
-     * this bounded retry also recovers from a provider that was unavailable during an update.
-     */
-    private static final long MAX_REFRESH_BACKOFF_MS = 30000;
     private static final String TAG = "HyperMax.HomeLayoutEndpoint";
     private static volatile java.util.Map<String, Object> cachedValues;
+    private static final long HYOS_MAX_SNAPSHOT_AGE_NANOS = 5_000_000_000L;
     private static volatile String lastDenied;
     private static volatile String lastAccepted;
+    // Guarded by refresherLock. Only a live configuration observer can renew a lease.
+    private static volatile boolean observing;
     private static Thread refresher;
-    private static boolean paused;
+    private static volatile boolean paused;
+    private static volatile long lastPkgCheckAtNanos;
+    private static volatile boolean lastPkgEnabled = true;
+    private static final long PKG_CHECK_INTERVAL_NANOS = 2_000_000_000L;
+    private static final String MODULE_PACKAGE = "com.hypermax";
     private static long refreshEpoch;
     private static long notificationVersion;
-    private static long queryVersion;
-    private static long publishedQueryVersion;
+    private static volatile boolean acceptsRetryRequests;
+    private static boolean retryRequested;
+    private static long refreshTicket;
+    private static long combinedEpoch;
+    private static long combinedRevision;
+    private static volatile PublishedSnapshot combinedPublished;
     private static final String RELOAD_CACHE_KEY = "OS4.HomeLayout.ProviderSnapshot.v1";
     private static final Object refresherLock = new Object();
+    private static final Map<Integer, ConfigObserver> configObservers = new HashMap<>();
+
+    private static final class ConfigObserver implements IBinder.DeathRecipient {
+        private final IBinder binder;
+        private final int pid;
+
+        ConfigObserver(IBinder binder, int pid) { this.binder = binder; this.pid = pid; }
+
+        @Override public void binderDied() {
+            synchronized (configObservers) { configObservers.remove(pid, this); }
+        }
+
+        boolean notify(boolean retired) {
+            final Parcel message = Parcel.obtain();
+            try {
+                message.writeInterfaceToken(OBSERVER_DESCRIPTOR);
+                return binder.transact(IBinder.FIRST_CALL_TRANSACTION + (retired ? 1 : 0),
+                    message, null, IBinder.FLAG_ONEWAY);
+            } catch (RemoteException unavailable) {
+                return false;
+            } finally {
+                message.recycle();
+            }
+        }
+    }
+
+    private static void notifyConfigObservers(boolean retired) {
+        synchronized (configObservers) {
+            final var observers = configObservers.values().iterator();
+            while (observers.hasNext()) {
+                final ConfigObserver observer = observers.next();
+                observer.notify(retired);
+                if (retired) {
+                    observers.remove();
+                    observer.binder.unlinkToDeath(observer, 0);
+                }
+            }
+        }
+    }
+
+    public void observe(Parcel data, Parcel reply, int flags) throws RemoteException {
+        data.enforceInterface(DESCRIPTOR);
+        final int uid = Binder.getCallingUid();
+        final int pid = Binder.getCallingPid();
+        if ((flags & IBinder.FLAG_ONEWAY) != 0 || uid < 10000 || pid <= 0 || !verifier.isLauncher(uid, pid))
+            throw new SecurityException("Synchronous launcher registration required");
+        final IBinder binder = data.readStrongBinder();
+        if (data.dataAvail() != 0 || binder == null || !OBSERVER_DESCRIPTOR.equals(binder.getInterfaceDescriptor()))
+            throw new IllegalArgumentException("Invalid configuration observer");
+        ensureRefresher();
+        requestRetry();
+        boolean registered = false;
+        synchronized (configObservers) {
+            if (observing && !paused) {
+                final ConfigObserver existing = configObservers.get(pid);
+                final boolean same = existing != null && existing.binder.equals(binder);
+                final ConfigObserver observer = same ? existing : new ConfigObserver(binder, pid);
+                if (!same) binder.linkToDeath(observer, 0);
+                registered = observer.notify(false);
+                if (registered) {
+                    configObservers.put(pid, observer);
+                    if (!same && existing != null) existing.binder.unlinkToDeath(existing, 0);
+                } else {
+                    configObservers.remove(pid, observer);
+                    binder.unlinkToDeath(observer, 0);
+                }
+            }
+        }
+        reply.writeNoException();
+        reply.writeInt(OBSERVE_ACK);
+        reply.writeInt(registered ? 1 : 0);
+    }
 
     /** Every key this endpoint reads, without the module's own key prefix. */
     private static final String[][] PREF_KEYS = HomeLayoutPrefsSnapshot.specs();
 
+    // One immutable provider revision owns both authorization and the decoded layout.
+    private record PublishedSnapshot(java.util.Map<String, Object> values, String reason,
+        FrameworkHookGate.Fingerprint framework, Snapshot layout, int haptic,
+        long epoch, long revision, long deadline, boolean observed) { }
+
+    public record CombinedSnapshot(int available, int flags, long epoch, long revision,
+        long deadline, Snapshot layout) {
+        public CombinedSnapshot { layout = copyLayout(layout); }
+        @Override public Snapshot layout() { return copyLayout(layout); }
+    }
+
+    private static Snapshot copyLayout(Snapshot value) {
+        if (value == null) return Snapshot.empty(KNOB_ROWS.length);
+        final String[][] titles = new String[value.customTitles().length][];
+        for (int i = 0; i < titles.length; ++i) titles[i] = value.customTitles()[i].clone();
+        return new Snapshot(value.acknowledgment(), value.gridEnabled(), value.cellX(), value.cellY(),
+            value.knobEnabled().clone(), value.knobDeltaDp().clone(), value.tweaks().clone(),
+            value.title().clone(), titles, value.widgetAllowMove(), value.folder().clone(),
+            value.backGesture().clone(), value.folderAutoClose(), value.objectScales().clone(),
+            value.dockShowTitle(), value.recent, value.drawerHideSearch(), value.policies(), value.dockHorizontalDelta(), value.infiniteScroll(), value.titleForceWhite());
+    }
+
+    private static CombinedSnapshot unavailableCombined(PublishedSnapshot value) {
+        return new CombinedSnapshot(0, 0, value == null ? 0 : value.epoch(),
+            value == null ? 0 : value.revision(), 0, null);
+    }
+
+    /** Caller holds refresherLock. Revocation advances the same publication sequence. */
+    private static void invalidateCombinedLocked() {
+        if (combinedEpoch == 0) { combinedPublished = null; return; }
+        combinedPublished = new PublishedSnapshot(null, null, null, null, -1, combinedEpoch,
+            ++combinedRevision, 0, false);
+    }
+
+    public static void startCombinedPrefetch() { ensureRefresher(); }
+
     private static boolean isLayoutChange(Uri uri) {
         if (uri == null) return true; // A broad invalidation must never be dropped.
         final String path = uri.toString();
+        if (PREFS_CHANGES_URI.equals(path)) return true;
         final int slash = path.lastIndexOf('/');
         final String segment = path.substring(slash + 1);
         final String key = segment.startsWith("prefs_key_")
             ? segment.substring("prefs_key_".length()) : segment;
+        if (key.equals("pref") || key.startsWith("home_recent_card_haptic")
+            || key.equals("home_recent_card_close_haptic")
+            || HomeLayoutPrefsSnapshot.DISMISS_KEY.equals(key)
+            || HomeLayoutPrefsSnapshot.FREEFORM_SHORTCUT_KEY.equals(key)
+            || HomeLayoutPrefsSnapshot.SHARE_APK_KEY.equals(key)
+            || HomeLayoutPrefsSnapshot.SHORTCUT_MENU_KEY.equals(key)
+            || HomeLayoutPrefsSnapshot.RECENT_ICON_KEY.equals(key)
+            || HomeLayoutPrefsSnapshot.RECENT_TEXT_KEY.equals(key)
+            || HomeLayoutPrefsSnapshot.INFINITE_KEY.equals(key)
+            || HomeLayoutPrefsSnapshot.TITLE_COLOR_OVERRIDE_KEY.equals(key)
+            || HomeLayoutPrefsSnapshot.RECENTS_BAR_KEY.equals(key)
+            || HomeLayoutPrefsSnapshot.DOCK_HORIZONTAL_KEY.equals(key)
+            || (HomeLayoutPrefsSnapshot.DOCK_HORIZONTAL_KEY + "_enable").equals(key)) return true;
         for (String[] spec : PREF_KEYS) {
             if (spec[1].equals(key)) return true;
         }
@@ -93,6 +263,29 @@ public final class HomeLayoutNativeEndpointOS4 {
         }
     }
 
+    private static ContentObserver registerObserver(ContentResolver resolver, long epoch) {
+        final ContentObserver observer = new ContentObserver(null) {
+            @Override public void onChange(boolean selfChange, Uri uri) {
+                if (isLayoutChange(uri)) invalidatePreferences(epoch, false);
+            }
+        };
+        resolver.registerContentObserver(Uri.parse(PREFS_CHANGES_URI), true, observer);
+        return observer;
+    }
+
+    static boolean canRequestRetry() {
+        return acceptsRetryRequests && !paused;
+    }
+
+    static void requestRetry() {
+        if (!canRequestRetry()) return;
+        synchronized (refresherLock) {
+            if (!canRequestRetry() || retryRequested) return;
+            retryRequested = true;
+            refresherLock.notifyAll();
+        }
+    }
+
     private static void ensureRefresher() {
         restoreProviderSnapshot();
         synchronized (refresherLock) {
@@ -101,36 +294,22 @@ public final class HomeLayoutNativeEndpointOS4 {
             refresher = new Thread(() -> {
                 ContentResolver resolver = null;
                 ContentObserver observer = null;
+                Context watchedContext = null;
+                final BroadcastReceiver packageObserver = new BroadcastReceiver() {
+                    @Override public void onReceive(Context receiverContext, Intent intent) {
+                        final Uri packageUri = intent.getData();
+                        if (packageUri == null || !MODULE_PACKAGE.equals(packageUri.getSchemeSpecificPart())) return;
+                        final String action = intent.getAction();
+                        final boolean dataRemoved = Intent.ACTION_PACKAGE_DATA_CLEARED.equals(action)
+                            || (Intent.ACTION_PACKAGE_REMOVED.equals(action)
+                                && !intent.getBooleanExtra(Intent.EXTRA_REPLACING, false));
+                        invalidatePreferences(epoch, dataRemoved);
+                    }
+                };
                 long retry = INITIAL_RETRY_MS;
                 long lastQueryAtNanos = 0;
                 try {
-                    try {
-                        final android.content.Context context =
-                            com.hypermax.libhook.utils.api.ContextUtils.getContextNoError(
-                                com.hypermax.libhook.utils.api.ContextUtils.FlAG_ONLY_ANDROID);
-                        if (context != null) {
-                            resolver = context.getContentResolver();
-                        }
-                        if (resolver != null) {
-                            final ContentObserver candidate = new ContentObserver(null) {
-                                @Override public void onChange(boolean selfChange, Uri uri) {
-                                    if (!isLayoutChange(uri)) return;
-                                    synchronized (refresherLock) {
-                                        ++notificationVersion;
-                                        refresherLock.notifyAll();
-                                    }
-                                }
-                            };
-                            resolver.registerContentObserver(Uri.parse(
-                                "content://" + PREFS_AUTHORITY + "/pref"), true, candidate);
-                            observer = candidate;
-                        }
-                    } catch (RuntimeException | Error unavailable) {
-                        // A broken content service must not crash system_server's worker.
-                        // Unobserved systems continue with a bounded five-second fallback.
-                    }
                     for (;;) {
-                        final long beforeQuery;
                         synchronized (refresherLock) {
                             if (paused || refreshEpoch != epoch) return;
                             // Slider drags may emit dozens of writes per second. Coalesce them
@@ -143,41 +322,109 @@ public final class HomeLayoutNativeEndpointOS4 {
                                     continue;
                                 }
                             }
+                        }
+                        if (observer == null) {
+                            try {
+                                final android.content.Context context =
+                                    com.hypermax.libhook.utils.api.ContextUtils.getContextNoError(
+                                        com.hypermax.libhook.utils.api.ContextUtils.FlAG_ONLY_ANDROID);
+                                if (context != null) {
+                                    if (watchedContext == null) {
+                                        try {
+                                            final IntentFilter packages = new IntentFilter();
+                                            packages.addAction(Intent.ACTION_PACKAGE_ADDED);
+                                            packages.addAction(Intent.ACTION_PACKAGE_REPLACED);
+                                            packages.addAction(Intent.ACTION_PACKAGE_REMOVED);
+                                            packages.addAction(Intent.ACTION_PACKAGE_DATA_CLEARED);
+                                            packages.addDataScheme("package");
+                                            context.registerReceiver(packageObserver, packages, Context.RECEIVER_NOT_EXPORTED);
+                                            watchedContext = context;
+                                        } catch (RuntimeException | LinkageError unavailable) {
+                                            // The provider observer can still revoke changed settings.
+                                        }
+                                    }
+                                    resolver = context.getContentResolver();
+                                }
+                                if (resolver != null) {
+                                    observer = registerObserver(resolver, epoch);
+                                    synchronized (refresherLock) {
+                                        if (paused || refreshEpoch != epoch) return;
+                                        observing = true;
+                                    }
+                                }
+                            } catch (RuntimeException | LinkageError unavailable) {
+                                // A broken content service must not crash system_server's worker.
+                            }
+                        }
+                        final long beforeQuery;
+                        synchronized (refresherLock) {
+                            if (paused || refreshEpoch != epoch) return;
+                            retryRequested = false;
+                            acceptsRetryRequests = true;
                             beforeQuery = notificationVersion;
                         }
                         final boolean success = refreshFromProvider();
+                        final boolean firstFailure = !success && retry == INITIAL_RETRY_MS;
                         lastQueryAtNanos = System.nanoTime();
                         final long period;
                         if (success) {
                             retry = INITIAL_RETRY_MS;
-                            period = observer == null ? UNOBSERVED_REFRESH_MS : PREFS_REFRESH_MS;
+                            period = observer == null ? INITIAL_RETRY_MS : PREFS_REFRESH_MS;
                         } else {
                             retry = Math.min(retry * 2, MAX_REFRESH_BACKOFF_MS);
                             period = retry;
                         }
                         synchronized (refresherLock) {
                             if (paused || refreshEpoch != epoch) return;
+                            acceptsRetryRequests = !success || observer == null;
+                            if (!acceptsRetryRequests) retryRequested = false;
                             // A write during the query needs a new whole-file revision now.
                             if (notificationVersion != beforeQuery) continue;
                             if (success && observer != null) {
-                                // A committed snapshot is sufficient while settings do not change.
-                                // Spurious wakeups must not query/start the app again either.
-                                while (!paused && refreshEpoch == epoch
-                                    && notificationVersion == beforeQuery) refresherLock.wait();
+                                while (!paused && refreshEpoch == epoch && notificationVersion == beforeQuery) {
+                                    refresherLock.wait();
+                                }
                             } else {
-                                refresherLock.wait(period);
+                                // Provider/observer recovery runs on demand via authenticated requests or pref notifications.
+                                final long retryAt = lastQueryAtNanos + (firstFailure ? 0 : period * 1_000_000L);
+                                while (!paused && refreshEpoch == epoch && notificationVersion == beforeQuery) {
+                                    if (!retryRequested) {
+                                        refresherLock.wait();
+                                    } else {
+                                        final long remaining = retryAt - System.nanoTime();
+                                        if (remaining <= 0) break;
+                                        refresherLock.wait(Math.max(1, (remaining + 999_999) / 1_000_000));
+                                    }
+                                }
                             }
                         }
                     }
                 } catch (InterruptedException cancelled) {
                     Thread.currentThread().interrupt();
                 } finally {
+                    boolean retired = false;
+                    synchronized (refresherLock) {
+                        if (refreshEpoch == epoch) {
+                            observing = false;
+                            invalidateCombinedLocked();
+                            retired = true;
+                        }
+                    }
+                    if (retired) notifyConfigObservers(true);
+                    if (watchedContext != null) {
+                        try { watchedContext.unregisterReceiver(packageObserver); }
+                        catch (RuntimeException unavailable) { /* Retiring the package watch. */ }
+                    }
                     if (resolver != null && observer != null) {
                         try { resolver.unregisterContentObserver(observer); }
-                        catch (RuntimeException | Error unavailable) { /* Retiring after provider death. */ }
+                        catch (RuntimeException | LinkageError unavailable) { /* Retiring after provider death. */ }
                     }
                     synchronized (refresherLock) {
-                        if (refresher == Thread.currentThread()) refresher = null;
+                        if (Thread.currentThread().equals(refresher)) {
+                            acceptsRetryRequests = false;
+                            retryRequested = false;
+                            refresher = null;
+                        }
                     }
                 }
             }, "hc-layout-prefs");
@@ -186,17 +433,39 @@ public final class HomeLayoutNativeEndpointOS4 {
         }
     }
 
+    private static void invalidatePreferences(long epoch, boolean discardLastGood) {
+        final boolean revoked;
+        synchronized (refresherLock) {
+            if (paused || refreshEpoch != epoch) return;
+            ++notificationVersion;
+            revoked = (combinedPublished != null && combinedPublished.values() != null)
+                || (discardLastGood && cachedValues != null);
+            if (discardLastGood) {
+                cachedValues = null;
+                BaseHook.putHotReloadRuntimeState(RELOAD_CACHE_KEY, null);
+            }
+            invalidateCombinedLocked();
+            refresherLock.notifyAll();
+        }
+        if (revoked) notifyConfigObservers(false);
+    }
+
     /** Pause before the entry captures cross-generation state, never under WMS locks. */
     public static boolean pauseForHotReload() {
         final Thread worker;
         synchronized (refresherLock) {
             paused = true;
             ++refreshEpoch; // A query already in flight must not publish after retirement.
+            observing = false;
+            acceptsRetryRequests = false;
+            retryRequested = false;
+            invalidateCombinedLocked();
             worker = refresher;
-            if (worker == null) return true;
-            worker.interrupt();
+            if (worker != null) worker.interrupt();
             refresherLock.notifyAll();
         }
+        notifyConfigObservers(true);
+        if (worker == null) return true;
         try { worker.join(500); }
         catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); return false; }
         synchronized (refresherLock) {
@@ -211,8 +480,9 @@ public final class HomeLayoutNativeEndpointOS4 {
     }
 
     /** A missing provider revision is NOT an authoritative zero/default native configuration. */
-    private static Snapshot readReadyPreferences() {
+    static Snapshot readReadyPreferences() {
         ensureRefresher();
+        requestRetry();
         if (cachedValues == null) return null;
         return readPreferences();
     }
@@ -220,58 +490,194 @@ public final class HomeLayoutNativeEndpointOS4 {
     /** One Binder query / one physical settings revision, including an explicit empty reset. */
     static boolean refreshFromProvider() {
         final long epoch;
+        final long ticket;
         final long notificationAtQuery;
-        final long query;
         synchronized (refresherLock) {
             if (paused) return false;
             epoch = refreshEpoch;
+            ticket = ++refreshTicket;
             notificationAtQuery = notificationVersion;
-            query = ++queryVersion;
         }
-        final android.content.Context context =
-            com.hypermax.libhook.utils.api.ContextUtils.getContextNoError(
-                com.hypermax.libhook.utils.api.ContextUtils.FlAG_ONLY_ANDROID);
-        if (context == null) return false;
-        final java.util.Map<String, Object> values = new java.util.HashMap<>();
-        try {
-            final android.content.ContentResolver resolver = context.getContentResolver();
-            if (resolver == null) return false;
-            try (final android.database.Cursor cursor = resolver.query(android.net.Uri.parse(
-                    "content://" + PREFS_AUTHORITY + "/home_layout"), null, null, null, null)) {
-                // Older providers return an empty / one-column cursor for an unknown path.
-                // It must not erase a complete cache, especially while an APK is being replaced.
-                if (cursor == null || !cursor.moveToFirst()
-                    || cursor.getColumnCount() != PREF_KEYS.length + 1
-                    || !"schema".equals(cursor.getColumnName(0))
-                    || cursor.isNull(0) || cursor.getInt(0) != HomeLayoutPrefsSnapshot.SCHEMA) return false;
-                for (int index = 0; index < PREF_KEYS.length; ++index) {
-                    final String key = PREF_KEYS[index][1];
-                    final int column = index + 1;
-                    if (!key.equals(cursor.getColumnName(column))) return false;
-                    if (!cursor.isNull(column)) {
-                        Object value = "stringset".equals(PREF_KEYS[index][0])
-                            ? cursor.getString(column) : cursor.getInt(column);
-                        if (value instanceof String packet) HomeLayoutPrefsSnapshot.decodeTitleRecords(packet);
-                        values.put(key, value);
-                    }
-                }
-            }
-        } catch (RuntimeException | Error unavailable) { return false; }
-        final java.util.Map<String, Object> complete = java.util.Collections.unmodifiableMap(values);
+        // The lease begins BEFORE the provider call. A slow response cannot renew stale data.
+        final long started = SystemClock.elapsedRealtimeNanos();
+        boolean success;
+        try { success = tryRefreshFromProvider(epoch, ticket, notificationAtQuery, started); }
+        catch (RuntimeException | LinkageError failure) {
+            android.util.Log.w(TAG, "Layout provider refresh failed", failure);
+            success = false;
+        }
         synchronized (refresherLock) {
-            // An update received while this cursor was being read invalidates its
-            // whole revision. Keep the last-good height until the existing worker
-            // retries; never expose an older position for even one layout frame.
-            // Also reject an older query completing after a newer accepted query.
-            if (paused || refreshEpoch != epoch
-                || notificationVersion != notificationAtQuery
-                || query <= publishedQueryVersion) return false;
-            publishedQueryVersion = query;
+            if (!success && refreshEpoch == epoch && refreshTicket == ticket) {
+                invalidateCombinedLocked();
+            }
+        }
+        return success;
+    }
+
+    private static boolean tryRefreshFromProvider(long epoch, long ticket, long notificationAtQuery, long started) {
+        if (started <= 0 || started > Long.MAX_VALUE - HYOS_MAX_SNAPSHOT_AGE_NANOS) return false;
+        if (!ensurePublicationEpoch(epoch, ticket)) return false;
+        final ProviderSnapshot source = queryProviderSnapshot(systemContext());
+        if (source == null) return false;
+        final java.util.Map<String, Object> complete = source.values();
+        final Snapshot layout = decodeLayout(complete);
+        final long deadline = started + HYOS_MAX_SNAPSHOT_AGE_NANOS;
+        synchronized (refresherLock) {
+            final long now = SystemClock.elapsedRealtimeNanos();
+            if (paused || refreshEpoch != epoch || refreshTicket != ticket
+                || notificationVersion != notificationAtQuery || now < started || now >= deadline) return false;
             // Boot-classloader Map/String/Integer only; no endpoint, callback or Thread crosses reload.
             BaseHook.putHotReloadRuntimeState(RELOAD_CACHE_KEY, complete);
             cachedValues = complete;
+            combinedPublished = new PublishedSnapshot(complete, source.reason(), source.framework(),
+                layout, source.haptic(), combinedEpoch, ++combinedRevision, deadline, observing);
+        }
+        notifyConfigObservers(false);
+        return true;
+    }
+
+    private static boolean ensurePublicationEpoch(long epoch, long ticket) {
+        final boolean needsEpoch;
+        synchronized (refresherLock) {
+            if (paused || refreshEpoch != epoch || refreshTicket != ticket) return false;
+            needsEpoch = combinedEpoch == 0;
+        }
+        if (needsEpoch) {
+            // Once per generation, on the provider worker, outside publication/WMS locks.
+            long nonce = java.util.UUID.randomUUID().getMostSignificantBits() & Long.MAX_VALUE;
+            if (nonce == 0) nonce = 1;
+            synchronized (refresherLock) {
+                if (paused || refreshEpoch != epoch || refreshTicket != ticket) return false;
+                if (combinedEpoch == 0) combinedEpoch = nonce;
+            }
         }
         return true;
+    }
+
+    private record ProviderSnapshot(java.util.Map<String, Object> values, String reason,
+        FrameworkHookGate.Fingerprint framework, int haptic) { }
+
+    private static Context systemContext() {
+        return com.hypermax.libhook.utils.api.ContextUtils.getContextNoError(
+            com.hypermax.libhook.utils.api.ContextUtils.FlAG_ONLY_ANDROID);
+    }
+
+    public record LocalSnapshot(Snapshot layout, int[] gestures) { }
+
+    /** A launcher-owned query, with no WMS worker or cross-process cache publication. */
+    public static LocalSnapshot readLocalSnapshot(android.content.Context context) {
+        return localSnapshot(context, queryProviderSnapshot(context));
+    }
+
+    private static ProviderSnapshot queryProviderSnapshot(Context context) {
+        if (context == null) return null;
+        try (final android.database.Cursor cursor = context.getContentResolver().query(
+                Uri.parse("content://" + PREFS_AUTHORITY + "/home_layout"), null, null, null, null)) {
+            return decodeProviderSnapshot(cursor);
+        }
+    }
+
+    /** The root service owns the cursor and handles publication failures. */
+    public static LocalSnapshot readLocalSnapshot(Context context, android.database.Cursor cursor) {
+        return localSnapshot(context, decodeProviderSnapshot(cursor));
+    }
+
+    private static LocalSnapshot localSnapshot(Context context, ProviderSnapshot source) {
+        if (source == null) return null;
+        final Snapshot layout = decodeLayout(source.values());
+        if (!validCombinedLayout(layout)) return null;
+        return new LocalSnapshot(layout, gestureConfig(source.values(), context));
+    }
+
+    private static ProviderSnapshot decodeProviderSnapshot(android.database.Cursor cursor) {
+        final java.util.Map<String, Object> values = new java.util.HashMap<>();
+        final java.util.Map<String, String> frameworkText = new java.util.HashMap<>();
+        long frameworkVersionCode = Long.MIN_VALUE;
+        // Older providers return an empty / one-column cursor for an unknown path.
+        // It must not erase a complete cache, especially while an APK is being replaced.
+        if (!isProviderSchema(cursor)) return null;
+        final android.os.Bundle extras = cursor.getExtras();
+        if (extras != null) {
+            final String colorKey = HomeLayoutPrefsSnapshot.TITLE_COLOR_OVERRIDE_KEY;
+            int colorOverride = extras.getInt(colorKey, -1);
+            if (colorOverride == 0 || colorOverride == 1) values.put(colorKey, colorOverride);
+            for (String key : new String[] {HomeLayoutPrefsSnapshot.SHORTCUT_MENU_KEY,
+                    HomeLayoutPrefsSnapshot.SHARE_APK_KEY, HomeLayoutPrefsSnapshot.FREEFORM_SHORTCUT_KEY}) {
+                if (extras.getInt(key, 0) == 1) values.put(key, 1);
+            }
+        }
+        if(extras!=null&&extras.getInt("medium_scales_version",0)==1)
+            for(String kind:new String[]{"medium_folder_horizontal","medium_folder_vertical"}) {
+                String key="home_layout_"+kind+"_scale";
+                int enabled=extras.getInt(key+"_enable",0),percent=extras.getInt(key,100);
+                if((enabled==0||enabled==1)&&percent>=60&&percent<=140) {
+                    values.put(key+"_enable",enabled);values.put(key,percent);
+                }
+            }
+
+        if(extras!=null&&extras.getInt("haptic_custom_version",0)==1) {
+            int custom=extras.getInt("home_recent_card_haptic_custom",0),id=extras.getInt("home_recent_card_haptic_effect_id",0);
+            if((custom==0||custom==1)&&id>=0) {
+                values.put("home_recent_card_haptic_custom",custom);
+                values.put("home_recent_card_haptic_effect_id",id);
+            }
+        }
+        if (extras != null && extras.getInt(HomeLayoutPrefsSnapshot.DISMISS_VERSION, 0) == 1) {
+            int dismiss = extras.getInt(HomeLayoutPrefsSnapshot.DISMISS_KEY, -1);
+            if (dismiss == 0 || dismiss == 1) values.put(HomeLayoutPrefsSnapshot.DISMISS_KEY, dismiss);
+        }
+        if (extras != null && extras.getInt(HomeLayoutPrefsSnapshot.RECENTS_BAR_VERSION, 0) == 1) {
+            int hidden = extras.getInt(HomeLayoutPrefsSnapshot.RECENTS_BAR_KEY, -1);
+            if (hidden == 0 || hidden == 1)
+                values.put(HomeLayoutPrefsSnapshot.RECENTS_BAR_KEY, hidden);
+        }
+        if (extras != null && extras.getInt(HomeLayoutPrefsSnapshot.DOCK_HORIZONTAL_VERSION, 0) == 1) {
+            int margin = extras.getInt(HomeLayoutPrefsSnapshot.DOCK_HORIZONTAL_KEY, -1);
+            int enabled = extras.getInt(HomeLayoutPrefsSnapshot.DOCK_HORIZONTAL_KEY + "_enable", -1);
+            if (margin >= 0 && margin <= 100 && (enabled == 0 || enabled == 1)) {
+                values.put(HomeLayoutPrefsSnapshot.DOCK_HORIZONTAL_KEY, margin);
+                values.put(HomeLayoutPrefsSnapshot.DOCK_HORIZONTAL_KEY + "_enable", enabled);
+            }
+        }
+        if (extras != null && extras.getInt(HomeLayoutPrefsSnapshot.INFINITE_VERSION, 0) == 1) {
+            int infinite = extras.getInt(HomeLayoutPrefsSnapshot.INFINITE_KEY, -1);
+            if (infinite == 0 || infinite == 1) values.put(HomeLayoutPrefsSnapshot.INFINITE_KEY, infinite);
+        }
+        if (extras != null && extras.getInt(HomeLayoutPrefsSnapshot.RECENT_HEADER_VERSION, 0) == 1) {
+            int flags = extras.getInt(HomeLayoutPrefsSnapshot.RECENT_HEADER_FLAGS, -1);
+            if (flags >= 0 && (flags & ~3) == 0) {
+                values.put(HomeLayoutPrefsSnapshot.RECENT_ICON_KEY, flags & 1);
+                values.put(HomeLayoutPrefsSnapshot.RECENT_TEXT_KEY, (flags >> 1) & 1);
+            }
+        }
+        for (int index = 0; index < PREF_KEYS.length; ++index) {
+            final String key = PREF_KEYS[index][1];
+            final int column = index + 1;
+            if (!key.equals(cursor.getColumnName(column))) return null;
+            if (cursor.isNull(column)) continue;
+            switch (PREF_KEYS[index][0]) {
+                case "text" -> frameworkText.put(key, cursor.getString(column));
+                case "stringset" -> {
+                    final String packet = cursor.getString(column);
+                    HomeLayoutPrefsSnapshot.decodeTitleRecords(packet);
+                    values.put(key, packet);
+                }
+                case "long" -> frameworkVersionCode = cursor.getLong(column);
+                default -> values.put(key, cursor.getInt(column));
+            }
+        }
+        return new ProviderSnapshot(java.util.Collections.unmodifiableMap(values),
+            frameworkText.get("framework_check_reason"),
+            new FrameworkHookGate.Fingerprint(frameworkText.get("framework_check_name"),
+                frameworkText.get("framework_check_version"), frameworkVersionCode),
+            extras == null ? -1 : extras.getInt(HomeLayoutPrefsSnapshot.HAPTIC_PROFILE_V1, -1));
+    }
+
+    private static boolean isProviderSchema(android.database.Cursor cursor) {
+        return !(cursor == null || !cursor.moveToFirst()
+                    || cursor.getColumnCount() != PREF_KEYS.length + 1
+                    || !"schema".equals(cursor.getColumnName(0))
+                    || cursor.isNull(0) || cursor.getInt(0) != HomeLayoutPrefsSnapshot.SCHEMA);
     }
 
     /**
@@ -304,46 +710,21 @@ public final class HomeLayoutNativeEndpointOS4 {
 
     public record Snapshot(int acknowledgment, int gridEnabled, int cellX, int cellY,
         int[] knobEnabled, int[] knobDeltaDp, int[] tweaks, int[] title, String[][] customTitles,
-        boolean widgetAllowMove, int[] folder, int[] backGesture, boolean folderAutoClose, int[] objectScales) {
-        public Snapshot(int acknowledgment, int gridEnabled, int cellX, int cellY,
-            int[] knobEnabled, int[] knobDeltaDp, int[] tweaks, int[] title, String[][] customTitles,
-            boolean widgetAllowMove, int[] folder, int[] backGesture, boolean folderAutoClose) {
-            this(acknowledgment, gridEnabled, cellX, cellY, knobEnabled, knobDeltaDp, tweaks, title,
-                customTitles, widgetAllowMove, folder, backGesture, folderAutoClose,
-                new int[]{0, 100, 0, 100, 0, 100});
+        boolean widgetAllowMove, int[] folder, int[] backGesture, boolean folderAutoClose, int[] objectScales,
+        boolean dockShowTitle, int[] recent, boolean drawerHideSearch, long policies, int dockHorizontalDelta, boolean infiniteScroll, boolean titleForceWhite) {
+        public Snapshot {
+            recent = recent == null ? null : recent.clone();
         }
-        public Snapshot(int acknowledgment, int gridEnabled, int cellX, int cellY,
-            int[] knobEnabled, int[] knobDeltaDp, int[] tweaks, int[] title, String[][] customTitles,
-            boolean widgetAllowMove, int[] folder, int[] backGesture) {
-            this(acknowledgment, gridEnabled, cellX, cellY, knobEnabled, knobDeltaDp, tweaks, title,
-                customTitles, widgetAllowMove, folder, backGesture, false);
+
+        @Override public int[] recent() {
+            return recent == null ? null : recent.clone();
         }
-        public Snapshot(int acknowledgment, int gridEnabled, int cellX, int cellY,
-            int[] knobEnabled, int[] knobDeltaDp, int[] tweaks, int[] title, String[][] customTitles,
-            boolean widgetAllowMove, int[] folder) {
-            this(acknowledgment, gridEnabled, cellX, cellY, knobEnabled, knobDeltaDp, tweaks, title,
-                customTitles, widgetAllowMove, folder, new int[]{60, 100});
-        }
-        public Snapshot(int acknowledgment, int gridEnabled, int cellX, int cellY,
-            int[] knobEnabled, int[] knobDeltaDp, int[] tweaks, int[] title, String[][] customTitles,
-            boolean widgetAllowMove) {
-            this(acknowledgment, gridEnabled, cellX, cellY, knobEnabled, knobDeltaDp, tweaks, title,
-                customTitles, widgetAllowMove, new int[FOLDER_COUNT]);
-        }
-        public Snapshot(int acknowledgment, int gridEnabled, int cellX, int cellY,
-            int[] knobEnabled, int[] knobDeltaDp, int[] tweaks, int[] title, String[][] customTitles) {
-            this(acknowledgment, gridEnabled, cellX, cellY, knobEnabled, knobDeltaDp, tweaks, title,
-                customTitles, false);
-        }
-        public Snapshot(int acknowledgment, int gridEnabled, int cellX, int cellY,
-            int[] knobEnabled, int[] knobDeltaDp, int[] tweaks, int[] title) {
-            this(acknowledgment, gridEnabled, cellX, cellY, knobEnabled, knobDeltaDp, tweaks, title,
-                new String[0][]);
-        }
-        public Snapshot(int acknowledgment, int gridEnabled, int cellX, int cellY,
-            int[] knobEnabled, int[] knobDeltaDp, int[] tweaks) {
-            this(acknowledgment, gridEnabled, cellX, cellY, knobEnabled, knobDeltaDp,
-                tweaks, new int[]{12, 12, -1, 0});
+
+        static Snapshot empty(int knobCount) {
+            return new Snapshot(ACK, 0, 0, 0, new int[knobCount], new int[knobCount],
+                new int[TWEAK_COUNT], new int[]{12, 12, -1, 0}, new String[0][], false,
+                new int[FOLDER_COUNT], new int[]{60, 100}, false, new int[]{0, 100, 0, 100, 0, 100},
+                false, RECENT_DEFAULTS, false, 0L, 0, false, false);
         }
     }
 
@@ -370,6 +751,242 @@ public final class HomeLayoutNativeEndpointOS4 {
         this.preferences = preferences;
     }
 
+    /** -1 means unavailable/denied, 0 is an authoritative disabled configuration. */
+    public int receiveHyosFlags(Parcel data, int flags) {
+        data.enforceInterface(DESCRIPTOR);
+        if ((flags & IBinder.FLAG_ONEWAY) != 0 || data.dataAvail() != 0) return -1;
+        final int uid = Binder.getCallingUid();
+        final int pid = Binder.getCallingPid();
+        if (uid < 10000 || pid <= 0 || !verifier.isLauncher(uid, pid)) return -1;
+        requestRetry();
+        return readHyosFlags();
+    }
+
+    static int readHyosFlags() {
+        ensureRefresher();
+        requestRetry();
+        final PublishedSnapshot value = combinedPublished;
+        if (observing && !isModulePackageEnabled()) {
+            synchronized (refresherLock) {
+                if (combinedPublished == value) invalidateCombinedLocked();
+            }
+            return -1;
+        }
+        if (effectiveCombinedDeadline(value, SystemClock.elapsedRealtimeNanos()) == 0) return -1;
+        final int flags = deriveHyosFlags(value.values(), value.reason(), value.framework())
+            & ~(HYOS_SHORTCUT_MENU | HYOS_SHORTCUT_ACTIONS);
+        return combinedPublished == value && !paused ? flags : -1;
+    }
+
+    /** Card feedback reads the same physical revision as layout, with no Provider IPC. */
+    public static int recentsHapticProfileWord() {
+        ensureRefresher();
+        final PublishedSnapshot value = combinedPublished;
+        return effectiveCombinedDeadline(value, SystemClock.elapsedRealtimeNanos()) != 0
+            ? value.haptic() : -1;
+    }
+    public static com.hypermax.libhook.provider.HomeRecentsHapticPrefs.Profile recentsHapticProfile() {
+        ensureRefresher();
+        final PublishedSnapshot value=combinedPublished;
+        if(effectiveCombinedDeadline(value,SystemClock.elapsedRealtimeNanos())==0)return null;
+        var base=com.hypermax.libhook.provider.HomeRecentsHapticPrefs.decodeProfile(value.haptic());
+        if(base==null)return null;
+        return new com.hypermax.libhook.provider.HomeRecentsHapticPrefs.Profile(base.enabled(),base.close(),base.type(),base.strength(),
+            readBoolean(value.values(),"home_recent_card_haptic_custom",false),readInt(value.values(),"home_recent_card_haptic_effect_id",0));
+    }
+
+    private static int deriveHyosFlags(java.util.Map<String, Object> values, String frameworkReason,
+        FrameworkHookGate.Fingerprint checkedFramework) {
+        if (!readBoolean(values, "allow_hook", false)) return 0;
+        if (!FrameworkHookGate.isAllowed(readBoolean(values, "framework_api_allow_hook", true),
+                frameworkReason, () -> {
+                    final var framework = BaseLoad.getXposed();
+                    if (framework == null) return null;
+                    return new FrameworkHookGate.Fingerprint(framework.getFrameworkName(),
+                        framework.getFrameworkVersion(), framework.getFrameworkVersionCode());
+                }, () -> checkedFramework)) return 0;
+        int flags = HYOS_ALLOWED;
+        if (readBoolean(values, "home_other_high_models", false)) flags |= HYOS_HIGH_MODELS;
+        if (readBoolean(values, "home_other_disable_prestart", false)) flags |= HYOS_DISABLE_PRESTART;
+        final boolean dock = readBoolean(values, "home_dock_bg_custom_enable", false);
+        if (dock) {
+            flags |= HYOS_DOCK;
+            if (readInt(values, "home_dock_add_blur", 0) == 1) flags |= HYOS_SOFT_GLASS;
+        }
+        if (readBoolean(values, "home_title_hide_report_text", false)) flags |= HYOS_HIDE_REPORT;
+        if (readBoolean(values, HomeLayoutPrefsSnapshot.SHORTCUT_MENU_KEY, false)) flags |= HYOS_SHORTCUT_MENU;
+        if (readBoolean(values, HomeLayoutPrefsSnapshot.SHARE_APK_KEY, false)) flags |= HYOS_SHARE_APK;
+        if (readBoolean(values, HomeLayoutPrefsSnapshot.FREEFORM_SHORTCUT_KEY, false)) flags |= HYOS_FREEFORM_SHORTCUT;
+        return flags;
+    }
+
+    public CombinedSnapshot receiveCombinedSnapshot(Parcel data, int flags) {
+        data.enforceInterface(DESCRIPTOR);
+        if ((flags & IBinder.FLAG_ONEWAY) != 0 || data.dataAvail() != 0)
+            return unavailableCombined(null);
+        final int uid = Binder.getCallingUid();
+        final int pid = Binder.getCallingPid();
+        if (uid < 10000 || pid <= 0 || !verifier.isLauncher(uid, pid))
+            return unavailableCombined(null);
+        requestRetry();
+        return readCombinedSnapshot();
+    }
+
+    static CombinedSnapshot readCombinedSnapshot() {
+        ensureRefresher();
+        // Framework inspection is outside the publication lock. Retry once when a concurrent
+        // publication changes the identity; never mix old flags with a newer layout.
+        CombinedSnapshot result = tryReadCombinedSnapshot();
+        if (result != null) return result;
+        result = tryReadCombinedSnapshot();
+        return result == null ? unavailableCombined(combinedPublished) : result;
+    }
+
+    /** Null means the publication changed while its framework gate was inspected. */
+    @SuppressWarnings("PMD.CompareObjectsWithEquals")
+    private static CombinedSnapshot tryReadCombinedSnapshot() {
+        final PublishedSnapshot value = combinedPublished;
+        final long now = SystemClock.elapsedRealtimeNanos();
+        final long deadline = effectiveCombinedDeadline(value, now);
+        if (deadline <= 0) return unavailableCombined(value);
+        final int flags = deriveHyosFlags(value.values(), value.reason(), value.framework());
+        final long finished = SystemClock.elapsedRealtimeNanos();
+        if (combinedPublished != value || paused) return null;
+        if (finished < now || finished >= deadline) return unavailableCombined(value);
+        if (flags == 0) return new CombinedSnapshot(1, 0, value.epoch(), value.revision(), 0, null);
+        if (!validCombinedLayout(value.layout())) return unavailableCombined(value);
+        return new CombinedSnapshot(1, flags, value.epoch(), value.revision(),
+            deadline, value.layout());
+    }
+
+    /** Same immutable physical-file publication and authorization as combined layout. */
+    public record RecentsBarPreference(boolean available, boolean enabled, long deadline) { }
+    public static RecentsBarPreference recentsBarPreference() {
+        final PublishedSnapshot value = combinedPublished;
+        final long now = SystemClock.elapsedRealtimeNanos();
+        final long deadline = effectiveCombinedDeadline(value, now);
+        if (deadline <= 0
+            || !value.values().containsKey(HomeLayoutPrefsSnapshot.RECENTS_BAR_KEY))
+            return new RecentsBarPreference(false, false, 0);
+        final int flags = deriveHyosFlags(value.values(), value.reason(), value.framework());
+        final long finished = SystemClock.elapsedRealtimeNanos();
+        if (combinedPublished != value || paused || finished < now || finished >= deadline)
+            return new RecentsBarPreference(false, false, 0);
+        return new RecentsBarPreference(true, (flags & HYOS_ALLOWED) != 0
+            && readBoolean(value.values(), HomeLayoutPrefsSnapshot.RECENTS_BAR_KEY, false), deadline);
+    }
+
+    private static long effectiveCombinedDeadline(PublishedSnapshot value, long now) {
+        if (isCombinedLeaseLive(value, now)) return value.deadline();
+        if (observing && !paused && value != null && value.values() != null && value.observed()
+            && now > 0 && now <= Long.MAX_VALUE - HYOS_MAX_SNAPSHOT_AGE_NANOS
+            && now >= value.deadline() - HYOS_MAX_SNAPSHOT_AGE_NANOS) {
+            if (!isModulePackageEnabled()) {
+                synchronized (refresherLock) {
+                    if (combinedPublished == value) invalidateCombinedLocked();
+                }
+                return 0;
+            }
+            return now + HYOS_MAX_SNAPSHOT_AGE_NANOS;
+        }
+        return 0;
+    }
+
+    private static boolean isModulePackageEnabled() {
+        final long now = System.nanoTime();
+        if (lastPkgCheckAtNanos != 0 && now - lastPkgCheckAtNanos < PKG_CHECK_INTERVAL_NANOS) {
+            return lastPkgEnabled;
+        }
+        boolean enabled = true;
+        try {
+            final Context context = systemContext();
+            if (context != null) {
+                enabled = context.getPackageManager().getApplicationInfo(MODULE_PACKAGE, 0).enabled;
+            }
+        } catch (PackageManager.NameNotFoundException missing) {
+            enabled = false;
+        } catch (RuntimeException | LinkageError unavailable) {
+            // A transient package service failure does not establish that the module was disabled.
+            enabled = true;
+        }
+        lastPkgEnabled = enabled;
+        lastPkgCheckAtNanos = now;
+        return enabled;
+    }
+
+    private static boolean isCombinedLeaseLive(PublishedSnapshot value, long now) {
+        return value != null && !paused && value.values() != null && now > 0
+            && now < value.deadline() && value.deadline() - now <= HYOS_MAX_SNAPSHOT_AGE_NANOS;
+    }
+
+    private static boolean validCombinedLayout(Snapshot value) {
+        if (!hasValidLayoutShape(value)) return false;
+        for (int i = 0; i < KNOB_ROWS.length; ++i) {
+            int enabled = value.knobEnabled()[i];
+            int delta = value.knobDeltaDp()[i];
+            if ((enabled != 0 && enabled != 1) || delta < -MAX_DELTA_DP || delta > MAX_DELTA_DP
+                || (enabled == 0 && delta != 0)) return false;
+        }
+        for (int i = 0; i < TWEAK_COUNT; ++i)
+            if (value.tweaks()[i] < TWEAK_MIN[i] || value.tweaks()[i] > TWEAK_MAX[i]) return false;
+        return true;
+    }
+
+    private static boolean hasValidLayoutShape(Snapshot value) {
+        return !(value == null || (value.gridEnabled() != 0 && value.gridEnabled() != 1)
+            || value.cellX() < 3 || value.cellX() > 9 || value.cellY() < 4 || value.cellY() > 13
+            || value.knobEnabled() == null || value.knobDeltaDp() == null || value.tweaks() == null
+            || value.knobEnabled().length != KNOB_ROWS.length
+            || value.knobDeltaDp().length != KNOB_ROWS.length || value.tweaks().length != TWEAK_COUNT);
+    }
+
+    /** Fixed HCS1 wire, including the canonical zero payload for denied/unavailable replies. */
+    public static void writeCombinedReply(Parcel reply, CombinedSnapshot result) {
+        writeCombinedReply(reply, result, false);
+    }
+
+    public static void writeCombinedReply(Parcel reply, CombinedSnapshot result, boolean includeBack) {
+        writeCombinedReply(reply, result, includeBack, false);
+    }
+
+    public static void writeCombinedReply(Parcel reply, CombinedSnapshot result, boolean includeBack, boolean includeShortcut) {
+        writeCombinedReply(reply, result, includeBack, includeShortcut, false);
+    }
+
+    public static void writeCombinedReply(Parcel reply, CombinedSnapshot result, boolean includeBack,
+        boolean includeShortcut, boolean includeShortcutActions) {
+        final CombinedSnapshot value = result == null ? unavailableCombined(null) : result;
+        // The constructor already isolated this snapshot. Only the public getter needs another copy.
+        final Snapshot layout = value.layout;
+        reply.setDataSize(0);
+        reply.setDataPosition(0);
+        reply.writeInt(includeShortcutActions ? COMBINED_SHORTCUT_ACTIONS_ACK
+            : includeShortcut ? COMBINED_SHORTCUT_ACK : includeBack ? COMBINED_BACK_ACK : COMBINED_ACK);
+        reply.writeInt(value.available());
+        int flags = value.flags();
+        if (!includeShortcutActions) flags &= ~HYOS_SHORTCUT_ACTIONS;
+        if (!includeShortcut && !includeShortcutActions) flags &= ~HYOS_SHORTCUT_MENU;
+        reply.writeInt(flags);
+        reply.writeLong(value.epoch());
+        reply.writeLong(value.revision());
+        reply.writeLong(value.deadline());
+        reply.writeInt(layout.gridEnabled());
+        reply.writeInt(layout.cellX());
+        reply.writeInt(layout.cellY());
+        reply.writeInt(KNOB_ROWS.length);
+        for (int i = 0; i < KNOB_ROWS.length; ++i) {
+            reply.writeInt(layout.knobEnabled()[i]);
+            reply.writeInt(layout.knobDeltaDp()[i]);
+        }
+        reply.writeInt(TWEAK_COUNT);
+        for (int valuePart : layout.tweaks()) reply.writeInt(valuePart);
+        if (includeBack || includeShortcut || includeShortcutActions) {
+            final boolean authorized = value.available() == 1 && value.flags() != 0;
+            reply.writeInt(authorized ? layout.backGesture()[0] : 0);
+            reply.writeInt(authorized ? layout.backGesture()[1] : 0);
+        }
+    }
+
     public Snapshot receive(Parcel data, int flags) {
         data.enforceInterface(DESCRIPTOR);
         // An asynchronous Binder call does not carry a trustworthy caller PID on this ROM.
@@ -392,7 +1009,7 @@ public final class HomeLayoutNativeEndpointOS4 {
                     || read.title() == null || read.title().length != TITLE_COUNT
                     || read.customTitles() == null || read.customTitles().length > 1024
                     || !validFolder(read.folder()) || !validBackGesture(read.backGesture())
-                    || !validObjectScales(read.objectScales())) {
+                    || !validObjectScales(read.objectScales()) || !validRecent(read.recent)) {
                 return denied("snapshot shape is wrong: " + describe(read));
             }
             for (int index = 0; index < KNOB_ROWS.length; ++index) {
@@ -413,9 +1030,11 @@ public final class HomeLayoutNativeEndpointOS4 {
                 || read.title()[3] < 0 || read.title()[3] > 1) {
                 return denied("title size out of range");
             }
+            if (read.dockHorizontalDelta() < -20 || read.dockHorizontalDelta() > 80) return denied("dock horizontal margin out of range");
+            if ((read.policies() & ~(3L | SHORTCUT_MENU_POLICY | SHORTCUT_ACTION_POLICIES)) != 0) return denied("unsupported layout policy bits");
             final Snapshot accepted = new Snapshot(ACK, read.gridEnabled(), read.cellX(), read.cellY(),
             read.knobEnabled(), read.knobDeltaDp(), read.tweaks(), read.title(), read.customTitles(),
-            read.widgetAllowMove(), read.folder().clone(), read.backGesture().clone(), read.folderAutoClose(), read.objectScales().clone());
+            read.widgetAllowMove(), read.folder().clone(), read.backGesture().clone(), read.folderAutoClose(), read.objectScales().clone(), read.dockShowTitle(), read.recent, read.drawerHideSearch(), read.policies(), read.dockHorizontalDelta(), read.infiniteScroll(), read.titleForceWhite());
             final String summary = describe(accepted);
             if (!summary.equals(lastAccepted)) {
                 lastAccepted = summary;
@@ -441,8 +1060,7 @@ public final class HomeLayoutNativeEndpointOS4 {
             lastDenied = why;
             com.hypermax.common.log.ModuleLog.w(TAG, "layout endpoint denied: " + why);
         }
-        return new Snapshot(ACK, 0, 0, 0, new int[KNOB_ROWS.length], new int[KNOB_ROWS.length],
-            new int[TWEAK_COUNT]);
+        return Snapshot.empty(KNOB_ROWS.length);
     }
 
     private static String describe(Snapshot snapshot) {
@@ -464,6 +1082,10 @@ public final class HomeLayoutNativeEndpointOS4 {
             .append(java.util.Arrays.toString(snapshot.title()));
         if (snapshot.customTitles() != null) text.append(" custom_titles=").append(snapshot.customTitles().length);
         text.append(" folder=").append(java.util.Arrays.toString(snapshot.folder()));
+        text.append(" dock_show_title=").append(snapshot.dockShowTitle());
+        text.append(" infinite_scroll=").append(snapshot.infiniteScroll());
+        text.append(" drawer_hide_search=").append(snapshot.drawerHideSearch()).append(" policies=").append(snapshot.policies());
+        text.append(" recent=").append(java.util.Arrays.toString(snapshot.recent));
         text.append(" object_scales=").append(java.util.Arrays.toString(snapshot.objectScales()));
         return text.toString();
     }
@@ -482,6 +1104,10 @@ public final class HomeLayoutNativeEndpointOS4 {
         // Capture once: the refresher may publish during this Binder transaction. Mixing an old
         // enable with a new value would otherwise produce a position nobody actually selected.
         final java.util.Map<String, Object> values = cachedValues;
+        return decodeLayout(values);
+    }
+
+    private static Snapshot decodeLayout(java.util.Map<String, Object> values) {
         boolean gridEnabled = readBoolean(values, "home_layout_unlock_grids_new", false);
         int cellX = readInt(values, "home_layout_unlock_grids_cell_x", 4);
         int cellY = readInt(values, "home_layout_unlock_grids_cell_y", 6);
@@ -489,9 +1115,48 @@ public final class HomeLayoutNativeEndpointOS4 {
         final int count = KNOB_ROWS.length;
         final int[] enabled = new int[count];
         final int[] deltas = new int[count];
-        for (int index = 0; index < count; ++index) {
+        decodeGeometryKnobs(values, enabled, deltas);
+        decodeIndicatorMode(values, enabled, deltas);
+        final int[] tweaks = decodeTweaks(values);
+        final int color = readInt(values, "home_title_title_color", -1);
+        final boolean overrideColor = readBoolean(values, HomeLayoutPrefsSnapshot.TITLE_COLOR_OVERRIDE_KEY, color != -1);
+        final int[] title = {
+            readInt(values, "home_title_font_size", 12),
+            readInt(values, "home_drawer_title_font_size", 12),
+            overrideColor ? color : -1,
+            readBoolean(values, "home_title_title_new_install", false) ? 1 : 0
+        };
+        for (int index = 0; index < 2; ++index) {
+            if (title[index] < 0 || title[index] > 20) title[index] = 12;
+        }
+        return new Snapshot(ACK, gridEnabled ? 1 : 0, cellX, cellY, enabled, deltas, tweaks,
+            title, readBoolean(values, "home_title_title_icontitlecustomization_onoff", false)
+                ? HomeLayoutPrefsSnapshot.customTitles(values != null
+                    && values.get("home_title_title_icontitlecustomization") instanceof String packet ? packet : null)
+                : new String[0][],
+            readBoolean(values, "home_widget_allow_moved_to_minus_one_screen", false), readFolder(values), new int[]{
+                boundedBack(readInt(values, "home_navigation_back_area_height", 60), 10, 100, 60),
+                boundedBack(readInt(values, "home_navigation_back_area_width", 100), 100, 400, 100)}, readBoolean(values, "home_folder_auto_close", false), readObjectScales(values),
+            readBoolean(values, "home_dock_icon_title", false), readRecent(values), readBoolean(values, "home_drawer_hide_search", false),
+            (readBoolean(values, "home_title_hide_report_text", false) ? 1L : 0L)
+                | (readBoolean(values, HomeLayoutPrefsSnapshot.DISMISS_KEY, false) ? 2L : 0L)
+                | (readBoolean(values, HomeLayoutPrefsSnapshot.SHORTCUT_MENU_KEY, false) ? SHORTCUT_MENU_POLICY : 0L)
+                | (readBoolean(values, HomeLayoutPrefsSnapshot.SHARE_APK_KEY, false) ? SHARE_APK_POLICY : 0L)
+                | (readBoolean(values, HomeLayoutPrefsSnapshot.FREEFORM_SHORTCUT_KEY, false) ? FREEFORM_SHORTCUT_POLICY : 0L),
+            readDockHorizontal(values), readBoolean(values, HomeLayoutPrefsSnapshot.INFINITE_KEY, false), overrideColor && color == -1);
+    }
+
+    private static int readDockHorizontal(java.util.Map<String,Object> values) {
+        final String key = HomeLayoutPrefsSnapshot.DOCK_HORIZONTAL_KEY;
+        int margin = readInt(values, key, 20);
+        return readBoolean(values, key + "_enable", false) && margin >= 0 && margin <= 100 ? margin - 20 : 0;
+    }
+
+    private static void decodeGeometryKnobs(java.util.Map<String, Object> values,
+                                            int[] enabled, int[] deltas) {
+        for (int index = 0; index < KNOB_ROWS.length; ++index) {
             // OS4 renders the old search bar as the Indicator capsule. Retired controls remain
-            // visible but disabled in settings; ignore saved values too, so a previously enabled
+            // removed from the OS4 settings page; ignore saved values too, so a previously enabled
             // search-bar tweak cannot keep moving the capsule behind that disabled UI.
             if (index == 6 || index == 7) continue;
             final String key = (String) KNOB_ROWS[index][0];
@@ -504,6 +1169,10 @@ public final class HomeLayoutNativeEndpointOS4 {
             enabled[index] = 1;
             deltas[index] = clampDelta(value - fallback);
         }
+    }
+
+    private static void decodeIndicatorMode(java.util.Map<String, Object> values,
+                                           int[] enabled, int[] deltas) {
         // Reuse the two retired search-bar wire columns; no Binder payload/array ABI change.
         final Integer cachedMode = cached(values, "home_other_seek_points");
         int indicatorMode = cachedMode != null ? cachedMode
@@ -511,6 +1180,9 @@ public final class HomeLayoutNativeEndpointOS4 {
         if (indicatorMode < 0 || indicatorMode > 2) indicatorMode = 0;
         enabled[6] = enabled[7] = indicatorMode == 0 ? 0 : 1;
         deltas[6] = deltas[7] = indicatorMode;
+    }
+
+    private static int[] decodeTweaks(java.util.Map<String, Object> values) {
         final int[] tweaks = new int[TWEAK_COUNT];
         /* The existing folder-column slider is the single control. Its default keeps the launcher
          * untouched; choosing any other value enables the native patch automatically. */
@@ -526,52 +1198,106 @@ public final class HomeLayoutNativeEndpointOS4 {
         /* Default level 70 = the page's "system default size" level; must match the SeekBar's
          * android:defaultValue and the native kIconScaleCodeDefault (both 0x66 for this level). */
         tweaks[8] = iconScaleCodeFor(readInt(values, "home_layout_icon_scale", 70));
-        tweaks[9] = readBoolean(values, "home_layout_icon_scale_enable", false) ? 1 : 0;
-        tweaks[10] = readBoolean(values, "home_layout_recents_hide_clear", false) ? 1 : 0;
-        tweaks[11] = readBoolean(values, "home_layout_recents_no_clear", false) ? 1 : 0;
+        tweaks[9] = readBit(values, "home_layout_icon_scale_enable");
+        tweaks[10] = readBit(values, "home_layout_recents_hide_clear");
+        tweaks[11] = readBit(values, "home_layout_recents_no_clear");
         /* Two fully independent animation controls, each with its own gate and duration ratio.
          * The page enforces 30..200 on both sliders (above 100 deliberately allowed so animations
          * can run slower); a stale or hand-edited value is clamped into that window here rather
          * than falling back to identity, so "as fast as allowed" survives a schema change. */
-        tweaks[12] = readBoolean(values, "home_animation_open_rate_enable", false) ? 1 : 0;
+        tweaks[12] = readBit(values, "home_animation_open_rate_enable");
         tweaks[13] = Math.max(30, Math.min(200, readInt(values, "home_animation_open_rate", 100)));
-        tweaks[14] = readBoolean(values, "home_animation_recents_enable", false) ? 1 : 0;
+        tweaks[14] = readBit(values, "home_animation_recents_enable");
         tweaks[15] = Math.max(30, Math.min(200, readInt(values, "home_animation_recents_rate", 100)));
         tweaks[16] = readBoolean(values, "home_dock_unlock_hotseat", false) ? 1 : 0;
-        final int[] title = {
-            readInt(values, "home_title_font_size", 12),
-            readInt(values, "home_drawer_title_font_size", 12),
-            readInt(values, "home_title_title_color", -1),
-            readBoolean(values, "home_title_title_new_install", false) ? 1 : 0
-        };
-        for (int index = 0; index < 2; ++index) {
-            if (title[index] < 0 || title[index] > 20) title[index] = 12;
-        }
-        return new Snapshot(ACK, gridEnabled ? 1 : 0, cellX, cellY, enabled, deltas, tweaks,
-            title, readBoolean(values, "home_title_title_icontitlecustomization_onoff", false)
-                ? HomeLayoutPrefsSnapshot.customTitles(values != null
-                    && values.get("home_title_title_icontitlecustomization") instanceof String packet ? packet : null)
-                : new String[0][],
-            readBoolean(values, "home_widget_allow_moved_to_minus_one_screen", false), readFolder(values), new int[]{
-                boundedBack(readInt(values, "home_navigation_back_area_height", 60), 10, 100, 60),
-                boundedBack(readInt(values, "home_navigation_back_area_width", 100), 100, 400, 100)}, readBoolean(values, "home_folder_auto_close", false), readObjectScales(values));
+        return tweaks;
     }
 
     public static final int ENDPOINT_DIAGNOSTICS_MAGIC = 0x48434431;
     public static final int ENDPOINT_DIAGNOSTICS_SCHEMA = 1;
-    public static final int ENDPOINT_REVISION = 20261019;
-    public static final int ENDPOINT_CAPABILITIES = 1; // independent scale extension
+    public static final int ENDPOINT_REVISION = 20261128;
+    public static final int ENDPOINT_CAPABILITIES = 2047;
 
+    public static void writeShortcutMenu(Parcel reply, long policies) {
+        reply.writeInt(0x4843534d);
+        reply.writeInt((policies & SHORTCUT_MENU_POLICY) != 0 ? 1 : 0);
+    }
+
+    public static void writeShortcutActions(Parcel reply, long policies) {
+        reply.writeInt(0x48435341);
+        reply.writeInt((int) (policies & SHORTCUT_ACTION_POLICIES));
+    }
+
+    public static final int INFINITE_SCROLL_MAGIC = 0x48434957;
+    public static void writeInfiniteScroll(Parcel reply, boolean enabled) {
+        reply.writeInt(INFINITE_SCROLL_MAGIC);reply.writeInt(enabled ? 1 : 0);
+    }
+    public static final int DOCK_HORIZONTAL_MAGIC = 0x4843484d; // HCHM, optional legacy tail
+    public static void writeDockHorizontal(Parcel reply, int delta) {
+        reply.writeInt(DOCK_HORIZONTAL_MAGIC);reply.writeInt(1);
+        reply.writeInt(delta >= -20 && delta <= 80 ? delta : 0);
+    }
+    public static final int POLICY_MAGIC = 0x4843504f;
+    public static void writePolicies(Parcel reply, long flags) {
+        flags &= ~(SHORTCUT_MENU_POLICY | SHORTCUT_ACTION_POLICIES);
+        reply.writeInt(POLICY_MAGIC);reply.writeInt(2);
+        reply.writeInt((int) flags);reply.writeInt((int) (flags >>> 32));
+    }
+    public static final int DRAWER_MAGIC = 0x48434452;
+    public static void writeDrawer(Parcel reply, boolean hideSearch) {
+        reply.writeInt(DRAWER_MAGIC);
+        reply.writeInt(hideSearch ? 1 : 0);
+    }
+
+    public static final int RECENT_MAGIC = 0x48435243;
+    private static final int[] RECENT_DEFAULTS = {20,40,30,100,52,100,100,100,-1,-1,-1,0,0};
+    private static final String[] RECENT_KEYS = {"task_view_corners", "task_view_header_height",
+        "task_view_header_horizontal_offset", "home_recent_animation_speed", "home_recent_task_view_height",
+        "task_view_horizontal1", "task_view_horizontal2", "home_recent_vertical_task_view_card_size",
+        "home_recent_text_size", "home_recent_text_color", "home_recent_freeform_background_color"};
+    public static final int RECENT_HEADER_MAGIC = 0x48435248;
+
+    // The record owns this array. Write both protocol sections from the same validated revision.
+    static int writeRecent(Parcel reply, Snapshot layout) {
+        final int[] recent = layout.recent == null ? RECENT_DEFAULTS : layout.recent;
+        if (!validRecent(recent)) throw new IllegalArgumentException("invalid recents snapshot");
+        reply.writeInt(RECENT_MAGIC);
+        reply.writeInt(11); // HCRC v1 is unchanged for old native clients.
+        for (int i = 0; i < 11; ++i) reply.writeInt(recent[i]);
+        return recent[11] | (recent[12] << 1);
+    }
+
+    private static final int[] RECENT_MIN = {0, 0, 0, 10, 30, 50, 50, 50, -1};
+    private static final int[] RECENT_MAX = {180, 150, 150, 500, 70, 150, 150, 150, 30};
+
+    private static boolean validRecent(int[] values) {
+        if (values==null || values.length!=RECENT_DEFAULTS.length) return false;
+        for (int i = 0; i < RECENT_MIN.length; ++i)
+            if (values[i] < RECENT_MIN[i] || values[i] > RECENT_MAX[i]) return false;
+        return values[11]>=0 && values[11]<=1 && values[12]>=0 && values[12]<=1;
+    }
+    private static int[] readRecent(java.util.Map<String, Object> values) {
+        final int[] result = RECENT_DEFAULTS.clone();
+        for (int i=0;i<RECENT_KEYS.length;++i) {
+            int value = readInt(values, RECENT_KEYS[i], result[i]);
+            if (i >= RECENT_MIN.length || value >= RECENT_MIN[i] && value <= RECENT_MAX[i]) result[i] = value;
+        }
+        result[11] = readBit(values, HomeLayoutPrefsSnapshot.RECENT_ICON_KEY);
+        result[12] = readBit(values, HomeLayoutPrefsSnapshot.RECENT_TEXT_KEY);
+        return result;
+    }
+
+    public static final int DOCK_TITLE_MAGIC = 0x48434454;
     public static final int OBJECT_SCALE_MAGIC = 0x48435331;
     private static boolean validObjectScales(int[] values) {
-        if (values == null || values.length != 6) return false;
-        for (int i = 0; i < 6; i += 2)
+        if (values == null || values.length != 6 && values.length != 10) return false;
+        for (int i = 0; i < values.length; i += 2)
             if (values[i] < 0 || values[i] > 1 || values[i + 1] < 60 || values[i + 1] > 140) return false;
         return true;
     }
     private static int[] readObjectScales(java.util.Map<String, Object> values) {
-        final String[] kinds = {"small_folder", "big_folder", "widget"};
-        final int[] result = new int[6];
+        final String[] kinds = {"small_folder", "big_folder", "widget", "medium_folder_horizontal", "medium_folder_vertical"};
+        final int[] result = new int[kinds.length*2];
         for (int i = 0; i < kinds.length; ++i) {
             final String key = "home_layout_" + kinds[i] + "_scale";
             result[i * 2] = readBoolean(values, key + "_enable", false) ? 1 : 0;
@@ -616,15 +1342,18 @@ public final class HomeLayoutNativeEndpointOS4 {
 
     /** Uses one complete revision from the existing provider cache, without a second gesture poller. */
     public static int[] gestureConfig() {
-        final java.util.Map<String, Object> values = cachedValues;
+        return gestureConfig(cachedValues,
+            com.hypermax.libhook.utils.api.ContextUtils.getContextNoError(
+                com.hypermax.libhook.utils.api.ContextUtils.FlAG_ONLY_ANDROID));
+    }
+
+    private static int[] gestureConfig(java.util.Map<String, Object> values, android.content.Context context) {
         int mask=0;
         String[] actions=com.hypermax.libhook.provider.HomeGesturePrefsSnapshot.ACTIONS;
         for(int i=0;i<com.hypermax.libhook.provider.HomeGesturePrefsSnapshot.NATIVE_ACTION_COUNT;i++) {
             int action=readInt(values,actions[i]+"_action",0);
             if(action>0 && action<=100)mask|=1<<i;
         }
-        final android.content.Context context=com.hypermax.libhook.utils.api.ContextUtils.getContextNoError(
-            com.hypermax.libhook.utils.api.ContextUtils.FlAG_ONLY_ANDROID);
         final android.util.DisplayMetrics dm=context!=null?context.getResources().getDisplayMetrics():null;
         return new int[]{readBoolean(values,"home_gesture_enable",false)?1:0,
             readBoolean(values,"home_navigation_quick_back",false)?1:0,mask,
@@ -716,6 +1445,10 @@ public final class HomeLayoutNativeEndpointOS4 {
         return PrefsBridge.getInt(key, def);
     }
 
+    private static int readBit(java.util.Map<String, Object> values, String key) {
+        return readBoolean(values, key, false) ? 1 : 0;
+    }
+
     /**
      * Reads an int for tweaks slot `index`, in that slot's own accepted range.
      *
@@ -739,9 +1472,23 @@ public final class HomeLayoutNativeEndpointOS4 {
         return Math.max(-MAX_DELTA_DP, Math.min(MAX_DELTA_DP, deltaDp));
     }
 
-    /** Binder's synchronous PID plus its exact process name identify this caller before WMS binds a window. */
+    /** Bind Binder's UID to the Home package as well as checking its exact live process name. */
+    static boolean uidBelongsToLauncher(int uid) {
+        if (uid < 10000) return false;
+        try {
+            final Context context = systemContext();
+            if (context == null) return false;
+            final PackageManager pm = context.getPackageManager();
+            if (pm == null) return false;
+            final String[] packages = pm.getPackagesForUid(uid);
+            if (packages == null) return false;
+            for (String name : packages) if ("com.miui.home".equals(name)) return true;
+        } catch (RuntimeException unavailable) { return false; }
+        return false;
+    }
+
     private static boolean verifyLauncherProcess(int uid, int pid) {
-        if (uid < 10000 || pid <= 0) return false;
+        if (pid <= 0 || !uidBelongsToLauncher(uid)) return false;
         final byte[] command = new byte[64];
         try (FileInputStream input = new FileInputStream("/proc/" + pid + "/cmdline")) {
             final int count = input.read(command);

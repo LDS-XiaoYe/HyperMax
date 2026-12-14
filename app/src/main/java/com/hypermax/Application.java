@@ -26,12 +26,16 @@ import android.os.UserManager;
 
 import androidx.annotation.NonNull;
 
+import com.hypermax.common.utils.GlassPopupBridge;
+import com.hypermax.common.utils.Os4Appearance;
 import com.hypermax.common.log.AndroidLog;
 import com.hypermax.common.utils.PrefsBridge;
 import com.hypermax.core.versionguard.VersionGuardManager;
+import com.hypermax.glass.GlassPopupBridgeImpl;
 import com.hypermax.home.banner.HomePageBannerManager;
 import com.hypermax.home.safemode.AppCrashStore;
 import com.hypermax.home.task.AppInitializer;
+import com.hypermax.libhook.utils.api.DeviceHelper;
 import com.hypermax.log.LogManager;
 import com.hypermax.log.XposedLogLoader;
 import com.hypermax.provision.fragment.PermissionSettingsFragment;
@@ -56,14 +60,19 @@ public class Application extends fan.app.Application
         super.attachBaseContext(com.hypermax.utils.LanguageHelper.wrapContext(base));
         // 最早的可执行时机：在任何 Activity 与业务任务之前开始版本水印校验
         VersionGuardManager.install(this);
-        AppInitializer.attach(this);
+        if (!com.hypermax.libhook.provider.HomeDockGlassProvider.isProcess(this)) AppInitializer.attach(this);
     }
 
     @Override
     public void onCreate() {
         super.onCreate();
+        if (com.hypermax.libhook.provider.HomeDockGlassProvider.isProcess(this)) return;
         // 应用启动阶段，预热非 UI 任务（如 Shell、语言包、权限检查）
+        if (!DeviceHelper.System.isVersionListed()) return;
+        Os4Appearance.register(this);
+        GlassPopupBridge.install(new GlassPopupBridgeImpl());
         AppInitializer.initOnAppCreate(this);
+        com.hypermax.home.runtime.HomeConfigRootClient.start(this);
         syncHookAvailabilityIfUnlocked();
         FrameworkStatusManager.init();
 

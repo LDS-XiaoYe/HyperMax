@@ -39,8 +39,10 @@ import androidx.core.graphics.drawable.DrawableCompat;
 import com.hypermax.R;
 import com.hypermax.common.base.BaseActivity;
 import com.hypermax.common.log.AndroidLog;
+import com.hypermax.common.utils.GlassMenuItem;
 import com.hypermax.common.widget.SearchEditText;
 import com.hypermax.core.versionguard.VersionGate;
+import com.hypermax.glass.GlassPopupHost;
 import com.hypermax.log.db.LogRepository;
 
 import java.io.File;
@@ -51,8 +53,6 @@ import java.util.List;
 import java.util.Map;
 
 import fan.appcompat.widget.HyperPopupMenu;
-import fan.miuixbase.widget.FilterSortTabView;
-import fan.miuixbase.widget.FilterSortView2;
 import fan.nestedheader.widget.NestedHeaderLayout;
 import fan.viewpager.widget.ViewPager;
 
@@ -66,9 +66,7 @@ public class LogViewerActivity extends BaseActivity {
 
     private NestedHeaderLayout mNestedHeaderLayout;
     private SearchEditText mSearchEditText;
-    private FilterSortView2 mLogType;
-    private FilterSortTabView mLogTypeApp;
-    private FilterSortTabView mLogTypeXposed;
+    private GlassLogTabs mGlassTabs;
 
     private int mCurrentType = 0;
 
@@ -134,10 +132,7 @@ public class LogViewerActivity extends BaseActivity {
 
         mSearchEditText.setHint(R.string.log_search_hint);
 
-        mLogType = findViewById(R.id.log_type);
 
-        mLogTypeApp = findViewById(R.id.log_type_app);
-        mLogTypeXposed = findViewById(R.id.log_type_xposed);
 
         mPagerAdapter = new LogPagerAdapter(this);
         mViewPager.setAdapter(mPagerAdapter);
@@ -145,12 +140,9 @@ public class LogViewerActivity extends BaseActivity {
     }
 
     private void setupTab() {
-
-        mLogType.setFilteredTab(mCurrentType);
-
-        mLogTypeApp.setOnClickListener(v -> handleTabClick(0));
-
-        mLogTypeXposed.setOnClickListener(v -> handleTabClick(1));
+        android.widget.FrameLayout container = findViewById(R.id.log_type);
+        mGlassTabs = new GlassLogTabs(this, mCurrentType, this::handleTabClick);
+        container.addView(mGlassTabs);
     }
 
     private void setupViewPager() {
@@ -197,7 +189,7 @@ public class LogViewerActivity extends BaseActivity {
         mCurrentType = position;
         String module = (position == 0) ? "App" : "Xposed";
         mSelectedTagPos = 0;
-        mLogType.setFilteredTab(position);
+        if (mGlassTabs != null) mGlassTabs.setSelectedIndex(position);
         updateTagsForModule(module);
         dispatchFilter();
     }
@@ -441,6 +433,15 @@ public class LogViewerActivity extends BaseActivity {
     }
 
     public void showFilterMenu(View view) {
+        try {
+            GlassPopupHost glassHost = GlassPopupHost.of(this);
+            if (glassHost != null && glassHost.showMenu(view, buildGlassFilterMenu())) {
+                return;
+            }
+        } catch (Throwable t) {
+            AndroidLog.w(TAG, "Miuix glass filter menu unavailable", t);
+        }
+
         HyperPopupMenu popupMenu = new HyperPopupMenu(this, view);
         popupMenu.inflate(R.menu.log_sort_menu);
 
@@ -467,6 +468,43 @@ public class LogViewerActivity extends BaseActivity {
             popupMenu.saveSecondaryCheckedMap(mPopupCheckedState);
         });
         popupMenu.show();
+    }
+
+    private List<GlassMenuItem> buildGlassFilterMenu() {
+        List<GlassMenuItem> items = new ArrayList<>();
+        items.add(new GlassMenuItem(getString(R.string.log_menu_clear), null, false,
+            this::clearCurrentLogs));
+
+        String[] levelTitles = LogLevelFilter.getTitles(this);
+        List<GlassMenuItem> levels = new ArrayList<>(levelTitles.length);
+        for (int i = 0; i < levelTitles.length; i++) {
+            final int index = i;
+            levels.add(new GlassMenuItem(levelTitles[i], null, index == mSelectedLevelPos, () -> {
+                mSelectedLevelPos = index;
+                updateSecondaryMapState(R.id.log_level, index);
+                dispatchFilter();
+            }));
+        }
+        items.add(new GlassMenuItem(getString(R.string.log_level_label),
+            levels.isEmpty() ? null : levels));
+
+        List<GlassMenuItem> tags = new ArrayList<>(mCurrentAvailableTags.size());
+        for (int i = 0; i < mCurrentAvailableTags.size(); i++) {
+            final int index = i;
+            String title = mCurrentAvailableTags.get(i);
+            if (index == 0 && ALL_TAG_VALUE.equals(title)) {
+                title = getString(R.string.log_filter_all);
+            }
+            final String tagTitle = title;
+            tags.add(new GlassMenuItem(tagTitle, null, index == mSelectedTagPos, () -> {
+                mSelectedTagPos = index;
+                updateSecondaryMapState(R.id.log_tag, index);
+                dispatchFilter();
+            }));
+        }
+        items.add(new GlassMenuItem(getString(R.string.log_tag_label),
+            tags.isEmpty() ? null : tags));
+        return items;
     }
 
     private void injectDynamicSubMenu(HyperPopupMenu popupMenu, int parentId, List<String> items) {

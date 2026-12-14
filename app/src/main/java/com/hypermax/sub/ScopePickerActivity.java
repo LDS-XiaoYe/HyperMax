@@ -255,38 +255,15 @@ public class ScopePickerActivity extends AppCompatActivity
         }
 
         Collator collator = Collator.getInstance(Locale.getDefault());
-        data.sort((app1, app2) -> collator.compare(app1.label, app2.label));
-
-        AppData tagApp = null;
-        AppData systemFrameworkApp = null;
-        Iterator<AppData> iterator = data.iterator();
-        while (iterator.hasNext()) {
-            AppData app = iterator.next();
-            if ("com.android.apps.tag".equals(app.packageName)) {
-                tagApp = app;
-                iterator.remove();
-                continue;
-            }
-            if (SYSTEM_SCOPE_PACKAGE.equals(app.packageName)) {
-                systemFrameworkApp = app;
-                iterator.remove();
-            }
-        }
-
-        if (tagApp != null) {
-            data.add(0, tagApp);
-        }
-        if (systemFrameworkApp != null) {
-            data.add(0, systemFrameworkApp);
-        }
-
-        mInitialSelectedPackages.clear();
-        promoteSelectedAppsToTop(data, mCurrentScopePackages, mInitialSelectedPackages);
-
+        data.sort(java.util.Comparator
+            .comparing((AppData app) -> !SYSTEM_SCOPE_PACKAGE.equals(app.packageName))
+            .thenComparing(app -> app.label, collator));
         return data;
     }
 
     private List<AppData> prepareScopeModeData(List<AppData> data) {
+        Set<String> supported = ScopeManager.launcherScope(this);
+        data.removeIf(app -> !supported.contains(app.packageName) || SYSTEM_SCOPE_PACKAGE.equals(app.packageName));
         if (!mExcludedPackages.contains(SYSTEM_SCOPE_PACKAGE)) {
             data.add(0, createSystemFrameworkApp());
         }

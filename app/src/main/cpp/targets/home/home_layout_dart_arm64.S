@@ -406,94 +406,17 @@ hc_folder_title_scale4_entry:
 
 /* Original caption is replaced only in the drawing local. Root the private UTF16 string
  * at the original stack-map slot before resuming the untouched allocation BL. */
-.globl hc_title_custom_entry
-.p2align 4
-hc_title_custom_entry:
-    dynamic_load x2, x29, hc_title_custom_widget_frame
-    dynamic_load w3, x2, hc_title_custom_label_field
-    add x3, x3, x28, lsl #32
-    dart_save
-    adrp x9, hc_title_custom_enabled
-    add x9, x9, :lo12:hc_title_custom_enabled
-    ldar w9, [x9]
-    cbz w9, 12f
-    sub sp, sp, #704
-    stp x0, x1, [sp, #0]
-    stp x2, x3, [sp, #16]
-    stp x4, x5, [sp, #32]
-    stp x6, x7, [sp, #48]
-    stp x8, x9, [sp, #64]
-    stp x10, x11, [sp, #80]
-    stp x12, x13, [sp, #96]
-    stp x14, x18, [sp, #112]
-    stp x15, x30, [sp, #128]
-    stp q0, q1, [sp, #160]
-    stp q2, q3, [sp, #192]
-    stp q4, q5, [sp, #224]
-    stp q6, q7, [sp, #256]
-    stp q8, q9, [sp, #288]
-    stp q10, q11, [sp, #320]
-    stp q12, q13, [sp, #352]
-    stp q14, q15, [sp, #384]
-    stp q16, q17, [sp, #416]
-    stp q18, q19, [sp, #448]
-    stp q20, q21, [sp, #480]
-    stp q22, q23, [sp, #512]
-    stp q24, q25, [sp, #544]
-    stp q26, q27, [sp, #576]
-    stp q28, q29, [sp, #608]
-    stp q30, q31, [sp, #640]
-    mov x0, x3
-    dynamic_offset hc_title_custom_model_field
-    ldr w1, [x2, x17]
-    add x1, x1, x28, lsl #32
-    mov x2, x28
-    mov x3, x26
-    mov x4, x21
-    mov x5, x22
-    mov w6, #0
-    bl hc_title_custom_label
-    str x0, [sp, #24]
-    ldp q0, q1, [sp, #160]
-    ldp q2, q3, [sp, #192]
-    ldp q4, q5, [sp, #224]
-    ldp q6, q7, [sp, #256]
-    ldp q8, q9, [sp, #288]
-    ldp q10, q11, [sp, #320]
-    ldp q12, q13, [sp, #352]
-    ldp q14, q15, [sp, #384]
-    ldp q16, q17, [sp, #416]
-    ldp q18, q19, [sp, #448]
-    ldp q20, q21, [sp, #480]
-    ldp q22, q23, [sp, #512]
-    ldp q24, q25, [sp, #544]
-    ldp q26, q27, [sp, #576]
-    ldp q28, q29, [sp, #608]
-    ldp q30, q31, [sp, #640]
-    ldp x0, x1, [sp, #0]
-    ldp x2, x3, [sp, #16]
-    ldp x4, x5, [sp, #32]
-    ldp x6, x7, [sp, #48]
-    ldp x8, x9, [sp, #64]
-    ldp x10, x11, [sp, #80]
-    ldp x12, x13, [sp, #96]
-    ldp x14, x18, [sp, #112]
-    ldp x15, x30, [sp, #128]
-    add sp, sp, #704
-12:
-    dart_restore
-    dynamic_store x3, x29, hc_title_custom_label_frame
-    adrp x16, hc_title_custom_continue
-    add x16, x16, :lo12:hc_title_custom_continue
-    ldr x16, [x16]
-    br x16
-
 /* AppIcon.build keeps its original getter call. Replace its following no-call window only;
  * every other caller keeps the launcher value, and GC never sees a foreign Dart return PC. */
 .globl hc_drawer_title_entry
 .p2align 4
 hc_drawer_title_entry:
     dart_save
+    adrp x9, hc_drawer_title_hits
+    add x9, x9, :lo12:hc_drawer_title_hits
+    ldr x10, [x9]
+    add x10, x10, #1
+    str x10, [x9]
     adrp x9, hc_drawer_title_override
     add x9, x9, :lo12:hc_drawer_title_override
     ldar w9, [x9]
@@ -523,6 +446,11 @@ hc_drawer_title_entry:
 hc_desktop_title_entry:
     dynamic_load d0, x0, hc_desktop_font_field
     dart_save
+    adrp x9, hc_desktop_title_hits
+    add x9, x9, :lo12:hc_desktop_title_hits
+    ldr x10, [x9]
+    add x10, x10, #1
+    str x10, [x9]
     // Replay the original custom-config branch, not a global "drawer currently visible" flag.
     dynamic_load x9, x29, hc_desktop_widget_frame
     dynamic_load w17, x9, hc_desktop_config_field
@@ -536,6 +464,11 @@ hc_desktop_title_entry:
     add x10, x10, :lo12:hc_desktop_title_baseline
     b 14f
 13:
+    adrp x9, hc_desktop_title_drawer_hits
+    add x9, x9, :lo12:hc_desktop_title_drawer_hits
+    ldr x10, [x9]
+    add x10, x10, #1
+    str x10, [x9]
     adrp x9, hc_drawer_title_sp
     add x9, x9, :lo12:hc_drawer_title_sp
     adrp x10, hc_shared_drawer_title_baseline
@@ -602,11 +535,73 @@ hc_desktop_title_height_entry:
     ldr x16, [x16]
     br x16
 
+/* Some builds keep no stored line-box height in the text builder: a stock getter returns
+ * one that ignores the supplied font, so a larger font is clipped to the old box. Scale
+ * that frame local in the call-free allocation initialiser that follows the getter, then
+ * replay the four displaced instructions. No call, allocation or heap write is added. */
+.globl hc_desktop_title_box_entry
+.p2align 4
+hc_desktop_title_box_entry:
+    dart_save
+    adrp x9, hc_desktop_box_hits
+    add x9, x9, :lo12:hc_desktop_box_hits
+    ldr x10, [x9]
+    add x10, x10, #1
+    str x10, [x9]
+    dynamic_load x9, x29, hc_desktop_widget_frame
+    dynamic_load w17, x9, hc_desktop_config_field
+    add x17, x17, x28, lsl #32
+    mov x9, x17
+    dynamic_load w17, x9, hc_desktop_config_flag
+    tbz w17, #4, 21f
+    adrp x9, hc_desktop_title_sp
+    add x9, x9, :lo12:hc_desktop_title_sp
+    adrp x10, hc_desktop_title_baseline
+    add x10, x10, :lo12:hc_desktop_title_baseline
+    b 22f
+21:
+    adrp x9, hc_drawer_title_sp
+    add x9, x9, :lo12:hc_drawer_title_sp
+    adrp x10, hc_shared_drawer_title_baseline
+    add x10, x10, :lo12:hc_shared_drawer_title_baseline
+22:
+    ldar w9, [x9]
+    cmp w9, #12
+    b.eq 24f
+    stp d1, d2, [sp, #-16]!
+    stp d3, d4, [sp, #-16]!
+    ldr d2, [x10]
+    fcmp d2, #0.0
+    b.le 23f
+    dynamic_load d1, x29, hc_desktop_box_height_frame
+    scvtf d3, w9
+    fdiv d3, d3, d2
+    fmul d1, d1, d3
+    dynamic_store d1, x29, hc_desktop_box_height_frame
+23:
+    ldp d3, d4, [sp], #16
+    ldp d1, d2, [sp], #16
+24:
+    dart_restore
+    mov x1, x0
+    add x0, x22, #32
+    dynamic_store x1, x29, hc_desktop_box_slot
+    dynamic_store w0, x1, hc_desktop_box_field
+    adrp x16, hc_desktop_title_box_continue
+    add x16, x16, :lo12:hc_desktop_title_box_continue
+    ldr x16, [x16]
+    br x16
+
 /* Drawer line box consumes a fixed titleHeight, not the supplied font-size argument. */
 .globl hc_drawer_title_height_entry
 .p2align 4
 hc_drawer_title_height_entry:
     dart_save
+    adrp x9, hc_drawer_title_height_hits
+    add x9, x9, :lo12:hc_drawer_title_height_hits
+    ldr x10, [x9]
+    add x10, x10, #1
+    str x10, [x9]
     adrp x9, hc_drawer_title_override
     add x9, x9, :lo12:hc_drawer_title_override
     ldar w9, [x9]
@@ -866,6 +861,33 @@ hc_title_light_entry:
      * Still execute the validated original getter for its original semantics
      * and preserve it verbatim when disabled. No heap fields are overwritten. */
     .ifc \entry,hc_layout_dart_HotseatMargin_entry
+    /* Shared getter also feeds workspace/search configuration. Only runtime-
+     * proved Dock consumers receive the override; all other calls keep D0.
+     * x30 was restored above and is the original Dart caller's return PC. */
+    adrp x9, hc_hotseat_margin_caller_count
+    add x9, x9, :lo12:hc_hotseat_margin_caller_count
+    ldar w10, [x9]
+    cbz w10, 1f
+    adrp x9, hc_hotseat_margin_callers
+    add x9, x9, :lo12:hc_hotseat_margin_callers
+2:
+    ldr x11, [x9], #8
+    cmp x11, x30
+    b.eq 3f
+    subs w10, w10, #1
+    b.ne 2b
+    adrp x9, hc_hotseat_margin_shared
+    add x9, x9, :lo12:hc_hotseat_margin_shared
+    ldr x10, [x9]
+    add x10, x10, #1
+    str x10, [x9]
+    b 1f
+3:
+    adrp x9, hc_hotseat_margin_applied
+    add x9, x9, :lo12:hc_hotseat_margin_applied
+    ldr x10, [x9]
+    add x10, x10, #1
+    str x10, [x9]
     fmov d0, d1
     .else
     fadd d0, d0, d1
@@ -901,8 +923,13 @@ HC_LAYOUT_KNOBS(HC_ASM_KNOB)
     ldr x10, [x9]
     add x10, x10, #1
     str x10, [x9]
+    .if \occupied == 2
+    adrp x9, hc_layout_dock_horizontal_enabled
+    add x9, x9, :lo12:hc_layout_dock_horizontal_enabled
+    .else
     adrp x9, hc_layout_dart_\slot\()_enabled
     add x9, x9, :lo12:hc_layout_dart_\slot\()_enabled
+    .endif
     ldarb w10, [x9] // Acquire the release-published scalar/gate pair.
     cbz w10, 1f
     sub sp, sp, #704
@@ -1231,6 +1258,13 @@ hc_layout_indicator_slide_only_entry:
     ldar w10, [x9]
     cmp w10, #2
     b.ne 3f
+    // The reactive closure's empty/dot branch already owns mode 2. Keep
+    // its stock show animation in editing; forcing hidden state 3 here would
+    // suppress the very child that the validated editing predicate admitted.
+    adrp x9, hc_layout_indicator_builder_owned
+    add x9, x9, :lo12:hc_layout_indicator_builder_owned
+    ldar w10, [x9]
+    cbnz w10, 1f
     /* The capsule's swipe path also requests normal dots (type 0). Preserve
      * editing/capsule/drawer types, and let original type 3 clear visible flags. */
     cbnz x3, 1f
@@ -1411,6 +1445,11 @@ hc_folder_layout_\kind\()_entry:
     ldar x9, [x9]
 .if (\kind == 4) || (\kind == 5) || (\kind == 7)
     tbz x9, #0, 1f
+.elseif (\kind == 0) || (\kind == 1)
+    // The gap and the cell width also serve a custom arrangement that keeps the stock width.
+    tbnz x9, #1, 3f
+    tbz x9, #30, 1f
+3:
 .else
     tbz x9, #1, 1f
 .endif
@@ -1676,6 +1715,7 @@ hc_folder_preview_\kind\()_entry:
 folder_preview_splice 0
 folder_preview_splice 1
 folder_preview_splice 2
+folder_preview_splice 7
 
 /*
  * The DESTINATION preview inside FolderAnimController._calcFolderPreviewLoc is spliced twice:
@@ -2059,6 +2099,24 @@ hc_dock_edit_entry:
     add sp, sp, #704
 .endm
 
+/* Observe only after the original compressed state store and write barrier.
+ * The current frame roots are read synchronously, no Dart call/allocation is made.
+ * Tail replay preserves the original continuation and its GC stack-map PCs. */
+.globl hc_recent_dart_state_entry
+.p2align 4
+hc_recent_dart_state_entry:
+    dart_save
+    workspace_native_save
+    mov x0, x29
+    mov x1, x26
+    mov x2, x27
+    bl hc_recent_dart_state_observe
+    workspace_native_restore
+    dart_restore
+    adrp x16, hc_recent_dart_state_original
+    ldr x16, [x16, :lo12:hc_recent_dart_state_original]
+    br x16
+
 /* Workspace original double-tap policy. Only the stock preference predicate
  * changes; all mode/overlay/edit/scroll guards continue in the original body. */
 .globl hc_workspace_double_policy_entry
@@ -2155,7 +2213,7 @@ workspace_status_result hc_workspace_status_register_entry, 1
 workspace_status_result hc_workspace_status_field_entry, 2
 
 /* Scalar-only banks: preserve SIMD scratch, GPRs and flags; no Dart call/GC PC relocation. */
-.macro icon_render_bank name, reg, original, hits, enabled=hc_icon_render_enabled
+.macro icon_render_bank name, reg, original, hits, enabled=hc_icon_render_enabled, scale=hc_icon_scale_bits, applied=, applied_factor=
 .globl \name
 .p2align 4
 \name:
@@ -2165,12 +2223,27 @@ workspace_status_result hc_workspace_status_field_entry, 2
     ldar w9, [x9]
     cbz w9, 1f
     str q31, [x15, #-16]!
-    adrp x9, hc_icon_scale_bits
-    add x9, x9, :lo12:hc_icon_scale_bits
+    adrp x9, \scale
+    add x9, x9, :lo12:\scale
     ldar x10, [x9]
     fmov d31, x10
     fmul \reg, \reg, d31
     ldr q31, [x15], #16
+.ifnb \applied
+    mov x11, #0x3ff0000000000000
+    cmp x10, x11
+    b.eq 2f
+    adrp x9, \applied
+    ldr x11, [x9, :lo12:\applied]
+    add x11, x11, #1
+    str x11, [x9, :lo12:\applied]
+.ifnb \applied_factor
+    adrp x9, \applied_factor
+    add x9, x9, :lo12:\applied_factor
+    stlr x10, [x9]
+.endif
+2:
+.endif
     adrp x9, \hits
     ldr x10, [x9, :lo12:\hits]
     add x10, x10, #1
@@ -2251,34 +2324,101 @@ icon_render_bank hc_folder_anim_scale1_entry, d0, hc_folder_anim_scale1_original
 icon_render_bank hc_folder_anim_scale2_entry, d0, hc_folder_anim_scale2_original, hc_folder_anim_scale_hits, hc_folder_anim_scale_enabled
 icon_render_bank hc_folder_anim_scale3_entry, d0, hc_folder_anim_scale3_original, hc_folder_anim_scale_hits, hc_folder_anim_scale_enabled
 icon_render_bank hc_folder_anim_scale4_entry, d0, hc_folder_anim_scale4_original, hc_folder_anim_scale_hits, hc_folder_anim_scale_enabled
+/* App-to-folder stable landing dimensions use the same ordinary-icon factor. */
+icon_render_bank hc_folder_return_width_entry, d0, hc_folder_return_width_original, hc_folder_return_scale_hits, hc_folder_return_scale_enabled
+icon_render_bank hc_folder_return_height_entry, d0, hc_folder_return_height_original, hc_folder_return_scale_hits, hc_folder_return_scale_enabled
 
-/* Wrap the completed widget build with the launcher's own HyperTransform.
- * Original Observer/closure allocation and GC PCs remain untouched. The native
- * helper only performs a bounded nursery fast allocation; it cannot trigger GC. */
+/* Closed large-folder app landing: the original helper mixes a strategy's
+ * scaled origin with an unrelated cached square length. The caller-guarded
+ * origin entry observes its live PreviewItemInfo and copies only two doubles
+ * to bounded native thread-local state. It never keeps a Dart object pointer,
+ * adds a Dart root/frame slot, moves an original BL/GC PC or allocates in Dart.
+ * x2/FP/LR and the scalar consumers' SIMD roles are proven Dart ABI contracts;
+ * fields, frame operands, caller identity and continuations come from this image. */
+.globl hc_folder_preview_capture_entry
+.p2align 4
+hc_folder_preview_capture_entry:
+    dart_save
+    adrp x9, hc_folder_preview_caller
+    ldr x9, [x9, :lo12:hc_folder_preview_caller]
+    cmp x30, x9
+    b.ne 1f
+    workspace_native_save
+    mov x0, x29
+    dynamic_load x1, x2, hc_folder_preview_width_field
+    dynamic_load x2, x2, hc_folder_preview_height_field
+    bl hc_folder_preview_capture
+    workspace_native_restore
+1:
+    dart_restore
+    adrp x16, hc_folder_preview_originals
+    ldr x16, [x16, :lo12:hc_folder_preview_originals]
+    br x16
+
+.macro folder_preview_dimension name, source, height, origin, endpoint, position, result, resume
+.globl \name
+.p2align 4
+\name:
+    // Stock fallback is loaded first and preserved in Q0's native save slot.
+    dynamic_load d0, \source, hc_folder_preview_boxed_field
+    dart_save
+    workspace_native_save
+    mov x0, x29
+    mov x1, #\height
+    bl hc_folder_preview_take
+    cbz x1, 1f
+    str x0, [sp, #160]
+1:
+    workspace_native_restore
+    dart_restore
+    // Replay the remaining original noncalling arithmetic with its decoded
+    // frame operands. Only D0's length changes; the Rect allocator stays stock.
+    dynamic_load \position, x29, \origin
+    fadd \result, \position, d0
+    dynamic_store \result, x29, \endpoint
+    adrp x16, \resume
+    ldr x16, [x16, :lo12:\resume]
+    br x16
+.endm
+folder_preview_dimension hc_folder_preview_width_entry, x0, 0, hc_folder_preview_x_frame, hc_folder_preview_right_frame, d1, d2, hc_folder_preview_width_resume
+folder_preview_dimension hc_folder_preview_height_entry, x1, 1, hc_folder_preview_y_frame, hc_folder_preview_bottom_frame, d3, d4, hc_folder_preview_height_resume
+
+/* Verified two-capture Observer callers, after the original AllocateClosure
+ * returned. This covers both VM allocation paths without moving a GC PC or
+ * patching the allocator. Replay the original publication first. Only the real
+ * closure entrypoint AND its validated caller may wrap this fresh Observer. */
 .globl hc_widget_scale_entry
 .p2align 4
 hc_widget_scale_entry:
-    dynamic_load x0, x29, hc_widget_scale_frame
-    dynamic_store w1, x0, hc_widget_scale_child_field
+    dynamic_load x0, x29, hc_widget_parent_frame
+    dynamic_store w1, x0, hc_widget_child_field
     dart_save
     adrp x9, hc_widget_scale_enabled
     add x9, x9, :lo12:hc_widget_scale_enabled
     ldar w9, [x9]
-    cbz w9, 1f
+    cbz w9, 2f
+    dynamic_load x9, x1, hc_widget_closure_entry_field
+    adrp x10, hc_widget_dispatch_entry
+    ldr x10, [x10, :lo12:hc_widget_dispatch_entry]
+    cmp x9, x10
+    b.ne 2f
     workspace_native_save
-    mov x1, x26
-    mov x2, x27
-    mov x3, x22
-    bl hc_widget_scale_wrap
+    mov x0, x1
+    mov x1, x29
+    mov x2, x30
+    mov x3, x26
+    mov x4, x27
+    mov x5, x22
+    bl hc_widget_scale_build
+    cbz x1, 1f
     str x0, [sp, #0]
-    workspace_native_restore
 1:
+    workspace_native_restore
+2:
     dart_restore
     mov x15, x29
     ldp x29, x30, [x15], #16
-    adrp x16, hc_widget_scale_continue
-    ldr x16, [x16, :lo12:hc_widget_scale_continue]
-    br x16
+    ret
 
 /* Phone map/default branches converge here with raw row=-1; other-device bypass
  * carries row=0. Only the scalar Smi argument changes. Original copyWith BL,
@@ -2287,6 +2427,10 @@ hc_widget_scale_entry:
 .p2align 4
 hc_dart_columns_entry:
     dart_save
+    adrp x9, hc_dart_columns_hits
+    ldr x10, [x9, :lo12:hc_dart_columns_hits]
+    add x10, x10, #1
+    str x10, [x9, :lo12:hc_dart_columns_hits]
     adrp x9, hc_dart_columns_ready
     add x9, x9, :lo12:hc_dart_columns_ready
     ldar w9, [x9]
@@ -2319,9 +2463,73 @@ hc_dart_columns_entry:
     b.hi 2f
     lsl w3, w9, #1
 2:
+    adrp x9, hc_dart_columns_applied
+    ldr x10, [x9, :lo12:hc_dart_columns_applied]
+    add x10, x10, #1
+    str x10, [x9, :lo12:hc_dart_columns_applied]
     dart_restore
     stp x3, x2, [x15]
     dynamic_load x1, x29, hc_dart_columns_frame
+    adrp x16, hc_dart_columns_continue
+    ldr x16, [x16, :lo12:hc_dart_columns_continue]
+    br x16
+1:
+    dart_restore
+    adrp x16, hc_dart_columns_original
+    ldr x16, [x16, :lo12:hc_dart_columns_original]
+    br x16
+
+/* OS4 8.01+ PhoneRowColHandler.handle v2 splice at lsl x1,x2,#1; stp x1,x0,[x15];
+ * ldur x1,[x29,#frame]; add x4,x27,#pool_hi. Raw row is in x2 (-1 for phone arms,
+ * 0 for zero-row bypass); col Smi/Mint is in x0. Rejoin at ldr x4,[x4,#imm]; bl copyWith. */
+.globl hc_dart_columns_v2_entry
+.p2align 4
+hc_dart_columns_v2_entry:
+    dart_save
+    adrp x9, hc_dart_columns_hits
+    ldr x10, [x9, :lo12:hc_dart_columns_hits]
+    add x10, x10, #1
+    str x10, [x9, :lo12:hc_dart_columns_hits]
+    adrp x9, hc_dart_columns_ready
+    add x9, x9, :lo12:hc_dart_columns_ready
+    ldar w9, [x9]
+    cbz w9, 1f
+    adrp x9, hc_native_columns_request
+    add x9, x9, :lo12:hc_native_columns_request
+    ldar w9, [x9]
+    tbz w9, #0, 1f
+    cmn x2, #1
+    b.ne 1f
+    lsr w9, w9, #8
+    sub w10, w9, #1
+    cmp w10, #7
+    b.hi 1f
+    adrp x10, hc_grid_transient_seen
+    add x10, x10, :lo12:hc_grid_transient_seen
+    mov w11, #1
+    stlr w11, [x10]
+    lsl w0, w9, #1
+    lsl x1, x2, #1
+    adrp x9, hc_grid_autofit_requested
+    add x9, x9, :lo12:hc_grid_autofit_requested
+    ldar w9, [x9]
+    tbz w9, #0, 2f
+    lsr w9, w9, #8
+    sub w10, w9, #2
+    cmp w10, #14
+    b.hi 2f
+    lsl w1, w9, #1
+2:
+    adrp x9, hc_dart_columns_applied
+    ldr x10, [x9, :lo12:hc_dart_columns_applied]
+    add x10, x10, #1
+    str x10, [x9, :lo12:hc_dart_columns_applied]
+    dart_restore
+    stp x1, x0, [x15]
+    dynamic_load x1, x29, hc_dart_columns_frame
+    adrp x16, hc_dart_columns_pool_hi
+    ldr x16, [x16, :lo12:hc_dart_columns_pool_hi]
+    add x4, x27, x16
     adrp x16, hc_dart_columns_continue
     ldr x16, [x16, :lo12:hc_dart_columns_continue]
     br x16
@@ -2379,3 +2587,522 @@ hc_layout_save_entry:
     dart_restore
     mov x0, x22
     ret
+
+/* Original four-word builder initialization. Only the rendered frame local is
+ * changed for Dock; the Folme controller and its animation remain untouched. */
+.macro dock_title_model index
+.globl hc_dock_title_model_\index\()_entry
+.p2align 4
+hc_dock_title_model_\index\()_entry:
+    mrs x16, nzcv
+    str x16, [sp, #-16]!
+    adrp x16, hc_dock_title_model_hits
+    add x16, x16, :lo12:hc_dock_title_model_hits
+    ldr x17, [x16, #(\index * 8)]
+    add x17, x17, #1
+    str x17, [x16, #(\index * 8)]
+    adrp x16, hc_dock_title_model_fields
+    add x16, x16, :lo12:hc_dock_title_model_fields
+    add x16, x16, #(\index * 32)
+    ldrsw x17, [x16, #4]
+    str x1, [x29, x17]
+    ldrsw x17, [x16, #12]
+    str w0, [x1, x17]
+    ldrsw x17, [x16, #8]
+    ldr x0, [x29, x17]
+    ldrsw x17, [x16, #16]
+    str w0, [x1, x17]
+    adrp x16, hc_dock_title_model_enabled
+    add x16, x16, :lo12:hc_dock_title_model_enabled
+    ldar w16, [x16]
+    cbz w16, 3f
+    adrp x16, hc_dock_title_model_fields
+    add x16, x16, :lo12:hc_dock_title_model_fields
+    add x16, x16, #(\index * 32)
+    ldrsw x17, [x16]
+    ldr x17, [x29, x17]
+    ldr w16, [x16, #24]
+    ldr w17, [x17, x16]
+    add x17, x17, x28, lsl #32
+    adrp x16, hc_dock_title_model_fields
+    add x16, x16, :lo12:hc_dock_title_model_fields
+    add x16, x16, #(\index * 32)
+    ldr w16, [x16, #28]
+    ldr x17, [x17, x16]
+    cmn x17, #0x65
+    b.eq 1f
+    cmn x17, #0x66
+    b.eq 1f
+    cmn x17, #0x67
+    b.eq 1f
+    cmn x17, #0x69
+    b.eq 1f
+    cmn x17, #0x6a
+    b.ne 3f
+1:
+    adrp x16, hc_dock_title_model_hotseat_hits
+    add x16, x16, :lo12:hc_dock_title_model_hotseat_hits
+    ldr x17, [x16, #(\index * 8)]
+    add x17, x17, #1
+    str x17, [x16, #(\index * 8)]
+    adrp x16, hc_dock_title_model_fields
+    add x16, x16, :lo12:hc_dock_title_model_fields
+    add x16, x16, #(\index * 32)
+    ldrsw x17, [x16, #4]
+    str x0, [x29, x17]
+3:
+    ldr x16, [sp], #16
+    msr nzcv, x16
+    adrp x16, hc_dock_title_model_continue
+    add x16, x16, :lo12:hc_dock_title_model_continue
+    ldr x16, [x16, #(\index * 8)]
+    br x16
+.endm
+dock_title_model 0
+dock_title_model 1
+
+/* Recents no-GC callback banks. ARM64 Dart uses x15 for its managed stack;
+ * native SP remains 16-byte aligned. Every register/FP control word is saved.
+ * Only decoded, no-call banks may replay through the backend continuation.
+ * Terminal scalar banks replay their proved pool load/division and frame exit
+ * in the callback; no Dart BL or GC return PC is moved into native code. */
+.macro recent_entry index, family=recent
+.globl hc_\family\()_\index\()_entry
+.p2align 4
+hc_\family\()_\index\()_entry:
+    .ifc \family,recentshaptic
+    adrp x16, hc_recents_haptic_gate
+    add x16, x16, :lo12:hc_recents_haptic_gate
+    ldar w16, [x16]
+    cbnz w16, 8f
+    adrp x16, hc_recentshaptic_originals
+    add x16, x16, :lo12:hc_recentshaptic_originals
+    ldr x16, [x16, #(\index * 8)]
+    br x16
+8:
+    .endif
+    .ifc \family,customtitle
+    adrp x16, hc_title_custom_enabled
+    add x16, x16, :lo12:hc_title_custom_enabled
+    ldar w17, [x16]
+    cbnz w17, 7f
+    adrp x16, hc_customtitle_originals
+    add x16, x16, :lo12:hc_customtitle_originals
+    ldr x16, [x16, #(\index * 8)]
+    br x16
+7:
+    .endif
+    .ifc \family,infinite
+    // Native scratch registers x16/x17 are ABI temporary. No NZCV changes,
+    // native C frame, discovery, or IPC for unavailable or unrelated springs.
+    adrp x16, hc_infinite_enabled
+    add x16, x16, :lo12:hc_infinite_enabled
+    ldarb w17, [x16]
+    cbz w17, 8f
+    .if \index != 0
+    adrp x16, hc_infinite_spring_callers
+    add x16, x16, :lo12:hc_infinite_spring_callers
+    .if \index == 2
+    add x16, x16, #64
+    .endif
+    .irp offset,0,8,16,24,32,40,48,56
+    ldr x17, [x16, #\offset]
+    eor x17, x17, x30
+    cbz x17, 9f
+    .endr
+    b 8f
+    .else
+    b 9f
+    .endif
+8:
+    adrp x16, hc_infinite_originals
+    add x16, x16, :lo12:hc_infinite_originals
+    ldr x16, [x16, #(\index * 8)]
+    br x16
+9:
+    .endif
+    sub sp, sp, #800
+    stp x0, x1, [sp, #0]
+    stp x2, x3, [sp, #16]
+    stp x4, x5, [sp, #32]
+    stp x6, x7, [sp, #48]
+    stp x8, x9, [sp, #64]
+    stp x10, x11, [sp, #80]
+    stp x12, x13, [sp, #96]
+    stp x14, x15, [sp, #112]
+    stp x16, x17, [sp, #128]
+    stp x18, x19, [sp, #144]
+    stp x20, x21, [sp, #160]
+    stp x22, x23, [sp, #176]
+    stp x24, x25, [sp, #192]
+    stp x26, x27, [sp, #208]
+    stp x28, x29, [sp, #224]
+    str x30, [sp, #240]
+    mrs x16, nzcv
+    str x16, [sp, #248]
+    stp q0, q1, [sp, #256]
+    stp q2, q3, [sp, #288]
+    stp q4, q5, [sp, #320]
+    stp q6, q7, [sp, #352]
+    stp q8, q9, [sp, #384]
+    stp q10, q11, [sp, #416]
+    stp q12, q13, [sp, #448]
+    stp q14, q15, [sp, #480]
+    stp q16, q17, [sp, #512]
+    stp q18, q19, [sp, #544]
+    stp q20, q21, [sp, #576]
+    stp q22, q23, [sp, #608]
+    stp q24, q25, [sp, #640]
+    stp q26, q27, [sp, #672]
+    stp q28, q29, [sp, #704]
+    stp q30, q31, [sp, #736]
+    mrs x16, fpcr
+    str x16, [sp, #768]
+    mrs x16, fpsr
+    str x16, [sp, #776]
+    mov x0, sp
+    mov w1, #\index
+    bl hc_\family\()_body
+    ldp q0, q1, [sp, #256]
+    ldp q2, q3, [sp, #288]
+    ldp q4, q5, [sp, #320]
+    ldp q6, q7, [sp, #352]
+    ldp q8, q9, [sp, #384]
+    ldp q10, q11, [sp, #416]
+    ldp q12, q13, [sp, #448]
+    ldp q14, q15, [sp, #480]
+    ldp q16, q17, [sp, #512]
+    ldp q18, q19, [sp, #544]
+    ldp q20, q21, [sp, #576]
+    ldp q22, q23, [sp, #608]
+    ldp q24, q25, [sp, #640]
+    ldp q26, q27, [sp, #672]
+    ldp q28, q29, [sp, #704]
+    ldp q30, q31, [sp, #736]
+    ldr x16, [sp, #768]
+    msr fpcr, x16
+    ldr x16, [sp, #776]
+    msr fpsr, x16
+    ldr x16, [sp, #248]
+    msr nzcv, x16
+    ldp x0, x1, [sp, #0]
+    ldp x2, x3, [sp, #16]
+    ldp x4, x5, [sp, #32]
+    ldp x6, x7, [sp, #48]
+    ldp x8, x9, [sp, #64]
+    ldp x10, x11, [sp, #80]
+    ldp x12, x13, [sp, #96]
+    ldp x14, x15, [sp, #112]
+    ldp x16, x17, [sp, #128]
+    ldp x18, x19, [sp, #144]
+    ldp x20, x21, [sp, #160]
+    ldp x22, x23, [sp, #176]
+    ldp x24, x25, [sp, #192]
+    ldp x26, x27, [sp, #208]
+    ldp x28, x29, [sp, #224]
+    ldr x30, [sp, #240]
+    ldr x16, [sp, #784]
+    add sp, sp, #800
+    cbz x16, 1f
+    br x16
+1:  ret
+.endm
+/* Drawer child is cleared at its last-use root; allocation remains managed. */
+recent_entry 0, drawer
+recent_entry 1, drawer
+/* Process prelaunch uses the same no-GC register ABI, at a complete synchronous
+ * void entry. Its terminal route needs no managed-frame reconstruction. */
+recent_entry 0, prestart
+/* Uninstall dialog report eligibility: synchronous Dart bool return. */
+recent_entry 0, report
+/* Shortcut list predicate, before entering a managed Dart frame. */
+recent_entry 0, shortcuts
+recent_entry 0, shortcutmenu
+recent_entry 0, shareapk
+recent_entry 0, shareapkclick
+recent_entry 0, freeformshortcut
+recent_entry 0, freeformshortcutclick
+recent_entry 0, recentshaptic
+recent_entry 1, recentshaptic
+recent_entry 2, recentshaptic
+recent_entry 3, recentshaptic
+recent_entry 4, recentshaptic
+recent_entry 5, recentshaptic
+recent_entry 6, recentshaptic
+
+recent_entry 0, customtitle
+recent_entry 1, customtitle
+recent_entry 0, infinite
+recent_entry 1, infinite
+recent_entry 2, infinite
+recent_entry 0
+recent_entry 1
+recent_entry 2
+recent_entry 3
+recent_entry 4
+recent_entry 5
+recent_entry 6
+recent_entry 7
+recent_entry 8
+recent_entry 9
+recent_entry 10
+recent_entry 11
+recent_entry 12
+recent_entry 13
+recent_entry 14
+recent_entry 15
+recent_entry 16
+recent_entry 17
+recent_entry 18
+recent_entry 19
+recent_entry 20
+recent_entry 21
+recent_entry 22
+recent_entry 23
+recent_entry 24
+recent_entry 25
+recent_entry 26
+recent_entry 27
+recent_entry 28
+recent_entry 29
+recent_entry 30
+recent_entry 31
+recent_entry 32
+recent_entry 33
+recent_entry 34
+recent_entry 35
+recent_entry 36
+recent_entry 37
+recent_entry 38
+recent_entry 39
+recent_entry 40
+recent_entry 41
+recent_entry 42
+recent_entry 43
+recent_entry 44
+recent_entry 45
+recent_entry 46
+recent_entry 47
+recent_entry 48
+recent_entry 49
+recent_entry 50
+recent_entry 51
+recent_entry 52
+recent_entry 53
+recent_entry 54
+recent_entry 55
+recent_entry 56
+recent_entry 57
+recent_entry 58
+recent_entry 59
+recent_entry 60
+recent_entry 61
+recent_entry 62
+recent_entry 63
+
+.section .data.rel.ro,"aw",%progbits
+.p2align 3
+.globl hc_recent_entries
+hc_recent_entries:
+    .xword hc_recent_0_entry
+    .xword hc_recent_1_entry
+    .xword hc_recent_2_entry
+    .xword hc_recent_3_entry
+    .xword hc_recent_4_entry
+    .xword hc_recent_5_entry
+    .xword hc_recent_6_entry
+    .xword hc_recent_7_entry
+    .xword hc_recent_8_entry
+    .xword hc_recent_9_entry
+    .xword hc_recent_10_entry
+    .xword hc_recent_11_entry
+    .xword hc_recent_12_entry
+    .xword hc_recent_13_entry
+    .xword hc_recent_14_entry
+    .xword hc_recent_15_entry
+    .xword hc_recent_16_entry
+    .xword hc_recent_17_entry
+    .xword hc_recent_18_entry
+    .xword hc_recent_19_entry
+    .xword hc_recent_20_entry
+    .xword hc_recent_21_entry
+    .xword hc_recent_22_entry
+    .xword hc_recent_23_entry
+    .xword hc_recent_24_entry
+    .xword hc_recent_25_entry
+    .xword hc_recent_26_entry
+    .xword hc_recent_27_entry
+    .xword hc_recent_28_entry
+    .xword hc_recent_29_entry
+    .xword hc_recent_30_entry
+    .xword hc_recent_31_entry
+    .xword hc_recent_32_entry
+    .xword hc_recent_33_entry
+    .xword hc_recent_34_entry
+    .xword hc_recent_35_entry
+    .xword hc_recent_36_entry
+    .xword hc_recent_37_entry
+    .xword hc_recent_38_entry
+    .xword hc_recent_39_entry
+    .xword hc_recent_40_entry
+    .xword hc_recent_41_entry
+    .xword hc_recent_42_entry
+    .xword hc_recent_43_entry
+    .xword hc_recent_44_entry
+    .xword hc_recent_45_entry
+    .xword hc_recent_46_entry
+    .xword hc_recent_47_entry
+    .xword hc_recent_48_entry
+    .xword hc_recent_49_entry
+    .xword hc_recent_50_entry
+    .xword hc_recent_51_entry
+    .xword hc_recent_52_entry
+    .xword hc_recent_53_entry
+    .xword hc_recent_54_entry
+    .xword hc_recent_55_entry
+    .xword hc_recent_56_entry
+    .xword hc_recent_57_entry
+    .xword hc_recent_58_entry
+    .xword hc_recent_59_entry
+    .xword hc_recent_60_entry
+    .xword hc_recent_61_entry
+    .xword hc_recent_62_entry
+    .xword hc_recent_63_entry
+
+.text
+
+.macro dock_position_splice name, arm
+.globl \name
+.p2align 4
+\name:
+    dart_save
+    adrp x9, hc_dock_position_enabled
+    add x9, x9, :lo12:hc_dock_position_enabled
+    ldarb w10, [x9] // Acquire the release-published scalar/gate pair.
+    cbz w10, 1f
+    sub sp, sp, #704
+    stp x0, x1, [sp, #0]
+    stp x2, x3, [sp, #16]
+    stp x4, x5, [sp, #32]
+    stp x6, x7, [sp, #48]
+    stp x8, x9, [sp, #64]
+    stp x10, x11, [sp, #80]
+    stp x12, x13, [sp, #96]
+    stp x14, x18, [sp, #112]
+    stp x15, x30, [sp, #128]
+    stp q0, q1, [sp, #160]
+    stp q2, q3, [sp, #192]
+    stp q4, q5, [sp, #224]
+    stp q6, q7, [sp, #256]
+    stp q8, q9, [sp, #288]
+    stp q10, q11, [sp, #320]
+    stp q12, q13, [sp, #352]
+    stp q14, q15, [sp, #384]
+    stp q16, q17, [sp, #416]
+    stp q18, q19, [sp, #448]
+    stp q20, q21, [sp, #480]
+    stp q22, q23, [sp, #512]
+    stp q24, q25, [sp, #544]
+    stp q26, q27, [sp, #576]
+    stp q28, q29, [sp, #608]
+    stp q30, q31, [sp, #640]
+    mov x0, x29
+    add x1, sp, #160 // Saved Q0 through Q31, no Dart pointers retained.
+    mov x2, #\arm
+    bl hc_layout_dock_position
+    ldp q0, q1, [sp, #160]
+    ldp q2, q3, [sp, #192]
+    ldp q4, q5, [sp, #224]
+    ldp q6, q7, [sp, #256]
+    ldp q8, q9, [sp, #288]
+    ldp q10, q11, [sp, #320]
+    ldp q12, q13, [sp, #352]
+    ldp q14, q15, [sp, #384]
+    ldp q16, q17, [sp, #416]
+    ldp q18, q19, [sp, #448]
+    ldp q20, q21, [sp, #480]
+    ldp q22, q23, [sp, #512]
+    ldp q24, q25, [sp, #544]
+    ldp q26, q27, [sp, #576]
+    ldp q28, q29, [sp, #608]
+    ldp q30, q31, [sp, #640]
+    ldp x0, x1, [sp, #0]
+    ldp x2, x3, [sp, #16]
+    ldp x4, x5, [sp, #32]
+    ldp x6, x7, [sp, #48]
+    ldp x8, x9, [sp, #64]
+    ldp x10, x11, [sp, #80]
+    ldp x12, x13, [sp, #96]
+    ldp x14, x18, [sp, #112]
+    ldp x15, x30, [sp, #128]
+    add sp, sp, #704
+1:
+    dart_restore
+    adrp x16, hc_dock_position_originals
+    add x16, x16, :lo12:hc_dock_position_originals
+    ldr x16, [x16, #(\arm * 8)]
+    br x16
+.endm
+dock_position_splice hc_dock_position0_entry, 0
+dock_position_splice hc_dock_position1_entry, 1
+
+/* Observe original Smi spans on the native stack only. Original managed calls,
+ * stack maps and rooted strategy objects remain at their original PCs. */
+.globl hc_medium_folder_begin_entry
+.p2align 4
+hc_medium_folder_begin_entry:
+    dart_save
+    workspace_native_save
+    bl hc_medium_folder_begin
+    workspace_native_restore
+    dart_restore
+    adrp x16, hc_medium_folder_originals
+    ldr x16, [x16, :lo12:hc_medium_folder_originals]
+    br x16
+
+.globl hc_medium_folder_capture_entry
+.p2align 4
+hc_medium_folder_capture_entry:
+    dart_save
+    workspace_native_save
+    mov x3, x0
+    mov x0, x29
+    mov x1, x2
+    mov x2, x3
+    bl hc_medium_folder_capture
+    workspace_native_restore
+    dart_restore
+    adrp x16, hc_medium_folder_originals
+    add x16, x16, :lo12:hc_medium_folder_originals
+    ldr x16, [x16, #8]
+    br x16
+
+.globl hc_medium_folder_geometry_entry
+.p2align 4
+hc_medium_folder_geometry_entry:
+    dart_save
+    workspace_native_save
+    mov x0, x1
+    mov x1, x30
+    mov x2, x29
+    bl hc_medium_folder_geometry
+    workspace_native_restore
+    dart_restore
+    adrp x16, hc_folder_icon_scale_original
+    ldr x16, [x16, :lo12:hc_folder_icon_scale_original]
+    br x16
+
+/* Closed-folder animation consumes the same independently scaled Size. */
+.globl hc_folder_closed_size_entry
+.p2align 4
+hc_folder_closed_size_entry:
+    dart_save
+    workspace_native_save
+    mov x0, sp
+    mov x1, x29
+    bl hc_folder_closed_size_body
+    workspace_native_restore
+    dart_restore
+    adrp x16, hc_folder_closed_size_original
+    ldr x16, [x16, :lo12:hc_folder_closed_size_original]
+    br x16

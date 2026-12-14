@@ -13,20 +13,18 @@ import static com.hypermax.libhook.utils.api.DeviceHelper.System.isVersionListed
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.View;
 import android.os.CountDownTimer;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.lifecycle.LiveData;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
 
+import com.hypermax.common.utils.Os4Appearance;
 import com.hypermax.R;
 import com.hypermax.about.AboutPageFragment;
 import com.hypermax.about.AboutSettingsFragment;
-import com.hypermax.common.log.AndroidLog;
-import com.hypermax.common.utils.AppSettingsStore;
-import com.hypermax.common.utils.PrefsBridge;
 import com.hypermax.common.utils.shell.IResult;
 import com.hypermax.core.versionguard.VersionGate;
 import com.hypermax.dashboard.base.ActivityCallback;
@@ -35,10 +33,8 @@ import com.hypermax.home.IconTitleLoader;
 import com.hypermax.home.adapter.HomeContentAdapter;
 import com.hypermax.home.manager.PageDecorator;
 import com.hypermax.home.task.AppInitializer;
-import com.hypermax.home.widget.NavigationStyle;
 import com.hypermax.home.widget.SwitchManager;
 import com.hypermax.home.widget.SwitchMediator;
-import com.hypermax.provision.utils.NoticeProvider;
 import com.hypermax.provision.utils.ProvisionManager;
 import com.hypermax.settings.SettingsFragment;
 import com.hypermax.settings.SettingsPageFragment;
@@ -52,7 +48,6 @@ import java.util.List;
 import fan.appcompat.app.AlertDialog;
 import fan.appcompat.app.AppCompatActivity;
 import fan.preference.PreferenceFragment;
-import fan.provider.Settings;
 import fan.provision.OobeUtils;
 import fan.viewpager.widget.ViewPager;
 import fan.viewpager2.widget.ViewPager2;
@@ -76,17 +71,20 @@ public class HomePageActivity extends AppCompatActivity
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
+        if (PersistConfig.isAprilFoolsThemeView) {
+            setTheme(R.style.HomePageAprilFoolsTheme);
+            Os4Appearance.apply(this, false);
+        }
         super.onCreate(savedInstanceState);
         // 版本水印未通过校验时不构建任何业务界面
         if (VersionGate.intercept(this)) return;
-        if (PersistConfig.isAprilFoolsThemeView) setTheme(R.style.HomePageAprilFoolsTheme);
+        if (!isVersionListed()) {
+            showUnsupportedVersionDialog();
+            return;
+        }
         if (!OobeUtils.isProvisioned(this) && !OobeUtils.isDebugOobeMode(this)) {
             startActivity(new Intent(this, SplashActivity.class));
             finish();
-            return;
-        }
-        if (!isVersionListed()) {
-            showUnsupportedVersionDialog();
             return;
         }
         // Activity 启动阶段，绑定 UI 任务（如签名校验弹窗、公告展示）
@@ -107,24 +105,10 @@ public class HomePageActivity extends AppCompatActivity
     }
 
     private void setupNavigation() {
-        mSwitchManager = new SwitchManager(findViewById(R.id.container));
-
-        boolean isFloating = AppSettingsStore.isFloatNavEnabled(this);
-
-        NavigationStyle initialStyle = isFloating ? NavigationStyle.CAPSULE_ICON : NavigationStyle.BOTTOM_LABEL;
-        mSwitchManager.addSwitchView(R.menu.bottom_nav_menu, initialStyle);
-
-        // 后续变化通过 LiveData 监听
-        LiveData<Boolean> isFloatNavEnabled = Settings.Global.getBooleanLiveData(
-            this,
-            AppSettingsStore.KEY_FLOAT_NAV,
-            false
-        );
-        isFloatNavEnabled.observe(this, isEnabled -> {
-            // Hook/备份链路仍依赖 prefs，保持镜像同步。
-            PrefsBridge.putByApp(AppSettingsStore.PREF_FLOAT_NAV, isEnabled);
-            mSwitchManager.setFloatingStyle(isEnabled);
-        });
+        View container = findViewById(R.id.container);
+        androidx.lifecycle.ViewTreeLifecycleOwner.set(container, this);
+        androidx.savedstate.ViewTreeSavedStateRegistryOwner.set(container, this);
+        mSwitchManager = new SwitchManager((android.view.ViewGroup) container, R.menu.bottom_nav_menu);
 
         mViewPager = findViewById(R.id.vp_fragments);
         rebuildContentPages();

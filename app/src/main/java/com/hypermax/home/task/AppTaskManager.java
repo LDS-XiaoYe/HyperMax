@@ -28,8 +28,6 @@ import io.github.libxposed.service.XposedServiceHelper;
 public class AppTaskManager {
 
     private static final List<String> CHECK_LIST = List.of(
-        "com.miui.securitycenter",
-        "com.android.camera",
         "com.miui.home"
     );
 

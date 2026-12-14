@@ -77,6 +77,8 @@
         android:name="${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
         tools:node="remove" />
 
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <application
         android:name=".Application"
         android:icon="@mipmap/ic_launcher"
@@ -88,6 +90,13 @@
         android:theme="@style/AppTheme"
         android:forceQueryable="true"
         android:allowNativeHeapPointerTagging="true">
+
+        <receiver android:name=".home.runtime.HomeConfigRootReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <activity
             android:name=".ui.SplashActivity"
@@ -209,7 +218,7 @@
 
         <provider
             android:name="fan.provider.SettingsProvider"
-            android:authorities="hyperceiler.provider.settings"
+            android:authorities="hypermax.provider.settings"
             android:exported="true"
             android:readPermission="hypermax.permission.READ_SETTINGS"
             android:writePermission="hypermax.permission.WRITE_SETTINGS" />

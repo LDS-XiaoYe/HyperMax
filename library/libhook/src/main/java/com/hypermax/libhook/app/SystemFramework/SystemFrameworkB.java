@@ -33,14 +33,14 @@ import com.hypermax.libhook.base.BaseLoad;
  * bootstraps below are the minimum needed for the module package to be trusted and for launcher
  * gesture actions to be dispatched.</p>
  */
-@HookBase(targetPackage = "system", minSdk = 36)
+@HookBase(targetPackage = "system", minSdk = 36, minOSVersion = 4.0F, maxOSVersion = 4.0F)
 public class SystemFrameworkB extends BaseLoad {
 
     @Override
     public void onPackageLoaded() {
+        initHook(new com.hypermax.libhook.rules.home.dock.HomeUnlockTransitionOS4(), true);
         // HYOS/Flutter launcher has no Java Activity entry. WMS owns its backdrop instead.
-        initHook(new com.hypermax.libhook.rules.home.dock.HomeDockWindow(),
-            com.hypermax.libhook.utils.api.DeviceHelper.System.isMoreHyperOSVersion(4f));
+        initHook(new com.hypermax.libhook.rules.home.dock.HomeDockWindow(), true);
 
         initHook(new ModulePackageTrust(), PrefsBridge.getBoolean("home_gesture_enable"));
         initHook(new GlobalActionBootstrap(), PrefsBridge.getBoolean("home_gesture_enable"));

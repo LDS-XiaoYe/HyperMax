@@ -8,11 +8,11 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.hypermax.common.utils.Os4Appearance;
 import com.hypermax.dashboard.SubSettings;
 import com.hypermax.home.adapter.ProxyHeaderViewAdapter;
 import com.hypermax.home.banner.HomePageBannerHelper;
 import com.hypermax.home.helper.CantSeeAppsFragment;
-import com.hypermax.home.tips.HomePageTipHelper;
 import com.hypermax.home.utils.HeaderManager;
 import com.hypermax.utils.SettingLauncherHelper;
 
@@ -52,9 +52,6 @@ public class HomePageHeaderHelper {
             masterContainer.addView(view);
         }
 
-        View tipView = HomePageTipHelper.getTipView(context);
-        removeFromParent(tipView);
-        masterContainer.addView(tipView);
 
         if (masterContainer.getChildCount() > 0) {
             if (isNewContainer) {
@@ -92,7 +89,9 @@ public class HomePageHeaderHelper {
     }
 
     private static View createCantSeeAppsGuideView(Context context) {
-        Context themedContext = new ContextThemeWrapper(context, com.hypermax.R.style.HomeNavigatorContentTheme);
+        int theme = Os4Appearance.select(context, com.hypermax.R.style.HomeNavigatorContentTheme,
+            com.hypermax.R.style.Os4HomeNavigatorContentTheme);
+        Context themedContext = new ContextThemeWrapper(context, theme);
         LayoutInflater inflater = LayoutInflater.from(themedContext);
         View view = inflater.inflate(com.hypermax.core.R.layout.preference_recommend, null, false);
         LinearLayout container = view.findViewById(com.hypermax.core.R.id.line_layout);

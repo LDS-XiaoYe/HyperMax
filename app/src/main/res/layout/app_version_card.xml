@@ -14,16 +14,22 @@
 
         <ImageView
             android:id="@+id/app_logo_view"
+            android:src="@drawable/ic_hypermax_about"
             android:layout_width="90dp"
             android:layout_height="90dp"
             android:scaleType="fitXY" />
 
-        <ImageView
-            android:id="@+id/app_text_logo_view"
-            android:layout_width="@dimen/app_logo_width"
-            android:layout_height="@dimen/app_logo_height"
-            android:layout_marginTop="20dp"
-            android:scaleType="fitXY" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:fontFamily="sans-serif"
+            android:includeFontPadding="false"
+            android:letterSpacing="-0.025"
+            android:text="@string/app_name"
+            android:textColor="@color/about_brand_ink"
+            android:textSize="36sp"
+            android:textStyle="normal" />
 
     </LinearLayout>
 

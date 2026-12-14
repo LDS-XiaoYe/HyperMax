@@ -18,7 +18,6 @@
 */
 package com.hypermax.libhook.rules.home;
 
-import static com.hypermax.libhook.utils.api.DeviceHelper.System.isMoreHyperOSVersion;
 
 import android.app.Activity;
 import android.content.pm.ActivityInfo;
@@ -35,25 +34,14 @@ public class HomePortraitReverse extends BaseHook {
 
     @Override
     public void init() {
-        if (isMoreHyperOSVersion(4.0F)) {
-            findAndHookMethod(Activity.class, "onCreate", Bundle.class, new IMethodHook() {
-                @Override
-                public void after(HookParam param) {
-                    Activity activity = (Activity) param.getThisObject();
-                    if (activity.getComponentName() != null
-                        && LAUNCHER_ACTIVITY.equals(activity.getComponentName().getClassName())) {
-                        activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
-                    }
+        findAndHookMethod(Activity.class, "onCreate", Bundle.class, new IMethodHook() {
+            @Override
+            public void after(HookParam param) {
+                Activity activity = (Activity) param.getThisObject();
+                if (activity.getComponentName() != null
+                    && LAUNCHER_ACTIVITY.equals(activity.getComponentName().getClassName())) {
+                    activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
                 }
-            });
-            return;
-        }
-
-        findAndHookMethod("com.miui.home.launcher.Launcher", "onCreate", Bundle.class, new IMethodHook() {
-                @Override
-                public void after(HookParam param) {
-                Activity act = (Activity) param.getThisObject();
-                act.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
             }
         });
     }

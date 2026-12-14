@@ -1,123 +1,138 @@
 package com.hypermax.home.widget;
 
-import android.content.Context;
+import android.content.res.Resources;
 import android.view.Gravity;
-import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.PopupMenu;
+import android.widget.ScrollView;
 
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.widget.NestedScrollView;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.hypermax.R;
 
-import fan.cardview.HyperCardView;
-import fan.core.utils.HyperMaterialUtils;
-import fan.core.utils.MaterialDayNightConfig;
-import fan.core.utils.RomUtils;
-import fan.theme.token.BloomStrokeToken;
-import fan.theme.token.ColorBlendToken;
-import fan.theme.token.MaterialDayNightToken;
-import fan.theme.token.MaterialToken;
-import fan.theme.token.hypermaterial.Mask;
-
-import android.content.Context;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.FrameLayout;
+import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.function.IntConsumer;
 
 public class SwitchManager {
 
-    private final Context mContext;
     private final ViewGroup mParent;
-    private SwitchView mSwitchView;
+    private final GlassNavigationView mNavigation;
+    private final Map<View, Integer> mBaseBottomPaddings = new WeakHashMap<>();
+    private final Map<ViewGroup, Boolean> mOriginalClipToPadding = new WeakHashMap<>();
 
-    private boolean isFloatingStyle;
-    private OnSwitchChangeListener mUserListener;
+    private HomeViewPage2 lastPager;
+    private long lastLayoutRevision;
+    private int lastInset;
+    private IntConsumer mUserListener;
 
-    public SwitchManager(ViewGroup parent) {
+    public SwitchManager(ViewGroup parent, int menuRes) {
         mParent = parent;
-        mContext = parent.getContext();
-    }
+        Resources res = parent.getResources();
+        mNavigation = new GlassNavigationView(parent.getContext());
+        PopupMenu popup = new PopupMenu(parent.getContext(), parent);
+        popup.inflate(menuRes);
+        mNavigation.submitMenu(popup.getMenu(), 0);
+        mNavigation.setOnSelected(index -> setSelectedPosition(index, true));
 
-    public boolean isFloatingStyle() {
-        return isFloatingStyle;
-    }
-
-    /**
-     * 初始化并挂载视图
-     */
-    public void addSwitchView(int menuRes, NavigationStyle style) {
-        if (mSwitchView == null) {
-            mSwitchView = (SwitchView) LayoutInflater.from(mContext)
-                .inflate(R.layout.switch_card_view, mParent, false);
-            if (mUserListener != null) {
-                mSwitchView.setOnSwitchChangeListener(mUserListener);
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+            res.getDimensionPixelSize(R.dimen.switch_view_width),
+            res.getDimensionPixelSize(R.dimen.os4_switch_view_height),
+            Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        int margin = res.getDimensionPixelSize(R.dimen.os4_switch_view_margin_bottom);
+        int heightId = res.getIdentifier("navigation_bar_height", "dimen", "android");
+        int minInset = heightId == 0 ? 0 : res.getDimensionPixelSize(heightId);
+        params.bottomMargin = margin + minInset;
+        ViewCompat.setOnApplyWindowInsetsListener(mNavigation, (view, insets) -> {
+            int bottom = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
+            int target = margin + Math.max(bottom, minInset);
+            if (params.bottomMargin != target) {
+                params.bottomMargin = target;
+                view.setLayoutParams(params);
             }
-
-            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            );
-
-            mParent.addView(mSwitchView, lp);
-
-            ViewCompat.requestApplyInsets(mSwitchView);
-        }
-
-        mSwitchView.inflateMenu(menuRes);
-        setFloatingStyle(style == NavigationStyle.CAPSULE_ICON);
+            return insets;
+        });
+        parent.addView(mNavigation, params);
+        parent.getViewTreeObserver().addOnGlobalLayoutListener(this::updatePageClearance);
+        ViewCompat.requestApplyInsets(mNavigation);
     }
 
-    /**
-     * 统一入口：切换样式
-     */
-    public void setFloatingStyle(boolean useFloating) {
-        this.isFloatingStyle = useFloating;
-        if (mSwitchView != null) {
-            mSwitchView.updateStyle(useFloating ? NavigationStyle.CAPSULE_ICON : NavigationStyle.BOTTOM_LABEL);
-        }
-    }
-
-    /**
-     * 外部控制选中：按索引
-     */
     public void setSelectedPosition(int position, boolean notify) {
-        if (mSwitchView != null) {
-            mSwitchView.setSelectedTab(position, notify);
+        mNavigation.setSelectedIndex(position);
+        if (notify && mUserListener != null) {
+            mUserListener.accept(position);
         }
     }
 
-    /**
-     * 外部控制选中：按 Menu ID
-     */
-    public void setSelectedItemId(int itemId, boolean notify) {
-        if (mSwitchView != null) {
-            int pos = mSwitchView.getPositionById(itemId);
-            if (pos != -1) mSwitchView.setSelectedTab(pos, notify);
-        }
-    }
-
-    /**
-     * 代理设置监听器
-     */
-    public void setOnSwitchChangeListener(OnSwitchChangeListener listener) {
+    public void setOnSwitchChangeListener(IntConsumer listener) {
         mUserListener = listener;
-        if (mSwitchView != null) {
-            mSwitchView.setOnSwitchChangeListener(listener);
-        }
     }
 
     public void show() {
-        if (mSwitchView != null) mSwitchView.setVisibility(View.VISIBLE);
+        mNavigation.setVisibility(View.VISIBLE);
+        updatePageClearance();
     }
 
     public void hide() {
-        if (mSwitchView != null) mSwitchView.setVisibility(View.GONE);
+        mNavigation.setVisibility(View.GONE);
+        updatePageClearance();
     }
 
-    public SwitchView getSwitchView() {
-        return mSwitchView;
+    private void updatePageClearance() {
+        View pager = mParent.findViewById(R.id.vp_fragments);
+        if (pager == null) return;
+        if (pager.getLayoutParams() instanceof FrameLayout.LayoutParams params
+            && params.bottomMargin != 0) {
+            params.bottomMargin = 0;
+            pager.setLayoutParams(params);
+        }
+        FrameLayout.LayoutParams bar = (FrameLayout.LayoutParams) mNavigation.getLayoutParams();
+        int inset = mNavigation.getVisibility() == View.VISIBLE ? bar.height + bar.bottomMargin : 0;
+        if (pager instanceof HomeViewPage2 homePager) {
+            long revision = homePager.getLayoutRevision();
+            if (homePager == lastPager && revision == lastLayoutRevision && inset == lastInset) return;
+            lastPager = homePager;
+            lastLayoutRevision = revision;
+            lastInset = inset;
+        }
+        applyBottomInset(pager, inset);
+    }
+
+    /**
+     * Lets page content scroll behind the floating bar while keeping the last
+     * entries reachable above it.
+     */
+    private void applyBottomInset(View view, int extra) {
+        if (view instanceof RecyclerView || view instanceof NestedScrollView
+            || view instanceof ScrollView) {
+            Integer base = mBaseBottomPaddings.get(view);
+            if (base == null) {
+                base = view.getPaddingBottom();
+                mBaseBottomPaddings.put(view, base);
+            }
+            ViewGroup scroller = (ViewGroup) view;
+            if (extra > 0 && scroller.getClipToPadding()) {
+                mOriginalClipToPadding.put(scroller, true);
+                scroller.setClipToPadding(false);
+            } else if (extra == 0 && mOriginalClipToPadding.remove(scroller) != null) {
+                scroller.setClipToPadding(true);
+            }
+            int target = base + extra;
+            if (view.getPaddingBottom() != target) {
+                view.setPadding(view.getPaddingLeft(), view.getPaddingTop(),
+                    view.getPaddingRight(), target);
+            }
+            return;
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                applyBottomInset(group.getChildAt(i), extra);
+            }
+        }
     }
 }

@@ -69,7 +69,6 @@ public class StartupFragment extends BaseFragment implements IOnFocusListener {
 
     private ImageView mLogoImage;
 
-    private ImageView mTextLogoImage;
     private View mLogoImageWrapper;
 
     private View mNextLayout;
@@ -146,7 +145,6 @@ public class StartupFragment extends BaseFragment implements IOnFocusListener {
 
         mLogoImage = view.findViewById(R.id.logo_image);
 
-        mTextLogoImage = view.findViewById(R.id.text_logo_image);
         mLogoImageWrapper = view.findViewById(R.id.logo_image_wrapper);
         mNextLayout = view.findViewById(R.id.next_layout);
         mNext = view.findViewById(R.id.next);
@@ -157,8 +155,6 @@ public class StartupFragment extends BaseFragment implements IOnFocusListener {
         if (!IS_SUPPORT_WELCOME_ANIM) {
             AndroidLog.i(TAG, "not support anim");
             mBackgroundImage.setImageResource(R.drawable.provision_logo_image_bg);
-            mLogoImage.setImageResource(R.drawable.provision_logo_image_lite);
-            mTextLogoImage.setImageResource(R.drawable.provision_text_logo_image_lite);
             setNextBackground();
         } else {
             mRenderViewLayout = view.findViewById(R.id.render_view_layout);
@@ -169,20 +165,14 @@ public class StartupFragment extends BaseFragment implements IOnFocusListener {
                 AndroidLog.i(TAG, " MiuiBlur EffectEnabled ");
                 MiuiBlurUtils.setBackgroundBlur(mMiuiEnterLayout, (int) ((getResources().getDisplayMetrics().density * 50.0f) + 0.5f));
                 MiuiBlurUtils.setViewBlurMode(mMiuiEnterLayout, 0);
-                BlurUtils.setupViewBlur(mLogoImage, true, new int[]{-867546550, -11579569, -15011328}, new int[]{19, 100, 106});
 
-                BlurUtils.setupViewBlur(mTextLogoImage, true, new int[]{-867546550, -11579569, -15011328}, new int[]{19, 100, 106});
-                mLogoImage.setImageResource(R.drawable.provision_logo_image);
 
-                mTextLogoImage.setImageResource(R.drawable.provision_text_logo_image);
                 BlurUtils.setupViewBlur(mNext, true, new int[]{-13750738, -15011328}, new int[]{100, 106});
                 mNext.setBackgroundResource(R.drawable.provision_next);
                 mNextArrow.setVisibility(View.VISIBLE);
                 mNextArrow.setImageResource(R.drawable.provision_icon_arrow);
             } else {
                 AndroidLog.i(TAG, " MiuiBlur not EffectEnabled ");
-                mLogoImage.setImageResource(R.drawable.provision_logo_image_lite);
-                mTextLogoImage.setImageResource(R.drawable.provision_text_logo_image_lite);
                 setNextBackground();
             }
         }

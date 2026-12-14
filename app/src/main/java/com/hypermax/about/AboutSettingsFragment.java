@@ -1,20 +1,9 @@
 package com.hypermax.about;
 
-import static com.hypermax.libhook.utils.api.DisplayUtils.dp2px;
-import static com.hypermax.provision.utils.NetworkManager.isInternetAvailable;
-import static com.hypermax.provision.utils.NetworkManager.isNetworkConnected;
-import static com.hypermax.utils.GithubUserContentGetter.getUserAvatar;
-import static com.hypermax.utils.GithubUserContentGetter.getUserName;
 
 import android.content.Context;
 import android.content.res.Configuration;
-import android.graphics.Bitmap;
 import android.graphics.Rect;
-import android.graphics.drawable.BitmapDrawable;
-import android.net.ConnectivityManager;
-import android.net.Network;
-import android.net.NetworkCapabilities;
-import android.net.NetworkRequest;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -31,7 +20,6 @@ import androidx.annotation.Nullable;
 import androidx.core.view.ViewCompat;
 import androidx.core.widget.NestedScrollView;
 import androidx.fragment.app.Fragment;
-import androidx.preference.Preference;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.hypermax.R;
@@ -42,19 +30,14 @@ import com.hypermax.about.widget.VersionCard;
 import com.hypermax.about.widget.VersionNameCard;
 import com.hypermax.common.base.BasePreferenceFragment;
 import com.hypermax.common.log.AndroidLog;
-import com.hypermax.home.widget.SwitchManager;
-import com.hypermax.home.widget.SwitchView;
-import com.hypermax.ui.HomePageActivity;
-import com.hypermax.utils.ActionBarUtils;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import fan.animation.Folme;
 import fan.appcompat.app.ActionBar;
+import fan.appcompat.internal.app.widget.ActionBarContainer;
 import fan.device.DeviceUtils;
 import fan.internal.utils.ViewUtils;
 import fan.os.Build;
@@ -71,7 +54,6 @@ public class AboutSettingsFragment extends BasePreferenceFragment
 
     private int scrollValue = 0;
 
-    private boolean isFirst = true;
     private boolean isReboot = false;
     private final boolean isRunning = false;
 
@@ -93,25 +75,12 @@ public class AboutSettingsFragment extends BasePreferenceFragment
 
     private ViewUtils.RelativePadding mViewInitPadding;
 
-    private Preference mAuthor;
-
-
     private final List<View> mCards = new ArrayList<>();
     private final Handler mHandler = new Handler(Looper.getMainLooper());
-
-    private final ExecutorService executor = Executors.newSingleThreadExecutor();
-    private ConnectivityManager connectivityManager;
-    private ConnectivityManager.NetworkCallback networkCallback;
-    private long lastNetworkCheck = 0;
-
-    private boolean userInfoUpdated = false;
 
     @NonNull
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        if (container != null) {
-            updateFragmentView(container);
-        }
         if (mRootView == null) {
             mRootView = inflater.inflate(R.layout.about_settings, container, false);
 
@@ -140,12 +109,11 @@ public class AboutSettingsFragment extends BasePreferenceFragment
             scrollView = mRootView.findViewById(R.id.scrollview);
             SpringBack = mRootView.findViewById(R.id.springview);
 
-            registerCoordinateScrollView(mRootView);
-
             scrollView.setOnScrollChangeListener(this);
             SpringBack.setOnScrollChangeListener(this);
 
             setShaderBackGround();
+
         }
         return mRootView;
     }
@@ -153,38 +121,7 @@ public class AboutSettingsFragment extends BasePreferenceFragment
     @Override
     public void onCreatePreferences(@Nullable Bundle savedInstanceState, @Nullable String rootKey) {
         setPreferencesFromResource(R.xml.prefs_about, rootKey);
-
-        mAuthor = findPreference("prefs_key_about_author");
-
-        if (mAuthor == null) {
-            AndroidLog.e("AboutSettingsFragment", "mAuthor is null! Check XML key.");
-            return;
-        }
-
-        checkNetwork();
-        registerNetworkCallback();
     }
-
-    private void loadInfoFromNetwork() {
-        if (userInfoUpdated) return;
-        userInfoUpdated = true;
-        new Thread(() -> {
-            try {
-                Bitmap bitmap = getUserAvatar("89193494", "256");
-                String name = getUserName("Sevtinge");
-
-                runOnUiThreadIfAlive(() -> {
-                    if (mAuthor != null) {
-                        mAuthor.setIcon(new BitmapDrawable(getResources(), bitmap));
-                        mAuthor.setTitle(name != null ? name : "Sevtinge");
-                    }
-                });
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }).start();
-    }
-
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
@@ -192,53 +129,6 @@ public class AboutSettingsFragment extends BasePreferenceFragment
         RecyclerView recyclerView = getListView();
         if (recyclerView != null) {
             recyclerView.setFocusableInTouchMode(false);
-        }
-
-        if (getActivity() instanceof HomePageActivity activity) {
-            SwitchManager switchManager = activity.getSwitchManager();
-            if (switchManager == null) {
-                return;
-            }
-            SwitchView switchView = switchManager.getSwitchView();
-            postIfViewAlive(switchView, () -> {
-                if (mVersionCardClickView == null || mDeviceInfoCardView == null) {
-                    return;
-                }
-                int[] switchLocation = new int[2];
-                int[] versionCardClickLocation = new int[2];
-
-                switchView.getLocationOnScreen(switchLocation);
-                int switchTop = switchLocation[1];
-                //Toast.makeText(requireContext(), "1 " + switchTop, Toast.LENGTH_SHORT).show();
-
-                mVersionCardClickView.getLocationOnScreen(versionCardClickLocation);
-                int versionCardClickTop = versionCardClickLocation[1];
-                //Toast.makeText(requireContext(), "2 " + versionCardClickTop, Toast.LENGTH_SHORT).show();
-
-                int h1 = switchTop - versionCardClickTop;
-
-                postIfViewAlive(mDeviceInfoCardView, () -> {
-                    Context context = getSafeContext();
-                    if (context == null) {
-                        return;
-                    }
-                    int deviceHeight = mDeviceInfoCardView.getHeight();
-
-                    int nav = context.getResources().getDimensionPixelSize(fan.theme.R.dimen.miuix_theme_content_padding_end);
-
-                    int h = h1 - nav - deviceHeight;
-
-                    if (switchManager.isFloatingStyle()) {
-                        h += dp2px(4);
-                    }
-
-                    if (h >= 700) {
-                        ViewGroup.LayoutParams params = mVersionCardClickView.getLayoutParams();
-                        params.height = h;
-                        mVersionCardClickView.setLayoutParams(params);
-                    }
-                });
-            });
         }
 
     }
@@ -253,12 +143,8 @@ public class AboutSettingsFragment extends BasePreferenceFragment
             actionBar.getExpandTitle().setTitle("");
             actionBar.setExpandState(0);
             actionBar.setResizable(false);
-            actionBar.getActionBarView().requestFocus();
-
-            if (isFirst && mVersionCardView != null) {
-                isFirst = false;
-                mVersionCardView.getAboutAnimationController().setActionBarAlpha(getAppCompatActionBar().getTitleView(0));
-            }
+            updateLogoHeader(scrollView.getScrollY());
+            postIfViewAlive(mVersionCardView, () -> updateLogoHeader(scrollView.getScrollY()));
         }
         if (mHandler != null && !isReboot) {
             startRuntimeShader();
@@ -296,7 +182,6 @@ public class AboutSettingsFragment extends BasePreferenceFragment
             boolean isLayoutRtl = ViewUtils.isLayoutRtl(mRootView);
             relativePadding.start += isLayoutRtl ? rect.right : rect.left;
             relativePadding.end += isLayoutRtl ? rect.left : rect.right;
-            relativePadding.bottom = rect.top;
             relativePadding.applyToView(mRootView);
             setRecyclerViewPadding();
         }
@@ -319,13 +204,6 @@ public class AboutSettingsFragment extends BasePreferenceFragment
         }
     }
 
-    public static void updateFragmentView(View view) {
-        ViewGroup actionBarOverlayLayout = ActionBarUtils.getActionBarOverlayLayout(view);
-        if (!Build.IS_TABLET && actionBarOverlayLayout != null) {
-            actionBarOverlayLayout.setBackgroundResource(android.R.color.transparent);
-        }
-    }
-
     private void setOverlayMode() {
         try {
             Field declaredField = PreferenceFragment.class.getDeclaredField("mIsOverlayMode");
@@ -343,6 +221,7 @@ public class AboutSettingsFragment extends BasePreferenceFragment
                 actionBar.getExpandTitle().setTitle("");
                 actionBar.setExpandState(0);
                 actionBar.setResizable(false);
+                updateLogoHeader(scrollView.getScrollY());
             });
         }
     }
@@ -364,7 +243,7 @@ public class AboutSettingsFragment extends BasePreferenceFragment
                 recyclerView.getPaddingStart(),
                 (int) (recyclerView.getPaddingTop() * 1.3f),
                 recyclerView.getPaddingEnd(),
-                (recyclerView.getPaddingBottom() / 3) + recyclerView.getResources().getDimensionPixelOffset(R.dimen.switch_view_height) + recyclerView.getResources().getDimensionPixelOffset(R.dimen.switch_view_margin_bottom)
+                recyclerView.getPaddingBottom()
             );
         } else {
             recyclerView.setPaddingRelative(recyclerView.getPaddingStart(), 0, recyclerView.getPaddingEnd(), 0);
@@ -418,6 +297,22 @@ public class AboutSettingsFragment extends BasePreferenceFragment
                 }
             }
         }
+        updateLogoHeader(scrollView.getScrollY());
+
+    }
+
+    private void updateLogoHeader(int scrollY) {
+        ActionBar bar = getAppCompatActionBar();
+        if (bar == null || mVersionCardView == null) return;
+        View header = bar.getActionBarView();
+        if (!(header.getParent() instanceof ActionBarContainer container)) return;
+        int barHeight = Math.max(1, header.getHeight());
+        int heroHeight = mVersionCardView.getHeight();
+        float alpha = heroHeight == 0 ? 0f : Math.max(0f, Math.min(1f,
+            (scrollY - heroHeight + 2f * barHeight) / barHeight));
+        container.setAlpha(alpha);
+        container.setImportantForAccessibility(alpha == 0f
+            ? View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS : View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
     }
 
     private void setShaderBackGround() {
@@ -481,90 +376,11 @@ public class AboutSettingsFragment extends BasePreferenceFragment
         }
     }
 
-    private void checkNetwork() {
-        Context context = getSafeContext();
-        if (context == null || executor.isShutdown()) {
-            return;
-        }
-        Context appContext = context.getApplicationContext();
-        executor.execute(() -> {
-            boolean connected = isNetworkConnected(appContext);
-            boolean internet = connected && isInternetAvailable();
-
-            if (connected && internet) {
-                runOnUiThreadIfAlive(this::loadInfoFromNetwork);
-            }
-        });
-    }
-
-    private void updateNetworkState(boolean state) {
-        if (state) {
-            runOnUiThreadIfAlive(this::loadInfoFromNetwork);
-        }
-    }
-
-
-    private void registerNetworkCallback() {
-        Context context = getSafeContext();
-        if (context == null) {
-            return;
-        }
-        connectivityManager = (ConnectivityManager)
-            context.getApplicationContext().getSystemService(Context.CONNECTIVITY_SERVICE);
-
-        if (connectivityManager == null) return;
-
-        networkCallback = new ConnectivityManager.NetworkCallback() {
-            @Override
-            public void onAvailable(@NonNull Network network) {
-                checkNetworkDebounced();
-            }
-
-            @Override
-            public void onLost(@NonNull Network network) {
-                updateNetworkState(false);
-            }
-
-            @Override
-            public void onCapabilitiesChanged(@NonNull Network network, @NonNull NetworkCapabilities caps) {
-                if (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) {
-                    updateNetworkState(false);
-                } else {
-                    checkNetworkDebounced();
-                }
-            }
-        };
-
-        NetworkRequest request = new NetworkRequest.Builder()
-            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-            .build();
-
-        connectivityManager.registerNetworkCallback(request, networkCallback);
-    }
-
-    private void unregisterNetworkCallback() {
-        if (connectivityManager != null && networkCallback != null) {
-            try {
-                connectivityManager.unregisterNetworkCallback(networkCallback);
-            } catch (Exception ignored) {}
-        }
-    }
-
-    private void checkNetworkDebounced() {
-        long now = System.currentTimeMillis();
-        if (now - lastNetworkCheck < 1500) return;
-        lastNetworkCheck = now;
-        checkNetwork();
-    }
-
     @Override
     public void onDestroyView() {
         stopRuntimeShader();
         super.onDestroyView();
         mHandler.removeCallbacksAndMessages(null);
-        if (mRootView != null) {
-            unregisterCoordinateScrollView(mRootView);
-        }
         if (mBgEffectView != null) {
             ViewParent parent = mBgEffectView.getParent();
             if (parent instanceof ViewGroup viewGroup) {
@@ -575,8 +391,6 @@ public class AboutSettingsFragment extends BasePreferenceFragment
         mBgEffectController = null;
         mContentView = null;
         mRootView = null;
-        unregisterNetworkCallback();
-        executor.shutdownNow();
     }
 
     @Override

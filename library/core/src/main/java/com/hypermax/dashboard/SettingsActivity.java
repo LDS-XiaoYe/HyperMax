@@ -24,6 +24,7 @@ import androidx.annotation.NonNull;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
 
+import com.hypermax.common.utils.Os4Appearance;
 import com.hypermax.core.R;
 import com.hypermax.dashboard.base.SettingsBaseActivity;
 import com.hypermax.hooker.home.HomeDockSettings;
@@ -39,7 +40,10 @@ public abstract class SettingsActivity extends SettingsBaseActivity
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
-        if (PersistConfig.isAprilFoolsThemeView) setTheme(R.style.AprilFoolsTheme);
+        if (PersistConfig.isAprilFoolsThemeView) {
+            setTheme(R.style.AprilFoolsTheme);
+            Os4Appearance.apply(this, false);
+        }
         super.onCreate(savedInstanceState);
         initCreate();
     }

@@ -34,26 +34,8 @@
         android:summary="com.miui.home"
         android:title="@string/mihome" />
 
-    <SwitchPreference
-        android:icon="@drawable/ic_default"
-        android:key="prefs_key_system_settings_safe_mode_enable"
-        android:layout="@layout/preference_header"
-        android:summary="com.android.settings"
-        android:title="@string/system_settings" />
 
-    <SwitchPreference
-        android:icon="@drawable/ic_default"
-        android:key="prefs_key_security_center_safe_mode_enable"
-        android:layout="@layout/preference_header"
-        android:summary="com.miui.securitycenter"
-        android:title="@string/security_center_hyperos" />
 
-    <SwitchPreference
-        android:icon="@drawable/ic_default"
-        android:key="prefs_key_demo_safe_mode_enable"
-        android:layout="@layout/preference_header"
-        android:summary="com.hchen.demo"
-        android:title="@string/demo" />
 
     </PreferenceCategory>
 

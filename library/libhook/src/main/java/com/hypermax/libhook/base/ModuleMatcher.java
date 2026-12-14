@@ -48,8 +48,6 @@ public class ModuleMatcher {
     public static final int DEVICE_PHONE_ONLY = 2;
 
     private static final Set<String> SECURITY_CHECK_PACKAGES = Set.of(
-        "com.miui.securitycenter",
-        "com.android.camera",
         "com.miui.home"
     );
 

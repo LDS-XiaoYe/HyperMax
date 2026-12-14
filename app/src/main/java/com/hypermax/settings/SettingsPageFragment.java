@@ -16,8 +16,8 @@ public class SettingsPageFragment extends Fragment {
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
+        setThemeRes(R.style.Os4NavigatorContentTheme);
         super.onCreate(savedInstanceState);
-        setThemeRes(R.style.NavigatorContentTheme);
     }
 
     @Override

@@ -26,7 +26,7 @@ import com.hypermax.libhook.rules.home.gesture.HomeGestureOS4;
 import com.hypermax.libhook.rules.home.other.HomeSettingsOS4;
 import com.hypermax.libhook.rules.home.other.NativeHomeHooksOS4;
 
-@HookBase(targetPackage = "com.miui.home", deviceType = 2, minOSVersion = 4.0F)
+@HookBase(targetPackage = "com.miui.home", deviceType = 2, minOSVersion = 4.0F, maxOSVersion = 4.0F)
 public class HomePhone extends BaseLoad {
     @Override
     public void onPackageLoaded() {

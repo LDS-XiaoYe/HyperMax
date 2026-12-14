@@ -15,7 +15,6 @@ import com.hypermax.provision.activity.BasicSettingsActivity;
 import com.hypermax.provision.activity.CongratulationActivity;
 import com.hypermax.provision.activity.DefaultActivity;
 import com.hypermax.provision.activity.PermissionSettingsActivity;
-import com.hypermax.provision.activity.TermsAndStatementActivity;
 import com.hypermax.provision.utils.PageIntercepHelper;
 
 import java.util.ArrayList;
@@ -32,7 +31,6 @@ public class StateMachine {
 
     private State mCurrentState;
     private State mPermissionState;
-    private State mTermsAndStatementState;
     private State mBasicState;
     private CongratulationState mCompleteState;
 
@@ -56,20 +54,17 @@ public class StateMachine {
 
         mCurrentState = new StartupState();
         mPermissionState = new PermissionState().setTargetClass(PermissionSettingsActivity.class);
-        mTermsAndStatementState = new TermsAndStatementState().setTargetClass(TermsAndStatementActivity.class);
         mBasicState = new BasicState().setTargetClass(BasicSettingsActivity.class);
         mCompleteState = new CongratulationState();
         mCompleteState.setTargetClass(CongratulationActivity.class);
 
         addState(mCurrentState);
         addState(mPermissionState);
-        addState(mTermsAndStatementState);
         addState(mBasicState);
         addState(mCompleteState);
 
         setNextState(mCurrentState, mPermissionState);
-        setNextState(mPermissionState, mTermsAndStatementState);
-        setNextState(mTermsAndStatementState, mBasicState);
+        setNextState(mPermissionState, mBasicState);
         setNextState(mBasicState, mCompleteState);
     }
 
@@ -93,9 +88,6 @@ public class StateMachine {
         }
         if (PermissionState.class.getSimpleName().equals(state)) {
             return mStates.get(PermissionState.class.hashCode());
-        }
-        if (TermsAndStatementState.class.getSimpleName().equals(state)) {
-            return mStates.get(TermsAndStatementState.class.hashCode());
         }
         if (BasicState.class.getSimpleName().equals(state)) {
             return mStates.get(BasicState.class.hashCode());
@@ -288,12 +280,11 @@ public class StateMachine {
                 state = prefState.getString(PROVISION_STATE + i, null);
             } catch (Exception ignored) {}
             if (state != null) {
-                if (i != 0) {
-                    mStateStack.add(mCurrentState);
-                }
-                AndroidLog.w(TAG, " state is " + state + " and getStateInfo(state) is " + getStateInfo(state));
-                if (getStateInfo(state) != null) {
-                    mCurrentState = getStateInfo(state).getCurrent();
+                StateInfo info = getStateInfo(state);
+                // Older installations may have saved the removed terms screen.
+                if (info != null) {
+                    if (i != 0) mStateStack.add(mCurrentState);
+                    mCurrentState = info.getCurrent();
                 }
             }
             i++;

@@ -15,6 +15,7 @@ import android.view.InputDevice;
 import android.view.InputEvent;
 import android.view.MotionEvent;
 import com.hypermax.libhook.base.BaseHook;
+import com.hypermax.libhook.base.OriginalArgumentsHook;
 import com.hypermax.libhook.utils.api.ContextUtils;
 import io.github.lingqiqi5211.ezhooktool.xposed.common.HookParam;
 import io.github.lingqiqi5211.ezhooktool.xposed.java.IMethodHook;
@@ -54,6 +55,7 @@ public final class HomeQuickSwitchSystemUIOS4 extends BaseHook {
         try {
             Context system=ContextUtils.getContextNoError(ContextUtils.FlAG_ONLY_ANDROID);
             if(system==null)throw new IllegalStateException("package context not ready");
+            if(!ensureDexKitLibraryLoaded(system))throw new IllegalStateException("libdexkit.so unavailable in SystemUI process");
             android.content.pm.ApplicationInfo app=system.getPackageManager().getApplicationInfo(
                 "com.android.systemui",android.content.pm.PackageManager.GET_SHARED_LIBRARY_FILES);
             java.util.Set<String> sources=new java.util.LinkedHashSet<>();sources.add(app.sourceDir);
@@ -73,6 +75,48 @@ public final class HomeQuickSwitchSystemUIOS4 extends BaseHook {
             return true;
         }catch(Exception ex){log("source-set resolution declined",ex);return false;}
     }
+    /**
+     * 改动日志 (2026.12.06)：
+     * SystemUI 进程里这条规则是唯一的 DexKit 使用者，而它直接用 DexKitBridge.create() 扫多份 dex，
+     * 绕过了 DexKitCacheManager 的按需加载，于是 libdexkit.so 从未被 System.loadLibrary 加载过。
+     * 设备日志（25102RKBEC / OS4.0.8.0，模块 r4858）表现为
+     * `UnsatisfiedLinkError: No implementation found for long DexKitBridge.nativeInitDexKit ... is the library loaded`，
+     * initDexKit 整条失败、速切手势不生效；其他进程里因为先有别的 DexKit 规则跑过，才掩盖了这个问题。
+     * 这里按 `System.loadLibrary` → 模块 nativeLibraryDir 绝对路径 的顺序兜底
+     * （与 NativeHomeHooksOS4#loadLibrary 同一套兜底思路）。
+     */
+    private static volatile boolean dexKitLibraryLoaded;
+    private static boolean ensureDexKitLibraryLoaded(Context system) {
+        if(dexKitLibraryLoaded)return true;
+        synchronized(HomeQuickSwitchSystemUIOS4.class) {
+            if(dexKitLibraryLoaded)return true;
+            Throwable failure=null;
+            try {
+                System.loadLibrary("dexkit");
+            }catch(Throwable first) {
+                failure=first;
+                try {
+                    String directory=system.getPackageManager()
+                        .getApplicationInfo("com.hypermax",0).nativeLibraryDir;
+                    if(directory!=null&&!directory.isEmpty()) {
+                        System.load(directory+"/libdexkit.so");
+                        failure=null;
+                    }
+                }catch(Throwable second) {
+                    second.addSuppressed(first);
+                    failure=second;
+                }
+            }
+            if(failure==null) {
+                dexKitLibraryLoaded=true;
+            }else if(failure instanceof Exception) {
+                log("dexkit native library unavailable",(Exception)failure);
+            }else {
+                log("dexkit native library unavailable: "+failure,null);
+            }
+            return dexKitLibraryLoaded;
+        }
+    }
     private static Field onlyField(Class<?> owner,Class<?> type) throws Exception {
         Field found=null;
         for(Class<?> c=owner;c!=null;c=c.getSuperclass())for(Field f:c.getDeclaredFields()) {
@@ -89,6 +133,9 @@ public final class HomeQuickSwitchSystemUIOS4 extends BaseHook {
         ArrayDeque<HomeQuickSwitchState> q=local.get();return q==null||q.isEmpty()?EMPTY:q.pop();
     }
     private static boolean failed(HookParam p) { return p.getThrowable()!=null; }
+    private static void observeMethod(Method method, IMethodHook callback) {
+        chain(method, OriginalArgumentsHook.of(callback));
+    }
     @Override public void init() {
         try {bind();}catch(Exception ex){closed=true;log("platform binding declined",ex);}
     }
@@ -108,7 +155,7 @@ public final class HomeQuickSwitchSystemUIOS4 extends BaseHook {
         Method update=trackerClass.getDeclaredMethod("update",float.class,float.class);
         Method reset=trackerClass.getDeclaredMethod("reset");
         Method input=receiver.getDeclaredMethod("dispatchInputEvent",int.class,InputEvent.class);
-        hookMethod(input,new IMethodHook(){
+        observeMethod(input,new IMethodHook(){
             @Override public void before(HookParam p) {
                 HomeQuickSwitchState state=null;
                 try {if(!closed&&p.getArgs()[1] instanceof MotionEvent e)state=beforeInput(p.getThisObject(),e);}
@@ -121,7 +168,7 @@ public final class HomeQuickSwitchSystemUIOS4 extends BaseHook {
                 // The receiver owns/recycles the event. NEVER read or restore it here.
             }
         });
-        hookMethod(monitor.getDeclaredMethod("pilferPointers"),new IMethodHook(){
+        observeMethod(monitor.getDeclaredMethod("pilferPointers"),new IMethodHook(){
             @Override public void after(HookParam p) {
                 if(closed||failed(p))return;
                 try {
@@ -138,7 +185,7 @@ public final class HomeQuickSwitchSystemUIOS4 extends BaseHook {
                 }catch(Exception ex){log("pilfer guard declined",ex);}
             }
         });
-        hookMethod(update,new IMethodHook(){
+        observeMethod(update,new IMethodHook(){
             @Override public void after(HookParam p) {
                 if(closed||failed(p))return;
                 synchronized(guard){
@@ -156,14 +203,14 @@ public final class HomeQuickSwitchSystemUIOS4 extends BaseHook {
                 }
             }
         });
-        hookMethod(reset,new IMethodHook(){
+        observeMethod(reset,new IMethodHook(){
             @Override public void after(HookParam p) {
                 synchronized(guard){HomeQuickSwitchState s=trackers.get(p.getThisObject());
                     if(s==null)return;if(failed(p))s.retired=true;else s.reset=true;if(s.pending)trace("original tracker reset down="+s.down);complete(s);
                     if(!s.pending||s.retired||s.sent){trackers.remove(p.getThisObject());if(!s.pending){s.tracker=null;s.reset=false;}}}
             }
         });
-        hookMethod(finish,new IMethodHook(){
+        observeMethod(finish,new IMethodHook(){
             @Override public void before(HookParam p) {
                 HomeQuickSwitchState found=null;
                 try {if(!closed&&Boolean.FALSE.equals(p.getArgs()[0]))synchronized(guard){
@@ -184,7 +231,7 @@ public final class HomeQuickSwitchSystemUIOS4 extends BaseHook {
                 }catch(Exception ex){s.retired=true;log("cleanup guard declined",ex);}}
             }
         });
-        hookMethod(android.app.Instrumentation.class.getDeclaredMethod("callApplicationOnCreate",Application.class),new IMethodHook(){
+        observeMethod(android.app.Instrumentation.class.getDeclaredMethod("callApplicationOnCreate",Application.class),new IMethodHook(){
             @Override public void after(HookParam p){install((Context)p.getArgs()[0]);}
         });
         Context current=ContextUtils.getContextNoError(ContextUtils.FLAG_CURRENT_APP);if(current!=null)install(current);
@@ -215,20 +262,40 @@ public final class HomeQuickSwitchSystemUIOS4 extends BaseHook {
             return s;
         }
     }
+    private final Runnable refreshTask=this::refresh;
+    private static boolean isRelevantUri(Uri uri) {
+        if(uri==null)return true;
+        String s=uri.toString();
+        return s.endsWith("/pref")||s.contains("home_navigation_quick_back")
+            ||s.contains("allow_hook")||s.contains("framework_api_allow_hook");
+    }
     private synchronized void install(Context app) {
         if(closed||worker!=null||!"com.android.systemui".equals(app.getPackageName()))return;
         context=app;HandlerThread thread=new HandlerThread("HC-QuickSwitch");thread.start();worker=new Handler(thread.getLooper());
-        ContentObserver observer=new ContentObserver(worker){@Override public void onChange(boolean self){refresh();}};
-        app.getContentResolver().registerContentObserver(ROOT,true,observer);worker.post(this::refresh);
-        registerHotReloadCleanup(()->{app.getContentResolver().unregisterContentObserver(observer);thread.quitSafely();});
+        ContentObserver observer=new ContentObserver(worker){
+            @Override public void onChange(boolean self){onChange(self,null);}
+            @Override public void onChange(boolean self,Uri uri){
+                if(closed||!isRelevantUri(uri))return;
+                worker.removeCallbacks(refreshTask);
+                worker.postDelayed(refreshTask,150);
+            }
+        };
+        app.getContentResolver().registerContentObserver(ROOT,true,observer);worker.post(refreshTask);
+        registerHotReloadCleanup(()->{worker.removeCallbacks(refreshTask);app.getContentResolver().unregisterContentObserver(observer);thread.quitSafely();});
     }
     private void refresh() {
         boolean value=false;
         try(Cursor c=context.getContentResolver().query(Uri.withAppendedPath(ROOT,"home_gestures"),null,null,null,null)) {
             if(c!=null&&c.moveToFirst()&&c.getInt(0)==1){int i=c.getColumnIndex("home_navigation_quick_back");value=i>=0&&!c.isNull(i)&&c.getInt(i)==1;}
         }catch(Exception ex){log("snapshot declined",ex);}
-        synchronized(guard){revision++;enabled=value;for(HomeQuickSwitchState s:receivers.values())s.retired=true;trackers.clear();receivers.clear();}
-        log("config quick="+value+" revision="+revision,null);
+        boolean changed;
+        long rev;
+        synchronized(guard){
+            changed=revision==0||enabled!=value;
+            if(changed){revision++;enabled=value;for(HomeQuickSwitchState s:receivers.values())s.retired=true;trackers.clear();receivers.clear();}
+            rev=revision;
+        }
+        if(changed)log("config quick="+value+" revision="+rev,null);
     }
     private void complete(HomeQuickSwitchState s) {
         if(closed||worker==null||!s.complete(SystemClock.uptimeMillis(),revision,enabled))return;

@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 #pragma once
 #include "home_workspace_geometry.h"
+#include "home_dynamic_layout.h"
+#include "home_scalar_feature_resolver.h"
 #include <array>
 #include <span>
 #include <map>
@@ -31,8 +33,8 @@ inline constexpr FolderGeometrySite kFolderGeometrySites[] = {
 
 // Semantic ABI profile: calls are roles, not old BL immediates. Branch destinations
 // are instruction identities mapped into the current body, allowing inert NOPs outside
-// displaced windows. Native frame slots stay exact because their GC/scalar lifetimes
-// must be unchanged. Heap fields and pool immediates are decoded below.
+// displaced windows. Frame slots may move, but all role aliases and GC/scalar
+// lifetimes must agree. Heap fields and pool immediates are decoded below.
 enum FolderCall : uint32_t {
     kFolderConfigCall=0xffff0000u, kFolderFindCall, kFolderTransformCall,
     kFolderRxCall, kFolderRtlCall, kFolderOffsetCall, kFolderInitCall, kFolderThrowCall
@@ -94,7 +96,13 @@ inline constexpr uint32_t kFolderPreviewProfile[] = {
 };
 
 // Read-only binding contract; no callback allocations or movable Dart roots persist here.
-struct FolderGeometryContract { uint32_t site[5]{}; };
+struct FolderGeometryContract {
+    uint32_t site[5]{};
+    bool split_origin=false;
+    unsigned site_count() const {return split_origin?4:5;}
+    // Semantic local roles from each owning profile; values are current byte offsets.
+    std::array<std::array<int32_t,8>,2> frame{};
+};
 struct FolderGeometryCalls {
     uint32_t config=0,find=0,transform=0,rx=0,rtl=0,offset=0;
     uint32_t table_word=0,singleton_word=0;
@@ -139,7 +147,7 @@ inline bool folder_helper(uint32_t target,bool init,const FolderGeometryCalls& c
 template<class Read>
 inline bool folder_geometry_contract(const std::array<std::vector<uint32_t>,2>& body,
     const uint32_t* va,const GridFieldOffsets& f,const FolderGeometryCalls& calls,
-    FolderGeometryContract& out,Read read){
+    FolderGeometryContract& out,Read read,uint32_t getter=0,const home_dynamic::Body& config={}){
     if(!f.usable()||!calls.config||!calls.find||!calls.transform||!calls.rx||!calls.rtl||!calls.offset)return false;
     out={};std::map<uint32_t,uint32_t> operands;
     uint32_t init_target=0,throw_target=0;
@@ -148,9 +156,42 @@ inline bool folder_geometry_contract(const std::array<std::vector<uint32_t>,2>& 
     for(unsigned owner=0;owner<2;++owner){
         const auto& b=body[owner];const auto ref=refs[owner];auto& map=at[owner];
         if(b.size()<ref.size()||b.size()>4096||b[0]!=ref[0]||b[1]!=ref[1])return false;
+        const auto size=home_dynamic::frame_size(b);if(!size)return false;
         for(size_t i=0;i<b.size();++i)if(b[i]!=0xd503201fu)map.push_back(i);
+        // Inlined currentConfig replaces the receiver diamond and call. Keep
+        // the original branch identities, mapping both arms to the same entry.
+        const size_t origin=std::find(ref.begin(),ref.end(),0xb843b001u)-ref.begin();
+        const bool split=map.size()!=ref.size();
+        if(owner&&split!=out.split_origin)return false;
+        out.split_origin=split;
+        if(split) {
+            if(!getter||config.size()<10||origin>=ref.size()||!runtime_contract::epilogue(config,config.size()-3))return false;
+            const size_t span=config.size()-6; // exclude prologue and epilogue
+            for(size_t j=3;j<origin;++j) {
+                if(ref[j]!=kFolderConfigCall||ref[j+1]==0xb843b001u)continue;
+                const size_t start=j-3;
+                uint32_t callee=0;
+                if(start+span>map.size()||map[start+span-1]!=map[start]+span-1
+                    ||!folder_call_target(b[map[start+span-1]],va[owner]+uint32_t(map[start+span-1]*4),callee)||callee!=calls.rx
+                    ||!features::scalar_config_read({va[owner],b},map[start+span-1],calls.config,config))return false;
+                const size_t entry=map[start];
+                map.erase(map.begin()+start,map.begin()+start+span);
+                map.insert(map.begin()+start,4,entry);
+            }
+            if(origin>=map.size())return false;
+            const auto resume=map[origin];
+            map.insert(map.begin()+origin,3,resume);
+        }
         if(map.size()!=ref.size())return false;
         for(size_t j=0;j<ref.size();++j){const uint32_t old=ref[j],w=b[map[j]];
+            if(split) {
+                if(j==origin-1) {
+                    uint32_t target=0;
+                    if(!folder_call_target(w,va[owner]+uint32_t(map[j]*4),target)||target!=getter)return false;
+                    j+=3;continue;
+                }
+                if(j+3<origin-1&&ref[j+3]==kFolderConfigCall){j+=3;continue;}
+            }
             if(old>=kFolderConfigCall&&old<=kFolderThrowCall){
                 uint32_t target=0;if(!folder_call_target(w,va[owner]+uint32_t(map[j]*4),target))return false;
                 const uint32_t named[]={calls.config,calls.find,calls.transform,calls.rx,calls.rtl,calls.offset};
@@ -160,6 +201,10 @@ inline bool folder_geometry_contract(const std::array<std::vector<uint32_t>,2>& 
                     if(previous&&previous!=target)return false;
                     if(!previous&&!folder_helper(target,role==6,calls,read))return false;
                     previous=target;}
+                continue;
+            }
+            if(j==2) { // SUB DSP's allocation grows with the resolved locals.
+                if((w&0xffc003ffu)!=(old&0xffc003ffu))return false;
                 continue;
             }
             int32_t delta=0,actual_delta=0;uint32_t mask=0,actual_mask=0;
@@ -180,6 +225,21 @@ inline bool folder_geometry_contract(const std::array<std::vector<uint32_t>,2>& 
             if(dynamic>=0){if(dynamic>255||(w&~0x001ff000u)!=(old&~0x001ff000u)
                 ||int((w>>12)&511)!=dynamic)return false;
                 continue;}
+            const unsigned base=(old>>5)&31;
+            const uint32_t frame_op=old&0xffe00c00u;
+            if(base==29&&(frame_op==0xf8400000u||frame_op==0xf8000000u
+                ||frame_op==0xfc400000u||frame_op==0xfc000000u)) {
+                const auto old_offset=home_dynamic::imm9(old),offset=home_dynamic::imm9(w);
+                if((w&~0x001ff000u)!=(old&~0x001ff000u)
+                    ||!home_dynamic::slot(old_offset)||!home_dynamic::frame_slot(b,offset))return false;
+                const unsigned role=unsigned(-old_offset/8-1);
+                if(role>=out.frame[owner].size())return false;
+                auto& previous=out.frame[owner][role];
+                if(previous&&previous!=offset)return false;
+                for(unsigned other=0;other<out.frame[owner].size();++other)
+                    if(other!=role&&out.frame[owner][other]==offset)return false;
+                previous=offset;continue;
+            }
             // Original-only pool operands may move. Keep registers, width, addressing
             // form and role aliases exact; these are never native heap read offsets.
             uint32_t immediate_mask=0;
@@ -213,12 +273,19 @@ inline bool folder_geometry_contract(const std::array<std::vector<uint32_t>,2>& 
             if(w!=old)return false;
         }
     }
+    // The temporary top inset occupies the original outgoing-argument word at
+    // DSP, then moves into the dead screen-index local before the next Dart BL.
+    // DSP is FP minus this body's decoded allocation, not a fixed FP-0x30.
+    const int32_t outgoing=-home_dynamic::frame_size(body[0]);
+    for(auto offset:out.frame[0])if(offset==outgoing)return false;
+    out.frame[0][5]=outgoing;
     // Resolve each replay window by semantic instruction identity. NOPs inside a
     // replay are refused; every original branch/GC call was checked against this map.
-    for(unsigned i=0;i<5;++i){const unsigned owner=(i<2||i==4)?0:1;const auto ref=refs[owner];
+    for(unsigned i=0;i<out.site_count();++i){const unsigned owner=(i<2||i==4)?0:1;const auto ref=refs[owner];
         const auto& spec=kFolderGeometrySites[i];size_t hits=0,index=0;
         for(size_t j=0;j+4<=ref.size();++j)if(std::equal(spec.words,spec.words+4,ref.begin()+j)){index=j;++hits;}
         if(hits!=1)return false;
+        if(out.split_origin&&(i==0||i==2))index+=3;
         for(unsigned j=1;j<4;++j)if(at[owner][index+j]!=at[owner][index]+j)return false;
         out.site[i]=uint32_t(at[owner][index]*4);
         for(size_t j=0;j<ref.size();++j){int32_t delta=0;uint32_t mask=0;
@@ -230,6 +297,7 @@ inline bool folder_geometry_contract(const std::array<std::vector<uint32_t>,2>& 
     }
     return true;
 }
+
 
 inline bool folder_grid_geometry(uintptr_t grid, double top, double bottom,
     double side, double *g, const WorkspaceRenderSnapshot *rendered,
@@ -251,36 +319,53 @@ inline bool folder_grid_geometry(uintptr_t grid, double top, double bottom,
 // lanes retain original contents unless the original scalar instruction clears them.
 inline bool folder_geometry_body(uintptr_t fp, uint64_t heap,
     uintptr_t saved, unsigned kind, double top, double bottom, double side,
-    WorkspaceRenderSnapshot *rendered = nullptr, const GridFieldOffsets *field = nullptr) {
-    if (!field || !field->usable()) return false;
+    WorkspaceRenderSnapshot *rendered = nullptr, const GridFieldOffsets *field = nullptr,
+    const FolderGeometryContract* contract=nullptr) {
+    if (!field || !field->usable()||!contract||kind>4) return false;
+    const auto& local=contract->frame[(kind<2||kind==4)?0:1];
+    const auto at=[&](unsigned role){return fp+local[role];};
     const uintptr_t x0 = workspace_read<uintptr_t>(saved, 0);
     const auto d = [saved](int n, double v, bool clear = true) {
         workspace_write(saved, 160 + n * 16, v);
         if (clear) workspace_write(saved, 168 + n * 16, uint64_t{0});
     };
     bool valid = false;
-    if (kind == 0) {
+    if (contract->split_origin && (kind == 0 || kind == 2)) {
+        // The verified getter leaves GridInfo in X0 and origin.x in D0.
+        // Resume via the original trampoline so Dart reloads its own locals.
+        double g[4];
+        valid = folder_grid_geometry(x0, top, bottom, side, g, rendered, field);
+        if (rendered) rendered->begin_preview(fp, valid ? g[1] : 0);
+        if (valid) {
+            d(0, workspace_read<double>(saved, 160) + g[0]);
+            const unsigned width = kind == 0 ? 3 : 2;
+            workspace_write(at(width), 0, g[2]);
+            workspace_write(at(width+1), 0, g[3]);
+        }
+    } else if (kind == 0) {
         // +128: origin pointer, decompression, origin.x, saved column.
         const uintptr_t origin = workspace_read<uint32_t>(x0, field->origin) + (heap << 32);
         double g[4];
         valid = folder_grid_geometry(x0, top, bottom, side, g, rendered, field);
         workspace_write(saved, 8, origin);
         d(0, workspace_read<double>(origin, 7) + (valid ? g[0] : 0));
-        workspace_write(saved, 0, workspace_read<uintptr_t>(fp, -8));
+        workspace_write(saved, 0, workspace_read<uintptr_t>(at(0),0));
         if (valid) {
-            workspace_write(fp, -0x20, g[2]);
-            workspace_write(fp, -0x28, g[3]);
+            workspace_write(at(3),0,g[2]);
+            workspace_write(at(4),0,g[3]);
         }
         // The outgoing-argument slot is temporary ONLY until +140, with
         // no intervening Dart call. Kind 4 moves this scalar into the dead
         // screen-index local AFTER its last read, before transformPointX.
         // Thus later Inst.find outgoing arguments cannot overwrite the delta.
-        workspace_write(fp, -0x30, valid ? g[1] : 0.0);
+        workspace_write(at(5),0,valid ? g[1] : 0.0);
     } else if (kind == 1) {
         // +1cc: row conversion, changed stride, product, original origin.y.
         const uintptr_t origin = workspace_read<uintptr_t>(saved, 8);
-        const double height = workspace_read<double>(fp, -0x28);
-        d(0, workspace_read<double>(origin, 7) + workspace_read<double>(fp, -0x18));
+        const double height = workspace_read<double>(at(4),0);
+        const double inset = contract->split_origin ? (rendered ? rendered->finish_preview(fp, 0) : 0)
+            : workspace_read<double>(at(2),0);
+        d(0, workspace_read<double>(origin, 7) + inset);
         d(1, height);
         d(2, static_cast<double>(static_cast<int64_t>(x0)) * height);
         valid = true;
@@ -293,26 +378,26 @@ inline bool folder_geometry_body(uintptr_t fp, uint64_t heap,
         d(3, product); d(1, left + product);
         std::memcpy(reinterpret_cast<void *>(saved + 160),
             reinterpret_cast<const void *>(saved + 176), 16);
-        workspace_write(saved, 8, workspace_read<uintptr_t>(fp, -0x18));
-        workspace_write(fp, -0x18, workspace_read<double>(fp, -0x30));
+        workspace_write(saved, 8, workspace_read<uintptr_t>(at(2),0));
+        workspace_write(at(2),0,workspace_read<double>(at(5),0));
         valid = true;
     } else if (kind == 2) {
         // calOriginPreviewIconLoc +11c, not the rendered folder widget size.
         const uintptr_t origin = workspace_read<uint32_t>(x0, field->origin) + (heap << 32);
         double g[4]; valid = folder_grid_geometry(x0, top, bottom, side, g, rendered, field);
         if (rendered) rendered->begin_preview(fp, valid ? g[1] : 0);
-        workspace_write(saved, 8, workspace_read<uintptr_t>(fp, -8));
+        workspace_write(saved, 8, workspace_read<uintptr_t>(at(0),0));
         d(0, workspace_read<double>(origin, 7) + (valid ? g[0] : 0));
         if (valid) {
-            workspace_write(fp, -0x18, g[2]);
-            workspace_write(fp, -0x20, g[3]);
+            workspace_write(at(2),0,g[2]);
+            workspace_write(at(3),0,g[3]);
         }
     } else if (kind == 3) {
         // +1d4: row conversion/stride/product/original margin Rx double.
         // No pointer or scalar is carried through an outgoing-argument slot.
         const uintptr_t margin = workspace_read<uintptr_t>(saved, 8);
         const int64_t row = workspace_read<int64_t>(saved, 24);
-        const double height = workspace_read<double>(fp, -0x20);
+        const double height = workspace_read<double>(at(3),0);
         if (rendered) top = rendered->finish_preview(fp, top);
         valid = std::isfinite(top) && top >= -30 && top <= 120
             && std::isfinite(height) && height >= 1 && row >= 0 && row < 32;

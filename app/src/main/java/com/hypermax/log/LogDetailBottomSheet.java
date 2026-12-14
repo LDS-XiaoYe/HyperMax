@@ -31,13 +31,13 @@ import android.widget.Toast;
 
 import androidx.core.content.ContextCompat;
 
+import com.hypermax.common.utils.Os4Appearance;
 import com.hypermax.R;
 import com.hypermax.log.db.LogEntry;
 
 import fan.bottomsheet.BottomSheetBehavior;
 import fan.bottomsheet.BottomSheetModal;
 import fan.core.utils.HyperMaterialUtils;
-import fan.core.utils.RomUtils;
 
 public class LogDetailBottomSheet extends BottomSheetModal {
 
@@ -60,7 +60,7 @@ public class LogDetailBottomSheet extends BottomSheetModal {
         behavior.setPeekHeight(-1);
 
         setCanceledOnTouchOutside(false);
-        if (HyperMaterialUtils.isFeatureEnable(activity) && RomUtils.getHyperOsVersion() >= 2) {
+        if (HyperMaterialUtils.isFeatureEnable(activity)) {
             behavior.setModeConfig(0);
             applyBlur(true);
         }
@@ -138,7 +138,13 @@ public class LogDetailBottomSheet extends BottomSheetModal {
 
         copyButton.setOnClickListener(v -> copyLogEntry(entry));
 
+        var glass = com.hypermax.glass.GlassPopupHost.of(mActivity);
+        if (glass != null && glass.showSheet(view, false, () -> {})) {
+            cancelButton.setOnClickListener(v -> glass.dismiss());
+            return;
+        }
         setContentView(view);
+        Os4Appearance.styleBottomSheet(getBottomSheetView());
         show();
     }
 

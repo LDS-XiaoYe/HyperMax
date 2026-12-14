@@ -42,10 +42,6 @@ public class AboutAnimationController {
         }
     }
 
-    public void setActionBarAlpha(View view) {
-        view.setAlpha(0.0f);
-    }
-
     public void startAnimation(int i, View view, HyperCardView hyperCardView, View view2, View view3, View view4) {
         float min = Math.min(1.0f, Math.max(0.0f, (Math.abs(i) * 1.0f) / this.actionBarPadding));
         float f = 1.0f - (min * 0.1f);
@@ -65,7 +61,6 @@ public class AboutAnimationController {
             } else {
                 hyperCardView.setClickable(false);
             }
-            view3.setAlpha(0.0f);
             return;
         }
         if (i >= this.logoPadding) {
@@ -76,16 +71,10 @@ public class AboutAnimationController {
             view.setScaleY(f2);
             view.setPivotX(view.getMeasuredWidth() / 2);
             view.setPivotY(view.getMeasuredHeight() / 2);
-            if (min2 == 1.0f) {
-                view3.setAlpha(min2);
-            } else {
-                view3.setAlpha(0.0f);
-            }
         } else {
             view.setAlpha(1.0f);
             view.setScaleX(1.0f);
             view.setScaleY(1.0f);
-            view3.setAlpha(0.0f);
         }
         view2.setAlpha(1.0f - (((this.actionBarPadding * 1.0f) / this.logoPadding) * min));
         view2.setScaleX(f);

@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "blob.h"
 #include "common.h"
+#include "a64.h"
 #include "ht_plan.h"
 #include "htcache.h"
 #include "image.h"
 #include "scanner.h"
 #include "symtab.h"
+#include "../home_clear_feature_resolver.h"
+#include "nativehook/safe_mode.h"
 #include "nativehook/code_word_write.h"
 #include "nativehook/memory_io.h"
 #include <array>
@@ -32,7 +35,9 @@
 #include <string>
 #include <vector>
 
-namespace hometweaks {
+extern "C" void hc_home_diagnostic_sample();
+
+namespace home_layout_engine {
 namespace {
 
 constexpr const char* kModuleVersion = "2.3";
@@ -41,6 +46,7 @@ constexpr const char* kModuleVersion = "2.3";
  * Debug property switch. Read once on first use and cached: __system_property_get is a cheap
  * shared-memory read but it is not free, and this is asked on a path that runs on every pass.
  */
+// Existing debug input contract, independent of the engine/log naming.
 constexpr const char* kPropConfigBlob = "debug.hyperceiler.hometweaks.blob";
 
 bool DebugPropertyEnabled(const char* name) {
@@ -56,7 +62,8 @@ bool g_wakeFlag = false;
 std::atomic<uint32_t> g_loadedCount{0};
 /* The desktop is forked from the spawner, so several entry points ask for a start; only the first
    one may create the monitoring thread. */
-std::atomic<bool> g_tweaksStarted{false};
+std::atomic<bool> g_layoutEngineStarted{false};
+std::atomic<pid_t> g_layoutEngineOwner{0};
 
 struct AppliedPatch {
     uintptr_t address;
@@ -104,6 +111,10 @@ struct State {
     bool packTried = false;
     bool cacheTried = false;
     bool squareTried = false;
+    bool clearVisibilityTried = false; // Executable proof is never inherited from a site cache.
+    bool clearDisableTried = false;
+    std::vector<std::pair<uint32_t,uint32_t>> clearVisibilityPreimages;
+    std::vector<std::pair<uint32_t,uint32_t>> clearDisablePreimages;
 
     std::vector<AppliedPatch> applied;
     bool repatchNeeded = true;
@@ -495,7 +506,7 @@ void Watchdog(State* state) {
  * Whether the legacy on-disk configuration channel may be read (see RefreshConfigLocked).
  *
  * Cached in a function-local static on purpose: the answer is a pure function of a system property,
- * so unlike the state HomeTweaksPrepareForLauncherChild resets, inheriting it across the fork is
+ * so unlike the state HomeLayoutEnginePrepareForLauncherChild resets, inheriting it across the fork is
  * correct rather than poison - and the question is asked on every monitor pass.
  */
 bool config_blob_channel_enabled() {
@@ -514,7 +525,7 @@ bool RefreshConfigLocked(State* state, bool allowBakedFallback, bool fast) {
      *
      * It reads eight candidate paths - two of them world-writable, plus /data/local/tmp and /data/adb,
      * the two places a "push this file and restart" guide would tell someone to use - and the values
-     * it finds win over the settings page on every pass, because the push path (PushTweaksConfig) sets
+     * it finds win over the settings page on every pass, because the push path (PushLayoutConfig) sets
      * configLoaded without setting configBytes, so the read below always looks like a change. A file
      * left behind by an older build therefore kept configuring the desktop of a user who had set
      * nothing: that is exactly how a "why is my layout five columns after I open a folder" report is
@@ -569,15 +580,15 @@ bool RefreshConfigLocked(State* state, bool allowBakedFallback, bool fast) {
         }
         if (bytesChanged) {
             state->repatchNeeded = true;
-            LOGI("已加载配置 %s（总开关=%s，功能 %zu 项，文件夹每行 %s 个）[文件通道]",
-                 path, config.masterEnabled() ? "开" : "关", config.enabled.size(),
+            LOGI("已加载桌面配置（总开关=%s，功能 %zu 项，文件夹每行 %s 个）[文件通道]",
+                 config.masterEnabled() ? "开" : "关", config.enabled.size(),
                  DescribeCount(config.folderCols).c_str());
 
             if (strcmp(path, kLocalConfigPath) != 0) {
                 if (MirrorConfigToPath(kLocalConfigPath, bytes.data(), bytes.size(), mtime)) {
-                    LOGI("已把配置镜像到 %s", kLocalConfigPath);
+                    LOGI("已把配置镜像到桌面私有配置文件");
                 } else {
-                    LOGW("配置镜像到 %s 失败，本次仍按已读到的配置生效", kLocalConfigPath);
+                    LOGW("镜像到桌面私有配置文件失败，本次仍按已读到的配置生效");
                 }
             }
         }
@@ -585,6 +596,105 @@ bool RefreshConfigLocked(State* state, bool allowBakedFallback, bool fast) {
     }
 
     return state->configLoaded;
+}
+
+// Migrated features are never re-enabled through old named/fingerprint sites.
+Config LegacyPlannerConfig(const Config& config) {
+    Config legacy=config;
+    std::erase(legacy.enabled,kFeatureHideClear);
+    std::erase(legacy.enabled,kFeatureNoClear);
+    return legacy;
+}
+
+bool ClearPreimagesMatch(const CodeView& live,
+    const std::vector<std::pair<uint32_t,uint32_t>>& originals) {
+    return home_layout::features::clear_patch_preimages_match(originals,
+        [&](uint32_t va,uint32_t& word){return live.Word(va,&word);});
+}
+
+void AcquireClearVisibility(State* state,const CodeView& live,bool allowScan) {
+    if(!state->config.masterEnabled()||!state->config.Has(kFeatureHideClear)||state->config.Has(kFeatureNoClear))return;
+    const auto fail=[&](const char* reason){
+        state->sites.ok18=false;
+        snprintf(state->sites.why18,sizeof(state->sites.why18),"%s",reason);
+        LOGW("feature=recent_hide_clear runtime contract declined: %s; OEM behavior retained",reason);
+    };
+    if(state->clearVisibilityTried) {
+        if(state->sites.ok18&&!ClearPreimagesMatch(live,state->clearVisibilityPreimages))
+            fail("live preimage changed after discovery; refusing to overwrite another patch");
+        return;
+    }
+    if(!allowScan)return;
+    state->clearVisibilityTried=true;
+    state->attemptedMask|=kWantHideClear;
+    state->sites.ok18=false;
+    const auto size=state->image.fileViewBytes;
+    if(!size||size>128u*1024*1024){fail("invalid image extent");return;}
+    std::vector<std::byte> bytes(static_cast<size_t>(size));
+    if(!ReadImageFile(state->image,0,bytes.data(),bytes.size())){fail("verified image read failed");return;}
+    auto code=home_layout::features::Code::parse(bytes);
+    if(!code){fail("executable inventory invalid");return;}
+    auto feature=home_layout::features::clear_visibility_feature(*code);
+    if(!feature){fail("visibility/controller/initializer graph missing or ambiguous");return;}
+    const auto& p=*feature;
+    for(auto va:{p.gate,p.visibility,p.initial_call}) {
+        home_dynamic::Body original;uint32_t word=0;
+        if(!code->prefix(va,1,original)||!live.Word(va,&word)||word!=original[0]) {
+            fail("live patch preimage differs from the verified executable");return;
+        }
+        state->clearVisibilityPreimages.emplace_back(va,word);
+    }
+    auto& out=state->sites;
+    out.svVa=p.sync;out.initVa=p.init;out.bneAt=p.gate;out.bneTgt=p.gate_target;
+    out.tbAt=p.visibility;out.tbTgt=p.hidden_target;out.initBlAt=p.initial_call;out.revTo=p.reverse;
+    out.ok18=true;out.why18[0]='\0';
+    AppendSource(state,"运行时清理按钮图谱");
+    LOGI("feature=recent_hide_clear runtime graph ready sync=%#x init=%#x controller_field=%d; no names/sections/debug evidence",
+        p.sync,p.init,p.controller);
+}
+
+void AcquireClearDisable(State* state,const CodeView& live,bool allowScan) {
+    if(!state->config.masterEnabled()||!state->config.Has(kFeatureNoClear))return;
+    const auto fail=[&](const char* reason){
+        state->sites.ok9=false;
+        snprintf(state->sites.why9,sizeof(state->sites.why9),"%s",reason);
+        LOGW("feature=recent_disable_clear runtime contract declined: %s; OEM behavior retained",reason);
+    };
+    if(state->clearDisableTried) {
+        if(state->sites.ok9&&!ClearPreimagesMatch(live,state->clearDisablePreimages))
+            fail("live preimage changed after discovery; refusing to overwrite another patch");
+        return;
+    }
+    if(!allowScan)return;
+    state->clearDisableTried=true;
+    state->attemptedMask|=kWantNoClear;
+    state->sites.ok9=false;
+    const auto size=state->image.fileViewBytes;
+    if(!size||size>128u*1024*1024){fail("invalid image extent");return;}
+    std::vector<std::byte> bytes(static_cast<size_t>(size));
+    if(!ReadImageFile(state->image,0,bytes.data(),bytes.size())){fail("verified image read failed");return;}
+    auto code=home_layout::features::Code::parse(bytes);
+    if(!code){fail("executable inventory invalid");return;}
+    auto feature=home_layout::features::clear_disable_feature(*code);
+    if(!feature){fail("linked fold/overlay/controller graph missing, ambiguous or unsafe");return;}
+    const auto& p=*feature;
+    std::vector<uint32_t> preimages=p.calls;
+    for(unsigned i=0;i<6;++i)preimages.push_back(p.fold+i*4);
+    for(const auto va:preimages) {
+        home_dynamic::Body original;uint32_t word=0;
+        if(!code->prefix(va,1,original)||!live.Word(va,&word)||word!=original[0]) {
+            fail("live patch preimage differs from the verified executable");return;
+        }
+        state->clearDisablePreimages.emplace_back(va,word);
+    }
+    auto& out=state->sites;
+    out.overlayVa=p.overlay;out.foldVa=p.fold;out.constWord=p.empty_widget;
+    out.noClearCount=uint32_t(p.calls.size());
+    std::copy(p.calls.begin(),p.calls.end(),out.noClearSites);
+    out.ok9=true;out.why9[0]='\0';
+    AppendSource(state,"运行时清理按钮图谱");
+    LOGI("feature=recent_disable_clear runtime graph ready overlay=%#x fold=%#x calls=%zu; dead result and original empty-widget arm verified",
+        p.overlay,p.fold,p.calls.size());
 }
 
 void AcquireSitesBySymbols(State* state, const CodeView& code, uint32_t wanted, bool allowBuild) {
@@ -597,7 +707,7 @@ void AcquireSitesBySymbols(State* state, const CodeView& code, uint32_t wanted, 
     state->squareTried = true;
     const uint64_t t0 = NowMs();
     LocatedSites found = state->sites;
-    LocateSites(code, state->config, &found);
+    LocateSites(code, LegacyPlannerConfig(state->config), &found);
     state->sites = found;
 
     const uint32_t adopted = MaskOf(found);
@@ -623,7 +733,9 @@ bool NeedAcquire(const State* state, uint32_t wanted) {
 }
 
 void AcquireSites(State* state, bool allowScan) {    CodeView code(state->image);
-    const uint32_t wanted = WantedFeatureMask(state->config);
+    AcquireClearVisibility(state,code,allowScan);
+    AcquireClearDisable(state,code,allowScan);
+    const uint32_t wanted = WantedFeatureMask(LegacyPlannerConfig(state->config));
     if (wanted == 0) return;
     // A failed identity is a cache miss, not an invitation to hash the whole file
     // on every settings refresh. Child State reset permits the next image attempt.
@@ -639,6 +751,8 @@ void AcquireSites(State* state, bool allowScan) {    CodeView code(state->image)
         for (size_t pi = 0; pi < packCount; ++pi) {
             LocatedSites pack;
             if (!LoadSitePack(packPaths[pi], &pack)) continue;
+            pack.ok18=false; // Migrated roots require a fresh runtime graph.
+            pack.ok9=false;
             if (!pack.AnyOk()) continue;
             LocatedSites adoptedPack;
             for (const FeatureSlot& f : kFeatureSlots) {
@@ -652,7 +766,7 @@ void AcquireSites(State* state, bool allowScan) {    CodeView code(state->image)
             state->attemptedMask |= adopted;
             if (adopted != 0) {
                 AppendSource(state, "站点包");
-                LOGI("站点包命中 %s：%s", packPaths[pi],
+                LOGI("站点包命中（候选 %zu）：%s", pi,
                      DescribeMask(adopted).c_str());
             }
             break;
@@ -663,6 +777,8 @@ void AcquireSites(State* state, bool allowScan) {    CodeView code(state->image)
         state->cacheTried = true;
         LocatedSites cached;
         if (LoadSitesCache(state->imageId, &cached)) {
+            cached.ok18=false;
+            cached.ok9=false;
             if (cached.AnyOk() &&
                 (ValidateSites(code, cached) || ValidateSitesShape(code, cached))) {
                 const uint32_t taken = AdoptInto(&state->sites, cached);
@@ -689,7 +805,7 @@ void AcquireSites(State* state, bool allowScan) {    CodeView code(state->image)
     const uint64_t t0 = NowMs();
     LocatedSites found = state->sites;
     const uint32_t beforeScan = MaskOf(found);
-    LocateSites(code, state->config, &found);
+    LocateSites(code, LegacyPlannerConfig(state->config), &found);
     const uint64_t cost = NowMs() - t0;
     state->sites = found;
     state->attemptedMask |= MaskOf(found);
@@ -754,7 +870,7 @@ std::string DescribePlan(const PlanResult& plan) {
  * a diagnostics feature that ran unconditionally on every settle pass, and the Downloads copy alone
  * was reason enough to remove it:
  *
- *   - MediaProvider indexes everything under /sdcard. Every write landed as `hometweaks.status.tmp`
+ *   - MediaProvider indexes everything under /sdcard. Every write landed as `home_layout_engine.status.tmp`
  *     and was then renamed, so the indexer raced the rename and logged "Database update failed while
  *     renaming ... .tmp" every single time.
  *   - HyperOS's gallery cached the path and re-queried it, logging a miss on each pass.
@@ -764,8 +880,8 @@ std::string DescribePlan(const PlanResult& plan) {
  * Nothing ever read either copy back - it was write-only - so the entire feature is gone rather
  * than gated behind a property. Everything it used to say is already in logcat, which is where a
  * device that misbehaves is actually diagnosed: LogPlanReasons() below names each failed feature and
- * its reason, and ApplyPatches() logs every skip and write failure. `logcat -s HomeTweaks` is the
- * replacement for `cat hometweaks.status`, and it costs no file in any user-visible directory.
+ * its reason, and ApplyPatches() logs every skip and write failure. `logcat -s HyperMax.HomeLayoutEngine` is the
+ * replacement for `cat home_layout_engine.status`, and it costs no file in any user-visible directory.
  */
 
 void SettleLocked(State* state, bool allowScan) {
@@ -872,30 +988,51 @@ uint64_t MonitorPeriodMs(const State& state) {
      *           and running it twenty times a second is what starves the launcher main thread of
      *           g_workMutex and keeps the desktop off the screen. A stuck state is therefore
      *           retried on the *slow* cadence, not the fast one.
-     * 50 ms   - the start-up / applying cadence. Taken while the image or the configuration is
-     *           still being found, and while a plan is actively being applied. A genuinely
-     *           progressed plan settles in a pass or two, so this stays bounded.
+     * 50 ms   - the applying cadence, once the image AND configuration are present.
+     *           Missing prerequisites use 1500 ms too; load/config notifications wake
+     *           the worker without waiting for that fallback deadline.
      */
-    if (state.imageFound && state.configLoaded && !state.repatchNeeded) return 1500;
+    // A missing/unsupported image or absent config may never arrive. Library
+    // notification and pushed config already wake this worker immediately;
+    // there is no reason to poll /proc and take the work mutex at 20 Hz forever.
+    if (!state.imageFound || !state.configLoaded) return 1500;
+    if (!state.repatchNeeded) return 1500;
     if (state.restoreBlocked || state.writeRetryPending) return 1500;
     return 50;
 }
 
 void MonitorLoop() {
     uint64_t nextConfigCheck = 0;
+    uint64_t nextDiagnosticSample = 0;
+    uint64_t nextDiscoverAt = 0;
+    uint64_t discoverBackoffMs = 1500;
+    uint32_t lastLoadedCount = g_loadedCount.load(std::memory_order_acquire);
 
     for (;;) {
-        if (!TryDiscoverImage()) {
-            static uint64_t firstFailAt = 0;
-            static bool dumped = false;
-            const uint64_t now = NowMs();
-            if (firstFailAt == 0) firstFailAt = now;
-            if (!dumped && now - firstFailAt > 3000) {
-                dumped = true;
-                LOGW("一直找不到 %s（已等 %llu ms），记一次现场供排查", kTargetLibName,
-                     static_cast<unsigned long long>(now - firstFailAt));
-                DumpLoadedLibraries(50);
-                DumpApkMaps(30);
+        const uint32_t loadedCount = g_loadedCount.load(std::memory_order_acquire);
+        const uint64_t discoverNow = NowMs();
+        if (loadedCount != lastLoadedCount) {
+            lastLoadedCount = loadedCount;
+            nextDiscoverAt = 0;
+            discoverBackoffMs = 1500;
+        }
+        if (!g_imageKnown.load(std::memory_order_acquire) && discoverNow >= nextDiscoverAt) {
+            if (!TryDiscoverImage()) {
+                nextDiscoverAt = discoverNow + discoverBackoffMs;
+                discoverBackoffMs = std::min<uint64_t>(discoverBackoffMs * 2, 60000);
+                static uint64_t firstFailAt = 0;
+                static bool dumped = false;
+                if (firstFailAt == 0) firstFailAt = discoverNow;
+                if (!dumped && discoverNow - firstFailAt > 3000) {
+                    dumped = true;
+                    LOGW("一直找不到 %s（已等 %llu ms），记一次现场供排查", kTargetLibName,
+                         static_cast<unsigned long long>(discoverNow - firstFailAt));
+                    DumpLoadedLibraries(50);
+                    DumpApkMaps(30);
+                }
+            } else {
+                nextDiscoverAt = 0;
+                discoverBackoffMs = 1500;
             }
         }
 
@@ -924,6 +1061,15 @@ void MonitorLoop() {
             periodMs = MonitorPeriodMs(*state);
         }
 
+        // Read existing scalar counters outside both runtime locks. The single
+        // existing monitor owns this at <= once / 5 s, including neutral configs.
+        // No image lookup, Binder, allocation in Dart, new poller or repair.
+        const uint64_t diagnosticNow=NowMs();
+        if(diagnosticNow>=nextDiagnosticSample){
+            nextDiagnosticSample=diagnosticNow+5000;
+            hc_home_diagnostic_sample();
+        }
+
         {
             std::unique_lock<std::mutex> lock(g_wakeMutex);
             g_wakeCv.wait_for(lock, std::chrono::milliseconds(periodMs),
@@ -933,33 +1079,17 @@ void MonitorLoop() {
     }
 }
 
-void FastPatchOnLibraryLoad() {
-    // PrimeCachedSymbols already publishes the image. A cache/lock miss falls to
-    // the worker; never discover/wait under the Android linker callback lock.
-    if (!g_imageKnown.load(std::memory_order_acquire)) return;
-    std::unique_lock<std::mutex> work(g_workMutex, std::try_to_lock);
-    if (!work.owns_lock()) return;
-    State* state = &g_state;
-    if (!state->imageFound) return;
-    if (!state->applied.empty()) return;
-    if (!RefreshConfigLocked(state, true, true)) return;
-    SettleLocked(state, false);
-}
-
 void OnNativeLibraryLoaded(const char* name, void* ) {
     g_loadedCount.fetch_add(1);
     if (name == nullptr) return;
     const size_t len = strlen(name);
     const size_t want = strlen(kTargetLibName);
     if (len < want || strcmp(name + (len - want), kTargetLibName) != 0) return;
-    LOGI("检测到 %s 加载，立即落补丁", name);
-
-    FastPatchOnLibraryLoad();
-
-    {
-        std::lock_guard<std::mutex> lock(g_wakeMutex);
-        g_wakeFlag = true;
-    }
+    // Wake only; discovery and patching run after the linker callback returns.
+    std::unique_lock<std::mutex> wake(g_wakeMutex, std::try_to_lock);
+    if (!wake.owns_lock()) return; // The monitor's bounded timeout is the fallback.
+    g_wakeFlag = true;
+    wake.unlock();
     g_wakeCv.notify_all();
 }
 
@@ -968,15 +1098,16 @@ void OnNativeLibraryLoaded(const char* name, void* ) {
 
 /*
  * The file's implementation lives in an anonymous namespace; the entry points below are the module's
- * own, so they are reopened in hometweaks proper. The anonymous members stay reachable from here
+ * own, so they are reopened in home_layout_engine proper. The anonymous members stay reachable from here
  * because an unnamed namespace is visible throughout the translation unit that contains it.
  */
-namespace hometweaks {
+namespace home_layout_engine {
+void HomeLayoutEnginePrepareForLauncherChild();
 namespace {
 
 void WakeMonitor() {
     {
-        std::lock_guard<std::mutex> lock(g_wakeMutex);
+        std::lock_guard<std::mutex> wake(g_wakeMutex);
         g_wakeFlag = true;
     }
     g_wakeCv.notify_all();
@@ -991,16 +1122,26 @@ void WakeMonitor() {
  * only process where the target image exists. The configuration is not read from the desktop's data
  * directory here: that file belongs to the desktop's uid and is written by a different process in
  * the upstream design, while this module delivers its values over its own channel - see
- * PushTweaksConfig.
+ * PushLayoutConfig.
  */
-void StartHomeTweaks() {
+void StartHomeLayoutEngine() {
+    if (nhk::home_safe_mode::decision().blocked) return;
+    const auto self=getpid();
+    // Property reads also arrive while gralloc/resources and gesture windows
+    // run on the input thread. Do not reopen /proc once this PID owns a worker.
+    // A child must still perform the original specialization reset after fork.
+    if(g_layoutEngineStarted.load(std::memory_order_acquire)
+        &&g_layoutEngineOwner.load(std::memory_order_acquire)==self)return;
     if (!IsLauncherProcess()) return;
-    if (g_tweaksStarted.exchange(true, std::memory_order_acq_rel)) return;
+    HomeLayoutEnginePrepareForLauncherChild();
+    if (g_layoutEngineStarted.exchange(true, std::memory_order_acq_rel)) return;
+    g_layoutEngineOwner.store(self,std::memory_order_release);
     pthread_t thread;
     if (pthread_create(&thread, nullptr,
             [](void*) -> void* {
                 // Named for field triage: an unnamed thread in the launcher cannot be attributed
                 // to a component, and this one is a permanent loop.
+                // Linux TASK_COMM_LEN is 16 bytes (15 chars + NUL); keep within limit.
                 (void)pthread_setname_np(pthread_self(), "hc-home-tweaks");
                 MonitorLoop();
                 return nullptr;
@@ -1008,11 +1149,11 @@ void StartHomeTweaks() {
             nullptr) == 0) {
         pthread_detach(thread);
     } else {
-        LOGE("HomeTweaks：监视线程创建失败");
-        g_tweaksStarted.store(false, std::memory_order_release);
+        LOGE("桌面布局引擎：监视线程创建失败");
+        g_layoutEngineStarted.store(false, std::memory_order_release);
         return;
     }
-    LOGI("HomeTweaks 已启动（目标 %s）", kTargetLibName);
+    LOGI("桌面布局引擎已启动（目标 %s）", kTargetLibName);
     InstallMadviseGuard();
     WakeMonitor();
 }
@@ -1023,11 +1164,11 @@ void StartHomeTweaks() {
  * Every value is taken from the module's configuration channel rather than from a blob on disk, so
  * the plan is rebuilt whenever the page changes something and there is no file to keep in sync.
  */
-void PushTweaksConfig(const Config& config);
+void PushLayoutConfig(const Config& config);
 
 /**
  * The narrow form used by the module's existing channel: the desktop's own grid selection drives
- * feature 19 (the phone grid's columns and rows). Kept separate from PushTweaksConfig so the caller
+ * feature 19 (the phone grid's columns and rows). Kept separate from PushLayoutConfig so the caller
  * does not need the blob types, and so a feature can be wired in one value at a time.
  */
 /**
@@ -1035,7 +1176,8 @@ void PushTweaksConfig(const Config& config);
  * calculation: a patch applied after that point changes the constant but is simply not read again,
  * which is why a plan can report "applied" while the desktop looks untouched.
  */
-void HomeTweaksOnLibraryLoaded(const char* name) {
+void HomeLayoutEngineOnLibraryLoaded(const char* name) {
+    if (nhk::home_safe_mode::decision().blocked) return;
     OnNativeLibraryLoaded(name, nullptr);
 }
 
@@ -1049,7 +1191,8 @@ void HomeTweaksOnLibraryLoaded(const char* name) {
  * poisoned: they describe the parent's mappings. Called from the child's first specialization
  * signal; the exchange makes repeated calls free.
  */
-void HomeTweaksPrepareForLauncherChild() {
+void HomeLayoutEnginePrepareForLauncherChild() {
+    if (nhk::home_safe_mode::decision().blocked) return;
     // Deduplicated by pid: a fork changes the pid, so the first specialization signal in the child
     // does the reset exactly once, and every later call in the same process is a no-op instead of
     // starting yet another monitor thread.
@@ -1057,7 +1200,7 @@ void HomeTweaksPrepareForLauncherChild() {
     const pid_t self = getpid();
     if (prepared_pid == self) return;
     prepared_pid = self;
-    if (!g_tweaksStarted.exchange(false, std::memory_order_acq_rel)) return;
+    if (!g_layoutEngineStarted.exchange(false, std::memory_order_acq_rel)) return;
     std::lock_guard<std::mutex> work(g_workMutex);
     g_state = State{};
     g_imageKnown.store(false, std::memory_order_release);
@@ -1067,12 +1210,12 @@ void HomeTweaksPrepareForLauncherChild() {
 /**
  * While true on the calling thread, symbol lookups will not start the (expensive) index build.
  *
- * Owned here rather than in the layout module because HomeTweaksFindSymbol is the single choke point
+ * Owned here rather than in the layout module because HomeLayoutEngineFindSymbol is the single choke point
  * every symbol query goes through, so one flag covers bind_knobs, resolve_grid_fields and the probe.
  */
 // Cache miss: small output chunks and an explicit deadline; timeout resets unpublished roots.
 // Worker later persists a completed index, never fsync in this bounded loader attempt.
-bool HomeTweaksPrimeCachedSymbols() {
+bool HomeLayoutEnginePrimeCachedSymbols() {
     Image image{};
     if (!FindImageByName(kTargetLibName, &image)
         && !FindImageFromMappedApks(kTargetLibName, &image)) return false;
@@ -1112,7 +1255,7 @@ void SetInLoaderCallback(bool value) { g_inLoaderCallback = value; }
  * of the image rather than carrying it across an OTA is the whole point: the name is part of the
  * launcher's build, the address is not.
  */
-bool HomeTweaksFindSymbol(const char *name, uint32_t *outVa, uint32_t *outSize) {
+bool HomeLayoutEngineFindSymbol(const char *name, uint32_t *outVa, uint32_t *outSize) {
     if (name == nullptr || outVa == nullptr || outSize == nullptr) return false;
     SymbolIndex &index = SymbolIndex::Instance();
     /*
@@ -1125,15 +1268,19 @@ bool HomeTweaksFindSymbol(const char *name, uint32_t *outVa, uint32_t *outSize) 
      * The loader thread therefore only ever *consumes* an index that is already built. If it is not,
      * this returns "not found" and the caller does the same thing it does for a genuinely missing
      * symbol: leaves the site alone. The maintenance worker builds the index on its own thread and
-     * both re-run their binding passes immediately afterwards, so nothing is lost - only moved off
-     * the critical path. EnsureLoaded is idempotent and single-shot (`attempted_`), so a worker that
-     * got there first is not disturbed.
+     * the existing maintenance worker retries admission. It may wait for or build the index;
+     * the loader must never do either. All index flags are read under the work mutex.
      */
-    if (InLoaderCallback() && !index.attempted()) return false;
-    TryDiscoverImage();
-    std::lock_guard<std::mutex> work(g_workMutex);
+    const bool loader=InLoaderCallback();
+    if (!loader) TryDiscoverImage();
+    std::unique_lock<std::mutex> work(g_workMutex,std::defer_lock);
+    if (loader) { if (!work.try_lock()) return false; }
+    else work.lock();
     if (!g_state.imageFound) return false;
-    if (!index.EnsureLoaded(g_state.image)) return false;
+    // attempted() is not ready: the background decoder can hold the mutex for
+    // seconds. Do not wait for it, read its flags without the lock, or persist
+    // its cache through EnsureLoaded from a linker callback.
+    if (loader ? !index.loaded() : !index.EnsureLoaded(g_state.image)) return false;
     return index.Find(name, outVa, outSize);
 }
 
@@ -1146,21 +1293,27 @@ bool HomeTweaksFindSymbol(const char *name, uint32_t *outVa, uint32_t *outSize) 
  * to walk to where the next name begins, not to the size the table reports, or it stops half way
  * through the very instructions it is looking for. Returns false when `va` is the last symbol.
  */
-bool HomeTweaksSymbolSpan(uint32_t va, uint32_t *outSpan) {
+bool HomeLayoutEngineSymbolSpan(uint32_t va, uint32_t *outSpan) {
     if (va == 0 || outSpan == nullptr) return false;
-    TryDiscoverImage();
-    std::lock_guard<std::mutex> work(g_workMutex);
+    const bool loader=InLoaderCallback();
+    if (!loader) TryDiscoverImage();
+    std::unique_lock<std::mutex> work(g_workMutex,std::defer_lock);
+    if (loader) { if (!work.try_lock()) return false; }
+    else work.lock();
     if (!g_state.imageFound) return false;
     SymbolIndex &index = SymbolIndex::Instance();
-    if (!index.EnsureLoaded(g_state.image)) return false;
+    if (loader ? !index.loaded() : !index.EnsureLoaded(g_state.image)) return false;
     return index.SpanFrom(va, outSpan);
 }
 
 /** Return the verified image source for diagnostics/bridge callers; never infer an APK from a directory. */
-bool HomeTweaksTargetImage(char *path, size_t cap) {
+bool HomeLayoutEngineTargetImage(char *path, size_t cap) {
     if (path == nullptr || cap == 0) return false;
-    TryDiscoverImage();
-    std::lock_guard<std::mutex> work(g_workMutex);
+    const bool loader=InLoaderCallback();
+    if (!loader) TryDiscoverImage();
+    std::unique_lock<std::mutex> work(g_workMutex,std::defer_lock);
+    if (loader) { if (!work.try_lock()) return false; }
+    else work.lock();
     if (!g_state.imageFound || g_state.image.path[0] == '\0') return false;
     snprintf(path, cap, "%s", g_state.image.path);
     return true;
@@ -1172,12 +1325,27 @@ void PushPhoneGrid(uint32_t cols, uint32_t rows) {
     config.enabled.push_back(kFeaturePhoneGrid);
     config.phoneCols = cols;
     config.phoneRows = rows;
-    PushTweaksConfig(config);
+    PushLayoutConfig(config);
+}
+
+/*
+ * The column count the launcher's own initializer gives the folder grid, read back from that
+ * initializer's untouched instruction. The count is only known once the column consumers have
+ * been located; zero means "not known", and callers must then leave the grid alone.
+ */
+uint32_t HomeLayoutEngineStockFolderCols() {
+    std::unique_lock<std::mutex> work(g_workMutex,std::try_to_lock);
+    if(!work.owns_lock()||!g_state.imageFound||!g_state.sites.ok16||!g_state.sites.movzVa)return 0;
+    uint32_t word=0;
+    if(!CodeView(g_state.image).Word(g_state.sites.movzVa,&word)||!a64::IsMovz(word))return 0;
+    // The static holds a Smi, so the immediate is twice the count.
+    const uint32_t cols=a64::MovzImm(word)/2;
+    return a64::MovzImm(word)==cols*2&&cols>=2&&cols<=16?cols:0;
 }
 
 // A boot snapshot fills only an empty planner. A newer pushed configuration,
 // including explicit disable, must never be overwritten by a stale disk cache.
-bool PrimeTweaksConfig(const Config& config) {
+bool PrimeLayoutConfig(const Config& config) {
     std::unique_lock<std::mutex> work(g_workMutex,std::try_to_lock);
     if(!work.owns_lock())return false;
     if(g_state.configLoaded)return true;
@@ -1186,7 +1354,7 @@ bool PrimeTweaksConfig(const Config& config) {
     return true;
 }
 
-void PushTweaksConfig(const Config& config) {
+void PushLayoutConfig(const Config& config) {
     {
         std::lock_guard<std::mutex> work(g_workMutex);
         g_state.config = config;
@@ -1199,4 +1367,4 @@ void PushTweaksConfig(const Config& config) {
     WakeMonitor();
 }
 
-} // namespace hometweaks
+} // namespace home_layout_engine

@@ -18,8 +18,6 @@
 */
 package com.hypermax.hooker.home;
 
-import static com.hypermax.libhook.utils.api.DeviceHelper.System.isMoreHyperOSVersion;
-import static com.hypermax.libhook.utils.api.DeviceHelper.System.isHyperOSVersion;
 
 import com.hypermax.core.R;
 import com.hypermax.dashboard.DashboardFragment;
@@ -33,11 +31,8 @@ public class HomeDrawerSettings extends DashboardFragment {
 
     @Override
     public void initPrefs() {
-        if (isHyperOSVersion(4f)) {
-            findPreference("prefs_key_home_drawer_blur").setVisible(false);
-        } else {
-            setPreVisible(findPreference("prefs_key_home_drawer_blur"), !isMoreHyperOSVersion(3f));
-        }
+        findPreference("prefs_key_home_drawer_hide_search").setVisible(true);
+        findPreference("prefs_key_home_drawer_blur").setVisible(false);
         HomeOS4AdaptationGate.apply(getPreferenceScreen(), getPreferenceScreenResId());
     }
 }

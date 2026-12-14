@@ -1,6 +1,5 @@
 package com.hypermax.search;
 
-import static com.hypermax.libhook.utils.api.DeviceHelper.System.isHyperOSVersion;
 
 import android.content.Context;
 import android.content.res.Configuration;
@@ -161,7 +160,7 @@ public class SearchHelper {
 
                         String modTitle = resolveStringRef(res, titleAttr);
                         boolean isHidden = HomeOS4EntryVisibility.isHidden(
-                            xmlResId, keyAttr, "false".equals(isVisibleAttr), isHyperOSVersion(4f));
+                            xmlResId, keyAttr, "false".equals(isVisibleAttr));
 
                         if (childFragment != null) {
                             int childXml = getXmlResIdFromFragment(childFragment);

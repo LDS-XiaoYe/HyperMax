@@ -37,8 +37,6 @@ import io.github.lingqiqi5211.ezhooktool.xposed.dsl.getStaticBooleanField
 import java.io.File
 import java.nio.charset.Charset
 import java.util.Locale
-import kotlin.math.abs
-import kotlin.math.roundToInt
 
 /**
  * 设备信息工具类
@@ -207,67 +205,8 @@ object DeviceHelper {
         const val SUPPORT_PARTIAL = 1
         const val SUPPORT_FULL = 2
 
-        data class VersionInfo(
-            val androidVersion: Int,
-            val hyperOSVersion: Float,
-            val smallVersion: Float,
-            val supportStatus: Int
-        ) {
-
-            fun getAndroidVersion(): String {
-                return when (androidVersion) {
-                    35 -> "15"
-                    36 -> "16"
-                    37 -> "17"
-                    else -> androidVersion.toString()
-                }
-            }
-
-            fun getDisplayVersion(): String {
-                val version = smallVersion
-                val major = version.roundToInt()
-                val decimal = version - major
-
-                return if (decimal < 0.001f) {
-                    String.format(Locale.ROOT, "%d.0", major)
-                } else {
-                    val patch = (decimal * 1000).roundToInt()
-                    String.format(Locale.ROOT, "%d.0.%d", major, patch)
-                }
-            }
-
-            fun matchesSmallVersion(other: Float): Boolean {
-                return abs(smallVersion - other) < 0.001f
-            }
-        }
-
-        private val versionList: List<VersionInfo> by lazy {
-            listOf(
-                // 已完全适配
-                VersionInfo(35, 3.0f, 3.0f, SUPPORT_FULL),
-                VersionInfo(36, 3.0f, 3.0f, SUPPORT_FULL),
-                VersionInfo(36, 3.0f, 3.3f, SUPPORT_FULL),
-                VersionInfo(37, 3.0f, 4.0f, SUPPORT_PARTIAL),
-
-                // 部分功能未适配
-                // VersionInfo(37, 3.0f, 3.3f, SUPPORT_PARTIAL),
-
-                // 未适配
-                VersionInfo(36, 2.0f, 2.2f, SUPPORT_NOT)
-            )
-        }
-
-        private val fullSupportVersions: List<VersionInfo> by lazy {
-            versionList.filter { it.supportStatus == SUPPORT_FULL }
-        }
-
-        private val partialSupportVersions: List<VersionInfo> by lazy {
-            versionList.filter { it.supportStatus == SUPPORT_PARTIAL }
-        }
-
-        private val notSupportVersions: List<VersionInfo> by lazy {
-            versionList.filter { it.supportStatus == SUPPORT_NOT }
-        }
+        private const val SUPPORTED_OS = 4f
+        private const val SUPPORTED_SDK = 37
 
         @JvmStatic
         fun getSystemVersionIncremental(): String =
@@ -372,49 +311,14 @@ object DeviceHelper {
         }
 
         @JvmStatic
-        fun getVersionListText(status: Int): String {
-            return getVersionsByStatus(status).joinToString("\n") { info ->
-                "  • Android ${info.getAndroidVersion()} - HyperOS ${info.getDisplayVersion()}"
-            }
-        }
+        fun getVersionListText(status: Int): String =
+            if (status == SUPPORT_FULL) "  • Android 17 - HyperOS 4" else ""
 
         @JvmStatic
-        fun getVersionsByStatus(status: Int): List<VersionInfo> {
-            return when (status) {
-                SUPPORT_FULL -> fullSupportVersions
-                SUPPORT_PARTIAL -> partialSupportVersions
-                SUPPORT_NOT -> notSupportVersions
-                else -> emptyList()
-            }
-        }
+        fun isVersionListed(): Boolean = hyperOSSDK == SUPPORTED_OS && androidSDK == SUPPORTED_SDK
 
         @JvmStatic
-        fun isVersionListed(): Boolean {
-            val currentAndroid = androidSDK
-            val currentSmall = getSmallVersion()
-
-            return versionList.any { info ->
-                info.androidVersion == currentAndroid && info.matchesSmallVersion(currentSmall)
-            }
-        }
-
-        @JvmStatic
-        fun getSupportStatus(): Int {
-            val currentAndroid = androidSDK
-            val currentSmall = getSmallVersion()
-
-            for (info in versionList) {
-                if (info.androidVersion != currentAndroid) {
-                    continue
-                }
-                if (info.matchesSmallVersion(currentSmall)) {
-                    return info.supportStatus
-                }
-            }
-
-            return SUPPORT_NOT
-        }
-
+        fun getSupportStatus(): Int = if (isVersionListed()) SUPPORT_FULL else SUPPORT_NOT
     }
 
     // ==================== Module 模块扫描 ====================

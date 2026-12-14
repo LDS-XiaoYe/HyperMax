@@ -61,14 +61,17 @@
                     android:contentDescription="@null"
                     android:importantForAccessibility="no"
                     android:layout_gravity="center"
-                    android:src="@drawable/provision_logo_image_lite" />
+                    android:src="@drawable/provision_hypermax_icon" />
 
-                <ImageView
-                    android:id="@+id/text_logo_image"
-                    android:layout_width="@dimen/provision_startup_logo_width_thirteen"
-                    android:layout_height="@dimen/provision_startup_logo_height_thirteen"
-                    android:layout_marginTop="20dp"
-                    android:src="@drawable/provision_text_logo_image_lite" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:text="@string/provision_brand"
+                    android:textColor="#FF202024"
+                    android:textSize="38sp" />
 
                 <TextView
                     android:id="@+id/system_state_text"

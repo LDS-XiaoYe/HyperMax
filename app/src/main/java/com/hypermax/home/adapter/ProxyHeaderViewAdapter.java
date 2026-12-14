@@ -6,6 +6,8 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.fan.support.drawable.CardStateDrawable;
+
 import java.util.HashMap;
 import java.util.Map;
 
@@ -93,6 +95,11 @@ public class ProxyHeaderViewAdapter extends CardGroupAdapter {
             ((FixedViewHolder) holder).onBind();
         } else {
             ((HeaderAdapter) mBaseAdapter).onBindViewHolder((HeaderAdapter.HeaderViewHolder) holder, position - mHeaderViews.size());
+            View row = holder.itemView;
+            if (row.getForeground() instanceof CardStateDrawable foreground) {
+                int radius = row.getResources().getDimensionPixelSize(fan.preference.R.dimen.miuix_preference_card_group_radius);
+                ((CardStateDrawable) foreground.mutate()).setRadiusMode(radius, getItemViewGroupType(position));
+            }
         }
         if (position == 0) {
             ViewGroup.LayoutParams params = holder.itemView.getLayoutParams();

@@ -29,14 +29,13 @@ import com.hypermax.libhook.rules.personalassistant.ClearGadgetBridge;
  * serializer, and this receiver clears the stale marker so widgets can be re-serialized after a
  * launcher restart. Everything else that used to be installed here is out of scope for HyperMax.</p>
  */
-@HookBase(targetPackage = "com.miui.personalassistant")
+@HookBase(targetPackage = "com.miui.personalassistant", minOSVersion = 4.0F, maxOSVersion = 4.0F)
 public class PersonalAssistant extends BaseLoad {
 
     @Override
     public void onPackageLoaded() {
         // Home's guarded native serializer emits the private marker only while its switch is on.
         // Do not gate this receiver on a stale startup preference snapshot.
-        initHook(new ClearGadgetBridge(),
-            com.hypermax.libhook.utils.api.DeviceHelper.System.isHyperOSVersion(4f));
+        initHook(new ClearGadgetBridge(), true);
     }
 }
