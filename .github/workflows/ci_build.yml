@@ -116,9 +116,13 @@ jobs:
           distribution: temurin
           java-version: '25'
 
-      - name: Install Android signing tools
+      - name: Ensure Android signing tools are available
         shell: bash
-        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;37.0.0"'
+        run: |
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          if [[ ! -x "$tools/apksigner" || ! -x "$tools/aapt2" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;37.0.0"
+          fi
 
       - name: Download unsigned APK
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
