@@ -41,6 +41,8 @@ public final class VersionGuardManager {
     /** Keystore alias suffix, appended to the application id. */
     public static final String KEY_ALIAS_SUFFIX = ".hypermax.watermark.v1";
 
+    // Temporary pause: keep the existing watermark intact until checks resume.
+    private static final boolean VERSION_CHECK_ENABLED = false;
     private static final String TAG = "VersionGuard";
     private static final Object INSTALL_LOCK = new Object();
 
@@ -56,6 +58,9 @@ public final class VersionGuardManager {
      * Wires the guard for this process and starts the first check. Repeated calls are ignored.
      */
     public static void install(Context context) {
+        if (!VERSION_CHECK_ENABLED) {
+            return;
+        }
         Context appContext = context.getApplicationContext() == null
             ? context
             : context.getApplicationContext();
@@ -99,6 +104,9 @@ public final class VersionGuardManager {
     }
 
     public static VersionGuardState state() {
+        if (!VERSION_CHECK_ENABLED) {
+            return VersionGuardState.allowed(VersionGuard.UNKNOWN_VERSION_CODE);
+        }
         VersionGuardManager instance = sInstance;
         return instance == null ? VersionGuardState.UNINITIALIZED : instance.guard.state();
     }
@@ -107,6 +115,10 @@ public final class VersionGuardManager {
      * One-shot callback for the next terminal state, delivered on the main thread.
      */
     public static void awaitState(Consumer<VersionGuardState> callback) {
+        if (!VERSION_CHECK_ENABLED) {
+            new Handler(Looper.getMainLooper()).post(() -> callback.accept(state()));
+            return;
+        }
         VersionGuardManager instance = sInstance;
         if (instance == null) {
             AndroidLog.e(TAG, "awaitState() called before install(); the state stays unverified.");
