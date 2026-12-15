@@ -45,7 +45,6 @@ import android.content.Context;
 
 import com.hypermax.BuildConfig;
 import com.hypermax.common.log.AndroidLog;
-import com.hypermax.common.log.LoggerHealthChecker;
 import com.hypermax.common.utils.PrefsBridge;
 import com.hypermax.common.utils.api.ProjectApi;
 import com.hypermax.home.banner.HomePageBannerManager;
@@ -124,9 +123,6 @@ public class DeviceInfoBuilder {
             propertiesCheck.put("ModuleActive", String.valueOf(XposedActivateHelper.isActive()));
             propertiesCheck.put("DebugModeActivate", String.valueOf(
                 PrefsBridge.getBoolean("prefs_key_development_debug_mode", false)));
-            if ("NOT_CHECKED".equals(LoggerHealthChecker.diagSummary)) {
-                LoggerHealthChecker.isLoggerAlive();
-            }
             String loggerStatus = IS_LOGGER_ALIVE + ", " + formatLoggerStatusDetail();
             propertiesCheck.put("LoggerStatus", loggerStatus);
         } catch (Exception e) {

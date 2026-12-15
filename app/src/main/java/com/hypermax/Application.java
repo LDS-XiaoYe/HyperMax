@@ -20,7 +20,10 @@ package com.hypermax;
 
 import static android.os.Process.killProcess;
 
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.os.Process;
 import android.os.UserManager;
 
@@ -76,12 +79,36 @@ public class Application extends fan.app.Application
         syncHookAvailabilityIfUnlocked();
         FrameworkStatusManager.init();
 
+        initLogsWhenUnlocked();
+        setupCrashHandler();
+    }
+
+    private void initLogsWhenUnlocked() {
+        // Direct Boot preference queries can start this process before the
+        // credential-protected log database and LSPosed copies are accessible.
+        UserManager users = getSystemService(UserManager.class);
+        if (!users.isUserUnlocked()) {
+            BroadcastReceiver receiver = new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    unregisterReceiver(this);
+                    initLogs();
+                }
+            };
+            registerReceiver(receiver, new IntentFilter(Intent.ACTION_USER_UNLOCKED));
+            if (!users.isUserUnlocked()) return;
+            // Unlock happened between the first check and registration.
+            unregisterReceiver(receiver);
+        }
+        initLogs();
+    }
+
+    private void initLogs() {
         LogManager.init(
             this,
             DeviceInfoBuilder::build,
             () -> XposedLogLoader.syncLogsToDatabaseSync(this)
         );
-        setupCrashHandler();
     }
 
 

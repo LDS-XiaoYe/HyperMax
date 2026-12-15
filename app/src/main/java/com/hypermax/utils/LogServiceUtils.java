@@ -22,27 +22,46 @@ package com.hypermax.utils;
 import static com.hypermax.Application.isModuleActivated;
 import static com.hypermax.common.utils.api.ProjectApi.isRelease;
 
-import android.content.Context;
+import android.app.Activity;
 import android.os.Handler;
 import android.os.Looper;
 
 import com.hypermax.common.log.LogStatusManager;
+import com.hypermax.common.log.LoggerHealthChecker;
+import com.hypermax.home.banner.HomePageBannerManager;
+import com.hypermax.log.XposedLogLoader;
 import com.hypermax.common.utils.PrefsBridge;
 
 public class LogServiceUtils {
 
-    public static void init(Context context) {
+    // A failed background check is provisional until the foreground sync finishes.
+    private static volatile boolean confirmedFailure;
+
+    public static boolean hasConfirmedFailure() {
+        return confirmedFailure;
+    }
+
+    public static void init(Activity activity) {
         LogStatusManager.onHealthCheckDone(() -> {
-            if (shouldShowLogServiceWarn()) {
-                new Handler(Looper.getMainLooper()).post(() ->
-                    DialogHelper.showLogServiceWarnDialog(context)
-                );
-            }
+            if (LogStatusManager.IS_LOGGER_ALIVE || isRelease()) return;
+            // A provider can start the process during boot, before LSPosed logs are available.
+            ThreadUtils.postOnBackgroundThread(() -> {
+                XposedLogLoader.syncLogsToDatabaseSync(activity.getApplicationContext());
+                LogStatusManager.IS_LOGGER_ALIVE = LoggerHealthChecker.isLoggerAlive();
+                confirmedFailure = !LogStatusManager.IS_LOGGER_ALIVE;
+                new Handler(Looper.getMainLooper()).post(() -> {
+                    HomePageBannerManager.invalidateCache();
+                    HomePageBannerManager.requestRefresh();
+                    if (!activity.isFinishing() && !activity.isDestroyed() && shouldShowLogServiceWarn()) {
+                        DialogHelper.showLogServiceWarnDialog(activity);
+                    }
+                });
+            });
         });
     }
 
     private static boolean shouldShowLogServiceWarn() {
-        return !LogStatusManager.IS_LOGGER_ALIVE && isModuleActivated && !isRelease() &&
+        return confirmedFailure && isModuleActivated &&
             !PrefsBridge.getBoolean("prefs_key_development_close_log_alert_dialog", false);
     }
 }

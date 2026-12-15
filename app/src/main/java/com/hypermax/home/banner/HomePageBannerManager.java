@@ -1,7 +1,5 @@
 package com.hypermax.home.banner;
 
-import static com.hypermax.common.log.LogStatusManager.IS_LOGGER_ALIVE;
-import static com.hypermax.common.utils.api.ProjectApi.isRelease;
 import static com.hypermax.libhook.utils.api.DeviceHelper.System.SUPPORT_FULL;
 import static com.hypermax.libhook.utils.api.DeviceHelper.System.getBaseOs;
 import static com.hypermax.libhook.utils.api.DeviceHelper.System.getHost;
@@ -17,7 +15,7 @@ import android.os.SystemClock;
 
 import com.hypermax.R;
 import com.hypermax.common.log.AndroidLog;
-import com.hypermax.common.log.LoggerHealthChecker;
+import com.hypermax.utils.LogServiceUtils;
 import com.hypermax.libhook.safecrash.CrashScope;
 import com.hypermax.utils.FrameworkStatusManager;
 
@@ -161,7 +159,7 @@ public class HomePageBannerManager {
     }
 
     private static void addStatusBanners(Context context, List<BannerBean> banners) {
-        if (isLoggerAlive()) {
+        if (LogServiceUtils.hasConfirmedFailure()) {
             banners.add(createNoticeBanner(
                 "dead_logger",
                 context.getString(com.hypermax.core.R.string.headtip_notice_dead_logger),
@@ -321,12 +319,6 @@ public class HomePageBannerManager {
         int currentMonth = calendar.get(Calendar.MONTH);
         int currentDay = calendar.get(Calendar.DAY_OF_MONTH);
         return currentMonth == Calendar.MAY && currentDay == 1;
-    }
-
-    private static boolean isLoggerAlive() {
-        if (isRelease()) return false;
-        if ("NOT_CHECKED".equals(LoggerHealthChecker.diagSummary)) return false;
-        return !IS_LOGGER_ALIVE;
     }
 
     private static boolean isSupportAutoSafeMode() {
