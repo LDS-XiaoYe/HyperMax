@@ -152,7 +152,11 @@ android {
 
         release {
             applyBase()
-            configSigning()
+            if (providers.gradleProperty("ciUnsignedRelease").orNull == "true") {
+                signingConfig = null
+            } else {
+                configSigning()
+            }
             buildConfigField("String", "GIT_HASH", "\"$gitHash\"")
             versionNameSuffix = "-$dateSuffix"
         }

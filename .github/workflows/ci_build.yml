@@ -1,388 +1,159 @@
-name: CI Build
+name: HyperMax Signed APK
 
 on:
-  pull_request:
-    types: [opened, synchronize]
-    paths-ignore:
-      - ".github/**"
-      - "!.github/workflows/**"
-      - ".idea/"
-      - "doc/*"
-      - "*.md"
-      - "imgs/*"
-      - "app/src/assets/**"
-      - "crowdin.yml"
   push:
     branches: [main]
-    paths-ignore:
-      - ".github/**"
-      - "!.github/workflows/**"
-      - ".idea/"
-      - "doc/*"
-      - "*.md"
-      - "imgs/*"
-      - "app/src/assets/**"
-      - ".github/workflows/crowdin.yml"
-      - "crowdin.yml"
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+  packages: read
+
 jobs:
-  build_app:
-    if: |
-      (
-        startsWith(github.event.head_commit.message, 'app: update version ')
-        ||
-        (
-          !contains(github.event.head_commit.message, '[release]')
-          && !contains(github.event.head_commit.message, '[beta]')
-          && !contains(github.event.head_commit.message, 'app: update version')
-        )
-      )
-    runs-on: macos-latest
-    name: Build App
+  build:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
-      - name: Checkout Git Repository
-        uses: actions/checkout@v6
+      - name: Check out HyperMax source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           fetch-depth: 0
-          submodules: true
+          persist-credentials: false
 
-      - name: Setup JDK
-        uses: actions/setup-java@v5
+      - name: Set up Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
-          distribution: 'temurin'
+          distribution: temurin
           java-version: '25'
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-overwrite-existing: true
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@7ca78c16c887dc6c5f36fd6d0cb0f5c23d940e69 # v6
 
-      - name: Create Sign File
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        run: |
-          touch signing.properties
-          echo storePassword=${{ secrets.KEY_STORE_PASSWORD }} >> signing.properties
-          echo keyAlias=${{ secrets.ALIAS }} >> signing.properties
-          echo keyPassword='${{ secrets.KEY_STORE_PASSWORD }}' >> signing.properties
-          echo storeFile=../key.jks >> signing.properties
-          echo ${{ secrets.SIGNING_KEY }} | base64 --decode > key.jks
-          echo "GIT_ACTOR=${{ secrets.GIT_ACTOR }}" >> $GITHUB_ENV
-          echo "GIT_TOKEN=${{ secrets.GIT_TOKEN }}" >> $GITHUB_ENV
-
-      - name: Build with Gradle (Canary)
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+      - name: Install Android SDK packages
         shell: bash
-        run: |
-          ./gradlew assembleCanary
-          echo "IS_DEBUG=false" >> $GITHUB_ENV
+        run: >-
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "platforms;android-37.0" "platforms;android-37.2" "build-tools;37.0.0"
+          "ndk;28.2.13676358" "cmake;3.22.1"
 
-      - name: Build with Gradle (Debug)
-        if: github.event_name == 'pull_request'
-        shell: bash
-        run: |
-          ./gradlew assembleDebug
-          echo "IS_DEBUG=true" >> $GITHUB_ENV
-
-      - name: Find APKs
-        run: |
-          if [ ${{ env.IS_DEBUG }} = true ]; then
-            APK_FILE=$(find app/build/outputs/apk/debug -name '*.apk')
-          else
-            APK_FILE=$(find app/build/outputs/apk/canary -name '*.apk')
-          fi
-          echo "APK_FILE=$APK_FILE" >> $GITHUB_ENV
-          echo "APK_FILE_NAME=$(basename $APK_FILE .apk)" >> $GITHUB_ENV
-
-      - name: Show APKs SHA256
-        if: success()
-        run: |
-          echo "### Build Success" >> $GITHUB_STEP_SUMMARY
-          echo "|Artifact|SHA256|" >> $GITHUB_STEP_SUMMARY
-          echo "|:---:|:---|" >> $GITHUB_STEP_SUMMARY
-          APK_SHA256=($(shasum -a 256 ${{ env.APK_FILE }}))
-          if [ ${{ env.IS_DEBUG }} = true ]; then
-            echo "|Debug|$APK_SHA256" >> $GITHUB_STEP_SUMMARY
-          else
-            echo "|Canary|$APK_SHA256" >> $GITHUB_STEP_SUMMARY
-          fi
-
-      - name: Upload APKs
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ env.APK_FILE_NAME }}
-          path: ${{ env.APK_FILE }}
-          compression-level: 9
-
-  push_to_canary_group:
-    if: |
-      github.event_name == 'push' &&
-      github.ref == 'refs/heads/main' &&
-      github.ref_type != 'tag' &&
-      !contains(github.event.head_commit.message, '[skp]') &&
-      !contains(github.event.head_commit.message, 's#') &&
-      (
-        startsWith(github.event.head_commit.message, 'app: update version ')
-        ||
-        (
-          !contains(github.event.head_commit.message, '[release]')
-          && !contains(github.event.head_commit.message, '[beta]')
-          && !contains(github.event.head_commit.message, 'app: update version')
-        )
-      )
-    runs-on: ubuntu-latest
-    name: Push to Canary Channel
-    needs: build_app
-    steps:
-      - name: Download Artifacts
-        uses: actions/download-artifact@v8
-        with:
-          path: artifacts
-
-      - name: Find Artifacts
-        run: |
-          echo "APK_FILE_CANARY=$(find artifacts -name '*.apk')" >> $GITHUB_ENV
-
-      - name: Build Commit Messages
-        run: |
-          python3 << 'EOF'
-          import json
-          import os
-          import re
-
-          event = json.load(open(os.environ["GITHUB_EVENT_PATH"], "r"))
-          commits = event.get("commits", [])
-          compare_url = event.get("compare", "")
-          caption_limit = 1024
-          branch_text = "Branch:\nHyperOS 3"
-
-          def escape_code_block(text):
-              return text.replace("\\", "\\\\").replace("`", "\\`")
-
-          def parse_commit(commit):
-              msg = commit.get("message", "").strip() or "(empty commit message)"
-
-              authors = []
-              seen_authors = set()
-
-              def add_author(name):
-                  author = (name or "").strip() or "Unknown"
-                  if author not in seen_authors:
-                      seen_authors.add(author)
-                      authors.append(author)
-
-              add_author(commit.get("author", {}).get("name"))
-
-              body_lines = []
-              for line in msg.splitlines():
-                  m = re.match(r"Co-authored-by:\s*(.+?)\s*<", line)
-                  if m:
-                      add_author(m.group(1))
-                      continue
-                  body_lines.append(line)
-
-              clean_msg = "\n".join(body_lines).strip() or "(empty commit message)"
-              title = next(
-                  (line.strip() for line in clean_msg.splitlines() if line.strip()),
-                  "(empty commit message)",
-              )
-              return {
-                  "message": clean_msg,
-                  "title": title,
-                  "authors": authors,
-              }
-
-          parsed_commits = [parse_commit(commit) for commit in commits]
-
-          def merge_contributors(commits):
-              contributors = []
-              seen = set()
-              for commit in commits:
-                  for author in commit["authors"]:
-                      if author in seen:
-                          continue
-                      seen.add(author)
-                      contributors.append(author)
-              return contributors
-
-          def build_commit_text(entries):
-              cleaned = [entry.strip() or "(empty commit message)" for entry in entries]
-              return "\n\n".join(cleaned) if cleaned else "No commit details available"
-
-          def build_code_block(text):
-              return f"```{escape_code_block(text)}```"
-
-          def build_multiline_code_block(text):
-              return f"```\n{escape_code_block(text)}```"
-
-          def build_caption(commit_entries, contributors_text):
-              lines = [
-                  "New push to GitHub",
-                  build_code_block(branch_text),
-                  "",
-                  "Commits:",
-                  build_multiline_code_block(build_commit_text(commit_entries)),
-                  "",
-                  f"Contributors: {build_code_block(contributors_text)}",
-              ]
-              if compare_url:
-                  lines.append(f"Details: [compare]({compare_url})")
-              return "\n".join(lines).strip()
-
-          def fit_commit_entries(entries, contributors_text):
-              included = []
-              for index, entry in enumerate(entries):
-                  candidate = included + [entry]
-                  if len(build_caption(candidate, contributors_text)) <= caption_limit:
-                      included = candidate
-                      continue
-
-                  remaining = len(entries) - index
-                  summary = f"And {remaining} more commits"
-                  if len(build_caption(included + [summary], contributors_text)) <= caption_limit:
-                      return included + [summary]
-                  if len(build_caption([summary], contributors_text)) <= caption_limit:
-                      return [summary]
-                  break
-
-              return included or ["No commit details available"]
-
-          def fit_contributors(contributors, commit_entries):
-              if not contributors:
-                  return "Unknown"
-
-              included = []
-              for index, contributor in enumerate(contributors):
-                  candidate = ", ".join(included + [contributor])
-                  if len(build_caption(commit_entries, candidate)) <= caption_limit:
-                      included.append(contributor)
-                      continue
-
-                  remaining = len(contributors) - index
-                  if included:
-                      summary = f"{', '.join(included)} and {remaining} more contributors"
-                  else:
-                      summary = f"{remaining} contributors"
-                  if len(build_caption(commit_entries, summary)) <= caption_limit:
-                      return summary
-                  break
-
-              return ", ".join(included) or "Unknown"
-
-          contributors = merge_contributors(parsed_commits)
-          contributors_text = ", ".join(contributors) or "Unknown"
-          full_commit_entries = [commit["message"] for commit in parsed_commits] or ["No commit details available"]
-
-          caption = build_caption(full_commit_entries, contributors_text)
-          if len(caption) > caption_limit:
-              title_entries = [commit["title"] for commit in parsed_commits] or ["No commit details available"]
-              title_entries = fit_commit_entries(title_entries, contributors_text)
-              caption = build_caption(title_entries, contributors_text)
-
-          if len(caption) > caption_limit:
-              title_entries = [commit["title"] for commit in parsed_commits] or ["No commit details available"]
-              title_entries = fit_commit_entries(title_entries, "Unknown")
-              contributors_text = fit_contributors(contributors, title_entries)
-              caption = build_caption(title_entries, contributors_text)
-
-          if len(caption) > caption_limit:
-              summary_entries = [f"And {len(parsed_commits)} commits pushed"] if parsed_commits else ["No commit details available"]
-              contributors_text = fit_contributors(contributors, summary_entries)
-              caption = build_caption(summary_entries, contributors_text)
-
-          if len(caption) > caption_limit:
-              caption = "\n".join(
-                  line
-                  for line in [
-                      "New push to GitHub",
-                      build_code_block(branch_text),
-                      f"Details: [compare]({compare_url})" if compare_url else "",
-                  ]
-                  if line
-              )
-
-          with open("commit_caption.txt", "w", encoding="utf-8") as f:
-              f.write(caption)
-          EOF
-
-
-      - name: Post to Canary Channel
+      - name: Build and check unsigned release
         shell: bash
         env:
-          GROUP_ID: ${{ secrets.CHANNEL_ID }}
-          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
-          CANARY: ${{ env.APK_FILE_CANARY }}
+          GIT_ACTOR: ${{ github.event_name != 'pull_request' && secrets.GIT_ACTOR || github.actor }}
+          GIT_TOKEN: ${{ github.event_name != 'pull_request' && secrets.GIT_TOKEN || github.token }}
         run: |
           set -euo pipefail
+          ./gradlew :app:assembleRelease -PciUnsignedRelease=true -PciOfficialRepositories=true --console=plain
 
-          CAPTION="$(cat commit_caption.txt)"
+          mapfile -d '' -t apks < <(find app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' -print0)
+          [[ ${#apks[@]} == 1 ]] || { echo 'Expected one release APK' >&2; exit 1; }
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          expected=$((1 + $(git rev-list --count HEAD)))
+          badging="$("$tools/aapt2" dump badging "${apks[0]}")"
+          grep -Fq "package: name='com.hypermax' versionCode='$expected'" <<< "$badging"
+          if "$tools/apksigner" verify "${apks[0]}" >/dev/null 2>&1; then
+            echo 'The build job must not emit a signed APK' >&2
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/hypermax-input"
+          cp -- "${apks[0]}" "$RUNNER_TEMP/hypermax-input/HyperMax-unsigned.apk"
 
-          curl -fsS -X POST "https://api.telegram.org/bot${BOT_TOKEN}/sendDocument" \
-            -F chat_id="${GROUP_ID}" \
-            -F document="@${CANARY}" \
-            -F parse_mode="MarkdownV2" \
-            --form-string caption="${CAPTION}"
-
-  push_to_debug_group:
-    if: |
-      github.event_name == 'pull_request' &&
-      (
-        startsWith(github.event.head_commit.message, 'app: update version ')
-        ||
-        (
-          !contains(github.event.head_commit.message, '[release]')
-          && !contains(github.event.head_commit.message, '[beta]')
-          && !contains(github.event.head_commit.message, 'app: update version')
-        )
-      )
-    runs-on: ubuntu-latest
-    name: Push to Debug Group
-    needs: build_app
-    steps:
-      - name: Download Artifacts
-        uses: actions/download-artifact@v8
+      - name: Transfer unsigned APK to signing job
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          path: artifacts
+          name: hypermax-unsigned
+          path: ${{ runner.temp }}/hypermax-input/HyperMax-unsigned.apk
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
 
-      - name: Find Artifacts
+  sign:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: HyperCI
+    permissions: {}
+    steps:
+      - name: Set up Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Install Android signing tools
+        shell: bash
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;37.0.0"'
+
+      - name: Download unsigned APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: hypermax-unsigned
+          path: ${{ runner.temp }}/hypermax-input
+
+      - name: Read release name from APK manifest
+        id: release_name
+        shell: bash
         run: |
-          echo "APK_FILE_DEBUG=$(find artifacts -name '*.apk')" >> $GITHUB_ENV
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          input="$RUNNER_TEMP/hypermax-input/HyperMax-unsigned.apk"
+          badging="$("$tools/aapt2" dump badging "$input")"
+          version="$(sed -nE "s/^package: name='com[.]hypermax' versionCode='[0-9]+' versionName='([0-9]+([.][0-9]+){2}-[0-9]{8})'.*$/\1/p" <<< "$badging")"
+          [[ "$version" =~ ^[0-9]+([.][0-9]+){2}-[0-9]{8}$ ]] || { echo 'Unexpected APK release version' >&2; exit 1; }
+          stem="HyperMax-${version}-release"
+          printf 'stem=%s\nfilename=%s.apk\n' "$stem" "$stem" >> "$GITHUB_OUTPUT"
 
-      - name: Post to Debug Group
+      - name: Sign and verify certificate
         shell: bash
         env:
-          GROUP_DEBUG_ID: ${{ secrets.GROUP_DEBUG_ID }}
-          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
-          DEBUG: ${{ env.APK_FILE_DEBUG }}
-          COMMIT_MESSAGE: |+
-            New push to GitHub
-            by `${{ github.triggering_actor }}`
+          APK_FILENAME: ${{ steps.release_name.outputs.filename }}
+          HYPERMAX_SIGNING_KEY: ${{ secrets.HYPERMAX_SIGNING_KEY }}
+          HYPERMAX_STORE_PASSWORD: ${{ secrets.HYPERMAX_STORE_PASSWORD }}
+          HYPERMAX_CERT_SHA256: a49c5ffabf1596f4dcad037a1a82d075929d7ba89a9adecfdefeabbb947969f3
         run: |
-          ESCAPED=$(python3 -c 'import json,os,urllib.parse; print(urllib.parse.quote(json.dumps(os.environ["COMMIT_MESSAGE"])))')
-          cd ${{ github.workspace }}
-          curl -v "https://api.telegram.org/bot${BOT_TOKEN}/sendMediaGroup?chat_id=${GROUP_DEBUG_ID}&media=%5B%7B%22type%22:%22document%22,%20%22media%22:%22attach://debug%22,%22parse_mode%22:%22MarkdownV2%22,%22caption%22:${ESCAPED}%7D%5D" -F debug="@${DEBUG}"
+          set -euo pipefail
+          : "${APK_FILENAME:?Missing manifest-derived APK filename}"
+          : "${HYPERMAX_SIGNING_KEY:?Missing HYPERMAX_SIGNING_KEY}"
+          : "${HYPERMAX_STORE_PASSWORD:?Missing HYPERMAX_STORE_PASSWORD}"
+          umask 077
+          keydir="$(mktemp -d "$RUNNER_TEMP/hypermax-key.XXXXXXXX")"
+          trap 'rm -f -- "$keydir/keystore"; rmdir -- "$keydir"' EXIT
+          printf '%s' "$HYPERMAX_SIGNING_KEY" | base64 --decode > "$keydir/keystore"
+          unset HYPERMAX_SIGNING_KEY
 
-  # Host-side NativeHookRuntime tests (app/src/main/cpp/nativehook/ + the
-  # desktop Dart hook's host-testable layers). No device, no Android SDK: the
-  # script compiles with the system clang++.
-  #
-  # Coverage note: this runner is x86_64, so the script SKIPS the ARM64
-  # assembly harness test (it executes AArch64 instructions and needs an aarch64
-  # host). That test therefore has no CI coverage here - the skip is reported,
-  # not hidden.
-  native_host_tests:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          input="$RUNNER_TEMP/hypermax-input/HyperMax-unsigned.apk"
+          output="$RUNNER_TEMP/hypermax-signed/$APK_FILENAME"
+          mkdir -p "$(dirname "$output")"
+          # Our PKCS#12 uses the same password for the store and private key.
+          "$tools/apksigner" sign --ks "$keydir/keystore" --ks-type PKCS12 --ks-key-alias hypermax \
+            --ks-pass env:HYPERMAX_STORE_PASSWORD --key-pass env:HYPERMAX_STORE_PASSWORD \
+            --v4-signing-enabled false --out "$output" "$input"
+          unset HYPERMAX_STORE_PASSWORD
+          certs="$("$tools/apksigner" verify --verbose --print-certs "$output")"
+          actual="$(sed -nE 's/^.*certificate SHA-256 digest: ([0-9a-fA-F]{64})$/\1/p' <<< "$certs" | tr '[:upper:]' '[:lower:]' | sort -u)"
+          if [[ "$actual" != "$HYPERMAX_CERT_SHA256" ]]; then
+            echo 'APK signing certificate does not match HYPERMAX_CERT_SHA256' >&2
+            exit 1
+          fi
+          {
+            echo '### HyperMax APK signature verified'
+            printf 'Certificate SHA-256: `%s`\n\n' "$actual"
+            echo '```text'
+            sha256sum "$output"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Run host native tests
-        shell: bash
-        run: bash tests/run_host_native_tests.sh
-
-      - name: Upload test logs
-        if: failure()
-        uses: actions/upload-artifact@v4
+      - name: Upload verified signed APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: host-native-test-logs
-          path: /tmp/nativehook-host-tests/*.log
-          if-no-files-found: ignore
+          name: ${{ steps.release_name.outputs.stem }}
+          path: ${{ runner.temp }}/hypermax-signed/${{ steps.release_name.outputs.filename }}
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30

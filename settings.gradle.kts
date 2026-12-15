@@ -13,17 +13,28 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
     repositories {
-        // Mirrors first: several artifacts on google()/mavenCentral() are redirected
-        // to github.com release assets, which is unreachable here and stalls the build.
-        maven("https://maven.aliyun.com/repository/public")
-        maven("https://maven.aliyun.com/repository/google")
-        maven("https://maven.aliyun.com/repository/gradle-plugin")
+        if (providers.gradleProperty("ciOfficialRepositories").orNull != "true") {
+            maven("https://maven.aliyun.com/repository/public")
+            maven("https://maven.aliyun.com/repository/google")
+            maven("https://maven.aliyun.com/repository/gradle-plugin")
+        }
         google()
         mavenCentral()
         mavenLocal()
+        maven("https://maven.pkg.github.com/ReChronoRain/HyperCeiler") {
+            content {
+                includeGroup("fan.miuix")
+                includeGroup("com.sevtinge.hyperceiler")
+            }
+            val token = System.getenv("GIT_TOKEN")
+            if (!token.isNullOrBlank()) {
+                credentials {
+                    username = System.getenv("GIT_ACTOR")
+                    password = token
+                }
+            }
+        }
         maven("https://jitpack.io")
-        // miuix artifacts are published here; public, no credentials needed
-        maven("https://maven.pkg.github.com/ReChronoRain/HyperCeiler")
         maven("https://api.xposed.info")
     }
 }
