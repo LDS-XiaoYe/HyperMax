@@ -7,6 +7,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+
 permissions:
   contents: read
   packages: read
@@ -16,6 +20,9 @@ jobs:
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      matrix:
+        task: [apk, lint]
     steps:
       - name: Check out HyperMax source
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -39,14 +46,20 @@ jobs:
           "platforms;android-37.0" "platforms;android-37.2" "build-tools;37.0.0"
           "ndk;28.2.13676358" "cmake;3.22.1"
 
-      - name: Build and check unsigned release
+      - name: Run release ${{ matrix.task }}
         shell: bash
         env:
           GIT_ACTOR: ${{ github.event_name != 'pull_request' && secrets.GIT_ACTOR || github.actor }}
           GIT_TOKEN: ${{ github.event_name != 'pull_request' && secrets.GIT_TOKEN || github.token }}
         run: |
           set -euo pipefail
-          ./gradlew :app:assembleRelease -PciUnsignedRelease=true -PciOfficialRepositories=true --console=plain
+          flags=(-PciUnsignedRelease=true -PciOfficialRepositories=true --console=plain)
+          # Signing waits for both matrix jobs, including the same release lint gate.
+          if [[ "${{ matrix.task }}" == lint ]]; then
+            ./gradlew :app:lintVitalRelease "${flags[@]}"
+            exit 0
+          fi
+          ./gradlew :app:assembleRelease -x :app:lintVitalRelease "${flags[@]}"
 
           mapfile -d '' -t apks < <(find app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' -print0)
           [[ ${#apks[@]} == 1 ]] || { echo 'Expected one release APK' >&2; exit 1; }
@@ -62,11 +75,12 @@ jobs:
           cp -- "${apks[0]}" "$RUNNER_TEMP/hypermax-input/HyperMax-unsigned.apk"
 
       - name: Transfer unsigned APK to signing job
-        if: github.ref == 'refs/heads/main'
+        if: matrix.task == 'apk' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: hypermax-unsigned
           path: ${{ runner.temp }}/hypermax-input/HyperMax-unsigned.apk
+          compression-level: 0
           if-no-files-found: error
           overwrite: true
           retention-days: 1
@@ -154,6 +168,7 @@ jobs:
         with:
           name: ${{ steps.release_name.outputs.stem }}
           path: ${{ runner.temp }}/hypermax-signed/${{ steps.release_name.outputs.filename }}
+          compression-level: 0
           if-no-files-found: error
           overwrite: true
           retention-days: 30
