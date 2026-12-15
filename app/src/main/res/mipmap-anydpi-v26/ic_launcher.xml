@@ -27,5 +27,12 @@
             android:insetRight="18.5%"
             android:insetBottom="17%" />
     </foreground>
-    <monochrome android:drawable="@drawable/hypermax_foreground" />
+    <monochrome>
+        <inset
+            android:drawable="@drawable/hypermax_bolt"
+            android:insetLeft="17.5%"
+            android:insetTop="19.5%"
+            android:insetRight="26.5%"
+            android:insetBottom="24.5%" />
+    </monochrome>
 </adaptive-icon>

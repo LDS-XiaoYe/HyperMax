@@ -61,17 +61,16 @@
                     android:contentDescription="@null"
                     android:importantForAccessibility="no"
                     android:layout_gravity="center"
-                    android:src="@drawable/hypermax_icon" />
+                    android:tint="@color/provision_brand_ink"
+                    android:src="@drawable/hypermax_bolt" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:fontFamily="sans-serif-medium"
-                    android:includeFontPadding="false"
-                    android:text="@string/provision_brand"
-                    android:textColor="#FF202024"
-                    android:textSize="38sp" />
+                <ImageView
+                    android:layout_width="176dp"
+                    android:layout_height="40dp"
+                    android:layout_marginTop="20dp"
+                    android:contentDescription="@string/provision_brand"
+                    android:scaleType="fitXY"
+                    android:src="@drawable/ic_hypermax_wordmark" />
 
                 <TextView
                     android:id="@+id/system_state_text"

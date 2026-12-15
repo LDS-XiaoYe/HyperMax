@@ -49,6 +49,9 @@ import java.security.SecureRandom;
 import java.util.Random;
 
 import fan.cardview.HyperCardView;
+import fan.core.utils.MiuiBlurUtils;
+import fan.device.DeviceUtils;
+import fan.internal.utils.ViewUtils;
 
 
 public class VersionCard extends FrameLayout implements View.OnClickListener {
@@ -101,11 +104,33 @@ public class VersionCard extends FrameLayout implements View.OnClickListener {
         initView();
     }
 
+    private void applyLogoBlend() {
+        if (DeviceUtils.isMiuiLiteRom() || !MiuiBlurUtils.isEnable()
+            || !MiuiBlurUtils.isEffectEnable(getContext())) return;
+
+        MiuiBlurUtils.setBackgroundBlur(mRootView, Math.round(getResources().getDisplayMetrics().density * 50));
+        MiuiBlurUtils.setViewBlurMode(mRootView, 0);
+        int mode = ViewUtils.isNightMode(getContext()) ? 18 : 19;
+        ImageView wordmark = findViewById(R.id.app_text_logo_view);
+        for (ImageView view : new ImageView[]{mIconImageView, wordmark}) {
+            // MIUI uses the background alpha as the blend mask.
+            var mask = view.getDrawable().mutate();
+            view.setImageDrawable(null);
+            mask.setTint(android.graphics.Color.WHITE);
+            view.setBackground(mask);
+            MiuiBlurUtils.setViewBlurMode(view, 3);
+            MiuiBlurUtils.addBackgroundBlenderColor(view, getContext().getColor(R.color.app_about_logo_color1), mode);
+            MiuiBlurUtils.addBackgroundBlenderColor(view, getContext().getColor(R.color.app_about_logo_color2), 100);
+            MiuiBlurUtils.addBackgroundBlenderColor(view, getContext().getColor(R.color.app_about_logo_color3), 106);
+        }
+    }
+
     private void initView() {
         mRootView = (ViewGroup) LayoutInflater.from(getContext()).inflate(R.layout.app_version_card, this, true);
 
         mIconView = findViewById(R.id.app_logo);
         mIconImageView = findViewById(R.id.app_logo_view);
+        applyLogoBlend();
         mVersionNameText = findViewById(R.id.app_version_text);
         mVersionLayout = findViewById(R.id.version_layout);
 
