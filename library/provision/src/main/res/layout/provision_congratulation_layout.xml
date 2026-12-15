@@ -61,7 +61,7 @@
                     android:contentDescription="@null"
                     android:importantForAccessibility="no"
                     android:layout_gravity="center"
-                    android:src="@drawable/provision_hypermax_icon" />
+                    android:src="@drawable/hypermax_icon" />
 
                 <TextView
                     android:layout_width="wrap_content"

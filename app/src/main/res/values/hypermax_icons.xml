@@ -1,0 +1,5 @@
+<resources>
+    <item type="drawable" name="ic_hyperceiler">@drawable/hypermax_icon</item>
+    <item type="drawable" name="ic_hyperceiler_logo">@drawable/hypermax_icon</item>
+    <item type="drawable" name="ic_hyperceiler_logo_sp">@drawable/hypermax_icon</item>
+</resources>
