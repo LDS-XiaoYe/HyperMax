@@ -571,6 +571,16 @@ class HomeDockWindow : BaseHook() {
                         // endpoint can observe the same frame, including the newest hook.
                         if (stopped) return@createBeforeHook
                         val code = param.args[0] as Int
+                        // Read-only ownership query from Ceiler and the ART-less launcher.
+                        // No preferences or package data are exposed.
+                        if (code == 0x00484D58) { // HMX
+                            val reply = param.args[2] as? Parcel ?: return@createBeforeHook
+                            (param.args[1] as Parcel).enforceInterface("android.view.IWindowManager")
+                            reply.writeNoException()
+                            reply.writeInt(0x484D5801) // HMX, protocol 1
+                            param.result = true
+                            return@createBeforeHook
+                        }
                         if (code == HomeLayoutNativeEndpointOS4.OBSERVE_TRANSACTION_CODE) {
                             val reply = param.args[2] as? Parcel ?: return@createBeforeHook
                             try {

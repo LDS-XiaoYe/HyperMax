@@ -90,6 +90,9 @@ public class XposedInitEntry extends XposedModule {
     @Override
     public void onModuleLoaded(@NonNull ModuleLoadedParam param) {
         if (!DeviceHelper.System.isHyperOSVersion(4f)) return;
+        // Shared by the module class loaders in this VM only. Publish before
+        // target-ready dispatch, independent of the order of package callbacks.
+        System.setProperty("com.hypermax.home.loaded", "true");
         initModule(param);
     }
 
