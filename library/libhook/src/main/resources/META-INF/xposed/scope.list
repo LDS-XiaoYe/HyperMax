@@ -2,3 +2,5 @@ system
 com.android.systemui
 com.miui.home
 com.miui.personalassistant
+com.android.camera
+com.miui.mediaeditor

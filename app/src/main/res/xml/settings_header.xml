@@ -16,4 +16,18 @@
         android:id="@+id/home"
         android:summary="com.miui.home"
         android:title="@string/mihome" />
+
+    <header
+        android:fragment="com.hypermax.hooker.CameraPaletteFragment"
+        android:icon="@drawable/ic_default"
+        android:id="@+id/palette_camera"
+        android:summary="com.android.camera"
+        android:title="@string/palette_camera" />
+
+    <header
+        android:fragment="com.hypermax.hooker.EditorPaletteFragment"
+        android:icon="@drawable/ic_default"
+        android:id="@+id/palette_editor"
+        android:summary="com.miui.mediaeditor"
+        android:title="@string/palette_editor" />
 </preference-headers>

@@ -2133,4 +2133,8 @@
     <string name="home_recent_hide_text">Hide text</string>
     <string name="home_recent_remove_icon_summary">Hide app icons in recent task card headers; takes effect after restarting the launcher</string>
     <string name="home_recent_hide_text_summary">Hide app names in recent task card headers; takes effect after restarting the launcher</string>
+    <string name="palette_camera">Camera</string>
+    <string name="palette_editor">Gallery Editor</string>
+    <string name="palette_unlock">Unlock color palette</string>
+    <string name="palette_description">Enable this app in the HyperMax scope in LSPosed, then restart the app. Select a supported filter to open its palette. Availability depends on the app version and device.</string>
 </resources>

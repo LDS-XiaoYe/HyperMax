@@ -22,6 +22,8 @@
         <item>system</item>
         <item>com.miui.home</item>
         <item>com.android.systemui</item>
+        <item>com.android.camera</item>
+        <item>com.miui.mediaeditor</item>
         <item>com.miui.personalassistant</item>
     </string-array>
 

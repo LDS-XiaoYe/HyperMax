@@ -2089,4 +2089,8 @@
     <string name="home_recent_haptic_group_game">游戏反馈</string>
     <string name="home_recent_haptic_group_device">设备触感</string>
     <string name="home_recent_haptic_presets_group">常用预设</string>
+    <string name="palette_camera">相机</string>
+    <string name="palette_editor">相册编辑</string>
+    <string name="palette_unlock">解锁调色盘</string>
+    <string name="palette_description">请在 LSPosed 的 HyperMax 作用域中勾选本应用，开启后重启应用。选择支持调节的滤镜，即可进入调色盘。实际效果取决于应用版本和设备能力。</string>
 </resources>

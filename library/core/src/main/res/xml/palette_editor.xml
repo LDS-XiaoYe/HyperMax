@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    app:myLocation="@string/palette_editor"
+    app:quick_restart="com.miui.mediaeditor">
+    <SwitchPreference
+        android:key="prefs_key_palette_editor"
+        android:title="@string/palette_unlock"
+        android:summary="@string/palette_description"
+        android:defaultValue="false" />
+</PreferenceScreen>
