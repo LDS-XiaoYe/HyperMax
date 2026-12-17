@@ -205,7 +205,7 @@ object DeviceHelper {
         const val SUPPORT_PARTIAL = 1
         const val SUPPORT_FULL = 2
 
-        private const val SUPPORTED_OS = 4f
+        private val supportedOS = listOf(4f, 4.1f)
         private const val SUPPORTED_SDK = 37
 
         @JvmStatic
@@ -312,10 +312,10 @@ object DeviceHelper {
 
         @JvmStatic
         fun getVersionListText(status: Int): String =
-            if (status == SUPPORT_FULL) "  • Android 17 - HyperOS 4" else ""
+            if (status == SUPPORT_FULL) supportedOS.joinToString("\n") { "  • Android 17 - HyperOS $it" } else ""
 
         @JvmStatic
-        fun isVersionListed(): Boolean = hyperOSSDK == SUPPORTED_OS && androidSDK == SUPPORTED_SDK
+        fun isVersionListed(): Boolean = androidSDK == SUPPORTED_SDK && hyperOSSDK in supportedOS
 
         @JvmStatic
         fun getSupportStatus(): Int = if (isVersionListed()) SUPPORT_FULL else SUPPORT_NOT
