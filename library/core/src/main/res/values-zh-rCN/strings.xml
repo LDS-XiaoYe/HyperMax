@@ -96,7 +96,7 @@
     <string name="version_block_update">前往更新</string>
     <string name="version_block_no_browser">没有可以打开项目页面的应用</string>
     <string name="home_recent_hide_text">隐藏文本</string>
-    <string name="home_recent_remove_icon_summary">隐藏最近任务卡片上的应用图标，重启桌面稍等片刻后生效</string>
-    <string name="home_recent_hide_text_summary">隐藏最近任务卡片上的应用名称，重启桌面稍等片刻后生效</string>
+    <string name="home_recent_remove_icon_summary">重启桌面后稍等片刻生效</string>
+    <string name="home_recent_hide_text_summary">重启桌面后稍等片刻生效</string>
     <string name="restart_device_title">重启设备</string>
 </resources>

@@ -1185,11 +1185,11 @@
     <string name="home_gesture_back_haptic_enhanced_tips">Perform haptic feedback on the start and release of swipes</string>
     <string name="home_gesture_back_haptic_disabled">Disabled</string>
     <string name="home_navigation_predictive_progress">Fix predictive back navigation progress</string>
-    <string name="home_navigation_predictive_progress_desc">Experimental feature: Fixes an issue where the predictive back navigation bar was too short in certain scenarios on the Xiaomi HyperOS system.</string>
+    <string name="home_navigation_predictive_progress_desc">Fix short predictive back gestures in some apps (experimental)</string>
     <string name="home_navigation_back_area_height">Back gesture area height</string>
     <string name="home_navigation_back_area_width">Back gesture area width</string>
     <string name="home_gesture_enable">Enable gestures</string>
-    <string name="home_gesture_enable_desc">After enabling, you also need to enable the System Framework and System UI scopes before it takes effect</string>
+    <string name="home_gesture_enable_desc">Requires System Framework and System UI scopes</string>
     <string name="home_gesture_title2">Gesture</string>
     <string name="home_gesture_google_usage_banner">Google Voice Assistant and Google Circle Search Instructions:\n- You need to install the Google app\n- You need to set Google as the default digital assistant\n- If you cannot call Google Voice Assistant, please make sure the Google app is running in the background or reset the default digital assistant\n- If you cannot call Google Circle Search or the prompt is unavailable, you can check the Google scope to pretend to be a supported device</string>
     <string name="home_gesture_mainscreen_title">Homepage</string>
@@ -1223,7 +1223,7 @@
     <string name="home_layout">Layout</string>
     <string name="home_layout_home_title">Home screen</string>
     <string name="home_layout_indicator_title">Desktop search</string>
-    <string name="home_layout_indicator_margin_bottom_desc">Adjust the distance between desktop search and the bottom of the screen.</string>
+    <string name="home_layout_indicator_margin_bottom_desc">Move the search bar and page indicator together</string>
     <string name="home_layout_hotseats_title">Dock icons</string>
     <string name="home_layout_searchbar_title">Search bar</string>
     <string name="home_layout_searchbar_os4_hint">On OS4, adjust the search capsule under Layout → Desktop search.</string>
@@ -1332,7 +1332,7 @@
     <string name="home_title_disable_hide_google">Don\'t hide \"Google\" icon</string>
     <string name="home_title_fake_non_default_icon">Fake non-default icon</string>
     <string name="home_title_hide_report_text">Hide report text</string>
-    <string name="home_title_hide_report_text_desc">Hide report text in uninstall dialog</string>
+    <string name="home_title_hide_report_text_desc">Hide Report app in the uninstall dialog</string>
     <string name="home_title_notif_color">Notification dot background color customize</string>
     <string name="home_title_notif_color_picker">Custom color</string>
     <string name="home_title_icon_size">Icon size</string>
@@ -1370,7 +1370,7 @@
     <string name="home_widget">Widget</string>
     <string name="home_widget_all_widget_animation">Widget animation for all widgets</string>
     <string name="home_widget_show_miui_widget">Show system widgets</string>
-    <string name="home_widget_show_miui_widget_desc">Display HyperOS widget on the AOSP widgets page</string>
+    <string name="home_widget_show_miui_widget_desc">Show HyperOS widgets in the Android widget list</string>
     <string name="home_widget_corner_radius">Widget rounded corners</string>
     <string name="home_widget_allow_moved_to_minus_one_screen">Allow moving Android widgets to Personal assistant</string>
     <string name="home_widget_resizable">Remove Android widget size limitations</string>
@@ -1388,7 +1388,7 @@
     <string name="home_animation_recents_category">Recents &amp; gesture animations</string>
     <string name="home_animation_recents_enable">Custom duration</string>
     <string name="home_animation_recents_enable_desc">Override the duration of recents, swipe-up and other desktop animations</string>
-    <string name="home_animation_open_rate_desc">30%–200%; below 100% speeds animations up, above 100% slows them down</string>
+    <string name="home_animation_open_rate_desc">Below 100% is faster, above 100% is slower</string>
     <string name="home_animation_open_rate">Duration ratio</string>
     <string name="home_dock_unlock_style">Dock unlock fly-in animation</string>
     <string name="home_dock_unlock_style_daybreak">Rise and settle</string>
@@ -1401,7 +1401,7 @@
     <string name="home_dock_unlock_style_auto_aim">Gravitational potential</string>
     <string name="home_dock_bg_enable">Add background blur to dock</string>
     <string name="home_dock_bg_all_app">Drawer mode compatible</string>
-    <string name="home_dock_bg_all_app_more">Turning on prevents the dock from being truncated, but the dock height is limited.</string>
+    <string name="home_dock_bg_all_app_more">Prevent clipping by limiting dock height</string>
     <string name="home_dock_bg_height">Height</string>
     <string name="home_dock_bg_height_desc">Dock height</string>
     <string name="home_dock_bg_margin_horizontal">Vertical margin</string>
@@ -1420,7 +1420,7 @@
     <string name="home_dock_slide_up_only_show_dock">Swipe up to show only the dock</string>
     <string name="home_dock_slide_up_only_show_dock_desc">Swipe up a second time and jump to the recent task</string>
     <string name="home_dock_hide_dock">Hide the dock</string>
-    <string name="home_dock_hide_dock_desc">After turning it on, \"Swipe up to show only the dock\" option will be invalid.</string>
+    <string name="home_dock_hide_dock_desc">Disables swipe up to show only the dock</string>
     <string name="home_dock_bg_color">Background color</string>
     <string name="home_other">Others</string>
     <string name="home_other_shortcut_title">Shortcut</string>
@@ -1447,7 +1447,7 @@
     <string name="home_other_shortcut_background_blur_custom">Shortcut menu blur value</string>
     <string name="home_other_high_models">Spoof launcher as high-end model</string>
     <string name="home_other_mi_pad_enable_more_setting_title">Unlock more options for Home screen settings</string>
-    <string name="home_other_mi_pad_enable_more_setting_desc">The unlocked features may not be available, and some features require support from the underlying system.</string>
+    <string name="home_other_mi_pad_enable_more_setting_desc">Some features require system support</string>
     <string name="home_other_disable_prestart">Disable app preload</string>
     <string name="home_other_opt_app_launch_delay">Optimize app launch delay</string>
     <string name="home_is_rust_tips">If changes made to the parameters on the current screen do not take effect after restarting the app, please restart your device.</string>
@@ -1891,7 +1891,7 @@
     <string name="home_layout_independent_scale_desc">Adjust independently. 100% keeps the original size.</string>
     <string name="home_title_title_color_enable">Use custom title color</string>
     <string name="home_drawer_hide_search">Hide drawer search bar</string>
-    <string name="home_layout_hotseats_margin_horizontal_desc">Adjust the horizontal spacing of dock icons, larger values bring icons closer to the center, restart the launcher to apply</string>
+    <string name="home_layout_hotseats_margin_horizontal_desc">Higher values move icons inward. Restart the launcher to apply</string>
     <string name="home_layout_medium_folder_horizontal_scale_title">Horizontal 3×1 medium folder scale</string>
     <string name="home_layout_medium_folder_horizontal_scale_desc">A medium folder is a 3x1 folder</string>
     <string name="home_layout_medium_folder_vertical_scale_title">Vertical 3×1 medium folder scale</string>
@@ -2083,7 +2083,7 @@
         <item>Acoustic Guitar</item>
     </string-array>
     <string name="home_os4_framework_label">Requires system framework</string>
-    <string name="home_recent_modify_animation_summary">When swiping a recent task card upward to close it, keep its size and opacity and slide it straight off the screen, turn off to restore the system animation</string>
+    <string name="home_recent_modify_animation_summary">Keep card size and opacity when swiping up to dismiss</string>
     <string name="home_recent_hide_card_os4_desc">Hide selected apps from Recents\nRequires the System UI scope\nA split-screen group containing a selected app is hidden as one card</string>
     <string name="home_recent_haptic_custom">Custom vibration effect ID</string>
     <string name="home_recent_haptic_effect_id">Vibration effect ID</string>
@@ -2131,10 +2131,20 @@
     <string name="home_recent_haptic_group_device">Device feedback</string>
     <string name="home_recent_haptic_presets_group">Presets</string>
     <string name="home_recent_hide_text">Hide text</string>
-    <string name="home_recent_remove_icon_summary">Hide app icons in recent task card headers; takes effect after restarting the launcher</string>
-    <string name="home_recent_hide_text_summary">Hide app names in recent task card headers; takes effect after restarting the launcher</string>
+    <string name="home_recent_remove_icon_summary">Restart the launcher and wait a moment</string>
+    <string name="home_recent_hide_text_summary">Restart the launcher and wait a moment</string>
     <string name="palette_camera">Camera</string>
     <string name="palette_editor">Gallery Editor</string>
     <string name="palette_unlock">Unlock color palette</string>
-    <string name="palette_description">Enable this app in the HyperMax scope in LSPosed, then restart the app. Select a supported filter to open its palette. Availability depends on the app version and device.</string>
+    <string name="palette_description">Enable the app in LSPosed and restart it. Available for select filters</string>
+    <string name="camera_legendary_moment">Unlock Legendary Moment</string>
+    <string name="camera_legendary_moment_desc">Enable and restart Camera and Gallery Editor. Find M3 (B&amp;W) and M9 (color) under More. First use downloads algorithms. Processing replaces the original, removing HDR and some metadata</string>
+    <string name="monopan_test">Test M3 rendering</string>
+    <string name="monopan_test_desc">Enable Gallery Editor in LSPosed. Tests a color chart only. First download may use mobile data</string>
+    <string name="monopan_ok">M3 test passed</string>
+    <string name="monopan_failed">Rendering failed. Check the Gallery Editor scope and network</string>
+    <string name="monopan_render">Create M3 monochrome copy</string>
+    <string name="monopan_render_desc">First use downloads algorithms. Saves a local SDR JPEG copy up to 13 MP in Pictures/HyperMax</string>
+    <string name="monopan_saved">M3 copy saved in Pictures/HyperMax</string>
+    <string name="monopan_progress">Rendering M3…</string>
 </resources>

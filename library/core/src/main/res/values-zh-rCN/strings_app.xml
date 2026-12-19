@@ -1135,11 +1135,11 @@
     <string name="home_gesture_back_haptic_enhanced_tips">在返回手势开始和释放时震动</string>
     <string name="home_gesture_back_haptic_disabled">禁用</string>
     <string name="home_navigation_predictive_progress">修复预测性返回进度</string>
-    <string name="home_navigation_predictive_progress_desc">实验性功能，修复在 Xiaomi HyperOS 系统的部分场景下，预测性返回进度行程过短的问题</string>
+    <string name="home_navigation_predictive_progress_desc">修复部分场景下返回手势行程过短的问题（实验性）</string>
     <string name="home_navigation_back_area_height">返回手势区域高度</string>
     <string name="home_navigation_back_area_width">返回手势区域宽度</string>
     <string name="home_gesture_enable">启用手势功能</string>
-    <string name="home_gesture_enable_desc">启用后，需要额外勾选系统框架和系统界面作用域才能生效</string>
+    <string name="home_gesture_enable_desc">需勾选系统框架和系统界面作用域</string>
     <string name="home_gesture_title2">手势</string>
     <string name="home_gesture_google_usage_banner">Google 语音助手、Google 即圈即搜使用说明：\n- 需要安装 Google 应用\n- 需要设置 Google 为默认数字助理\n- 如遇到呼不出 Google 语音助手，请确保 Google 应用在后台运行或重新设置默认数字助理\n- 如遇到呼不出 Google 即圈即搜或提示不可用，可以勾选 Google 作用域伪装成支持的设备</string>
     <string name="home_gesture_mainscreen_title">主屏幕</string>
@@ -1173,7 +1173,7 @@
     <string name="home_layout">布局</string>
     <string name="home_layout_home_title">主屏幕</string>
     <string name="home_layout_indicator_title">桌面搜索</string>
-    <string name="home_layout_indicator_margin_bottom_desc">调整桌面搜索（问小爱）与屏幕底部的距离，指示器也将同步移动</string>
+    <string name="home_layout_indicator_margin_bottom_desc">同步调整桌面搜索和指示器的底部间距</string>
     <string name="home_layout_hotseats_title">底栏图标</string>
     <string name="home_layout_searchbar_title">搜索框</string>
     <string name="home_layout_searchbar_os4_hint">OS4 请使用「布局 → 桌面搜索」调整搜索胶囊</string>
@@ -1282,7 +1282,7 @@
     <string name="home_title_disable_hide_google">禁止隐藏 \"Google\" 图标</string>
     <string name="home_title_fake_non_default_icon">伪装为非默认图标</string>
     <string name="home_title_hide_report_text">隐藏举报入口</string>
-    <string name="home_title_hide_report_text_desc">隐藏部分应用在卸载对话框的 \"举报该应用\" 入口</string>
+    <string name="home_title_hide_report_text_desc">隐藏卸载弹窗中的「举报该应用」</string>
     <string name="home_title_notif_color">通知角标颜色自定义</string>
     <string name="home_title_notif_color_picker">选择颜色</string>
     <string name="home_title_icon_size">图标大小</string>
@@ -1320,7 +1320,7 @@
     <string name="home_widget">小部件</string>
     <string name="home_widget_all_widget_animation">强制所有小部件使用动画</string>
     <string name="home_widget_show_miui_widget">显示系统小部件</string>
-    <string name="home_widget_show_miui_widget_desc">在 Android 原生小部件页面显示 HyperOS 小部件</string>
+    <string name="home_widget_show_miui_widget_desc">在原生小部件列表中显示 HyperOS 小部件</string>
     <string name="home_widget_corner_radius">小部件圆角</string>
     <string name="home_widget_allow_moved_to_minus_one_screen">允许将安卓小部件移动至负一屏</string>
     <string name="home_widget_resizable">解除安卓小部件大小限制</string>
@@ -1338,7 +1338,7 @@
     <string name="home_animation_recents_category">最近任务与手势动画</string>
     <string name="home_animation_recents_enable">启用自定义时长</string>
     <string name="home_animation_recents_enable_desc">覆盖最近任务、上滑手势等桌面动画时长</string>
-    <string name="home_animation_open_rate_desc">30%–200%；低于 100% 加快动画，高于 100% 放慢动画</string>
+    <string name="home_animation_open_rate_desc">低于 100% 加快，高于 100% 放慢</string>
     <string name="home_animation_open_rate">时长倍率</string>
     <string name="home_dock_unlock_style">Dock 栏解锁入场动画</string>
     <string name="home_dock_unlock_style_daybreak">上浮轻落</string>
@@ -1351,7 +1351,7 @@
     <string name="home_dock_unlock_style_auto_aim">重力势能</string>
     <string name="home_dock_bg_enable">添加 Dock 栏背景</string>
     <string name="home_dock_bg_all_app">兼容抽屉模式</string>
-    <string name="home_dock_bg_all_app_more">开启可防止 Dock 被截断，但是 Dock 高度会被限制</string>
+    <string name="home_dock_bg_all_app_more">防止底栏被截断，同时限制高度</string>
     <string name="home_dock_bg_height">高度</string>
     <string name="home_dock_bg_height_desc">Dock 栏高度</string>
     <string name="home_dock_bg_margin_horizontal">水平边距</string>
@@ -1370,7 +1370,7 @@
     <string name="home_dock_slide_up_only_show_dock">上滑只展示 Dock 栏</string>
     <string name="home_dock_slide_up_only_show_dock_desc">第二次上滑再跳转到最近任务</string>
     <string name="home_dock_hide_dock">隐藏 Dock 栏</string>
-    <string name="home_dock_hide_dock_desc">开启后 \"上滑只展示 Dock 栏\" 将失效</string>
+    <string name="home_dock_hide_dock_desc">与「上滑只展示 Dock 栏」互斥</string>
     <string name="home_dock_bg_color">背景颜色</string>
     <string name="home_other">其他</string>
     <string name="home_other_shortcut_title">快捷菜单</string>
@@ -1395,7 +1395,7 @@
     <string name="home_other_toast_slide_again">禁止提示 \"请再划一次\" Toast</string>
     <string name="home_other_high_models">强制识别为高端机型</string>
     <string name="home_other_mi_pad_enable_more_setting_title">解锁桌面设置更多选项</string>
-    <string name="home_other_mi_pad_enable_more_setting_desc">解锁后的功能不一定可用，部分功能需要系统底层支持</string>
+    <string name="home_other_mi_pad_enable_more_setting_desc">部分功能需系统支持</string>
     <string name="home_other_disable_prestart">禁用应用预加载</string>
     <string name="home_other_opt_app_launch_delay">优化应用启动延迟</string>
     <string name="home_other_shortcut_remove_restrictions">解锁快捷菜单数量限制</string>
@@ -1851,7 +1851,7 @@
     <string name="home_layout_independent_scale_desc">独立调整缩放比例</string>
     <string name="home_title_title_color_enable">自定义文本颜色</string>
     <string name="home_drawer_hide_search">隐藏抽屉搜索框</string>
-    <string name="home_layout_hotseats_margin_horizontal_desc">调整底栏图标的左右留白，数值越大图标越靠近中间，重启系统桌面后生效</string>
+    <string name="home_layout_hotseats_margin_horizontal_desc">数值越大，图标越靠中间。重启桌面生效</string>
     <string name="home_layout_medium_folder_horizontal_scale_title">横向中文件夹缩放</string>
     <string name="home_layout_medium_folder_horizontal_scale_desc">中文件夹就是 3x1 的文件夹</string>
     <string name="home_layout_medium_folder_vertical_scale_title">纵向中文件夹缩放</string>
@@ -2043,7 +2043,7 @@
         <item>木吉他</item>
     </string-array>
     <string name="home_os4_framework_label">依赖系统框架</string>
-    <string name="home_recent_modify_animation_summary">向上划走最近任务卡片时，保持卡片大小和不透明度，让卡片直接向上移出屏幕，关闭后恢复系统默认效果</string>
+    <string name="home_recent_modify_animation_summary">上滑移除卡片时保持大小和不透明度</string>
     <string name="home_recent_hide_card_os4_desc">隐藏所选应用的后台卡片\n需要系统界面作用域\n分屏组合中包含所选应用时隐藏整张组合卡片</string>
     <string name="home_recent_haptic_custom">自定义振动效果 ID</string>
     <string name="home_recent_haptic_effect_id">振动效果 ID</string>
@@ -2092,5 +2092,15 @@
     <string name="palette_camera">相机</string>
     <string name="palette_editor">相册编辑</string>
     <string name="palette_unlock">解锁调色盘</string>
-    <string name="palette_description">请在 LSPosed 的 HyperMax 作用域中勾选本应用，开启后重启应用。选择支持调节的滤镜，即可进入调色盘。实际效果取决于应用版本和设备能力。</string>
+    <string name="palette_description">勾选对应作用域并重启应用。仅支持部分滤镜</string>
+    <string name="camera_legendary_moment">解锁传奇一瞬</string>
+    <string name="camera_legendary_moment_desc">勾选相机和相册编辑并重启两者。在「更多」中使用 M3 黑白或 M9 彩色。首次需下载算法包。处理成功后覆盖原片，丢失 HDR 和部分元数据</string>
+    <string name="monopan_test">检测 M3 渲染</string>
+    <string name="monopan_test_desc">勾选相册编辑作用域。仅测试色卡，首次下载可能消耗流量</string>
+    <string name="monopan_ok">M3 渲染正常</string>
+    <string name="monopan_failed">渲染失败，请检查相册编辑作用域和网络</string>
+    <string name="monopan_render">生成 M3 黑白副本</string>
+    <string name="monopan_render_desc">首次需下载算法包。本地另存至 Pictures/HyperMax（最高 1300 万像素 SDR JPEG）</string>
+    <string name="monopan_saved">M3 黑白副本已保存到 Pictures/HyperMax</string>
+    <string name="monopan_progress">正在渲染 M3…</string>
 </resources>

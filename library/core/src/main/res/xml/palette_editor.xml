@@ -8,4 +8,14 @@
         android:title="@string/palette_unlock"
         android:summary="@string/palette_description"
         android:defaultValue="false" />
+    <Preference
+        android:key="monopan_test"
+        android:persistent="false"
+        android:title="@string/monopan_test"
+        android:summary="@string/monopan_test_desc" />
+    <Preference
+        android:key="monopan_render"
+        android:persistent="false"
+        android:title="@string/monopan_render"
+        android:summary="@string/monopan_render_desc" />
 </PreferenceScreen>

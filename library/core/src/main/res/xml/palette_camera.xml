@@ -8,4 +8,9 @@
         android:title="@string/palette_unlock"
         android:summary="@string/palette_description"
         android:defaultValue="false" />
+    <SwitchPreference
+        android:key="prefs_key_camera_legendary_moment"
+        android:title="@string/camera_legendary_moment"
+        android:summary="@string/camera_legendary_moment_desc"
+        android:defaultValue="false" />
 </PreferenceScreen>
