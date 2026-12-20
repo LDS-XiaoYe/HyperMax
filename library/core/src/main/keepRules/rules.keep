@@ -20,7 +20,13 @@
 -keep class * extends com.hypermax.common.base.BasePreferenceFragment { *; }
 
 # --- UI / fan ---
--keep class fan.** { *; }
+# Keep names and members for XML inflation and reflection without rooting unused classes.
+-keepnames class fan.**
+-keepclassmembers class fan.** { *; }
+
+# Miuix core looks up these implementations by name.
+-keep class fan.view.ExtendedVibrator { *; }
+-keep class fan.view.LinearVibrator { *; }
 
 # --- Warnings ---
 -dontwarn miui.**

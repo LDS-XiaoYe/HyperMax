@@ -18,7 +18,6 @@
 -keep,allowshrinking,allowoptimization,allowobfuscation class ** implements io.github.libxposed.api.XposedInterface$Hooker
 
 # --- Other ---
--keep class com.hchen.superlyricapi.** { *; }
 -keep class org.luckypray.dexkit.** { *; }
 -keep class org.lsposed.** { *; }
 -keep class io.github.lingqiqi5211.ezhooktool.* { *; }

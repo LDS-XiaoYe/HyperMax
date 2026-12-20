@@ -72,7 +72,6 @@ dependencies {
     api(libs.hiddenapibypass)
     api(libs.gson)
     api(libs.hyperfocusapi)
-    api(libs.superlyricapi)
     api(libs.lunarcalendar)
 
     api(projects.library.processor)

@@ -30,7 +30,6 @@ gson = "2.14.0"
 hyperfocusapi = "2.0"
 appiconloader = "1.5.0"
 lunarcalendar = "latest.release"
-superLyricApi = "3.4"
 
 # Test
 junit = "5.11.4"
@@ -82,7 +81,6 @@ appiconloader = { module = "me.zhanghai.android.appiconloader:appiconloader", ve
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 hyperfocusapi = { module = "com.github.ghhccghk:HyperFocusApi", version.ref = "hyperfocusapi" }
 lunarcalendar = { module = "com.xhinliang:LunarCalendar", version.ref = "lunarcalendar" }
-superlyricapi = { module = "com.github.HChenX:SuperLyricApi", version.ref = "superLyricApi" }
 
 # Test
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
