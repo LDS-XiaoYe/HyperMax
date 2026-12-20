@@ -16,8 +16,8 @@ source=r'''
 uint32_t hc_grid_autofit_requested=0;home_layout::GridAutofitSites g_grid_autofit_fields;
 '''+body+r'''
 unsigned checks=0,failed=0;void ck(bool v){checks++;if(!v){failed++;std::cout<<"FAIL="<<checks<<"\n";}}
-int main(){auto&f=g_grid_autofit_fields;f.width=7;f.height=15;f.dock=23;f.rows=31;f.legacy_dock=23;f.legacy_height=15;
-for(int old:{6,7,9,12})for(int request:{4,6,7,10})for(bool enabled:{false,true}){
+int main(){auto&f=g_grid_autofit_fields;f.owner[1]=-8;f.width=7;f.height=15;f.dock=23;f.rows=31;f.legacy_dock=23;f.legacy_height=15;
+for(int old:{6,7,9,12,14,16,17})for(int request:{4,6,7,10,13})for(bool enabled:{false,true}){
  alignas(16)std::array<std::byte,256> owner{},box{};alignas(16)std::array<std::byte,704> saved{};alignas(16)std::array<std::byte,128> frame{};
  uintptr_t op=(uintptr_t)owner.data()+1,bp=(uintptr_t)box.data()+1,sp=(uintptr_t)saved.data(),fp=(uintptr_t)frame.data()+64;
  auto put=[](uintptr_t p,auto v){std::memcpy((void*)p,&v,sizeof(v));};auto rd=[](uintptr_t p){uint64_t v;std::memcpy(&v,(void*)p,8);return v;};auto num=[](uintptr_t p){double v;std::memcpy(&v,(void*)p,8);return v;};

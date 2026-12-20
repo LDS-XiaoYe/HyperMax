@@ -2443,7 +2443,7 @@ hc_dart_columns_entry:
     b.ne 1f
     lsr w9, w9, #8
     sub w10, w9, #1
-    cmp w10, #7
+    cmp w10, #8
     b.hi 1f
     adrp x10, hc_grid_transient_seen
     add x10, x10, :lo12:hc_grid_transient_seen
@@ -2502,7 +2502,7 @@ hc_dart_columns_v2_entry:
     b.ne 1f
     lsr w9, w9, #8
     sub w10, w9, #1
-    cmp w10, #7
+    cmp w10, #8
     b.hi 1f
     adrp x10, hc_grid_transient_seen
     add x10, x10, :lo12:hc_grid_transient_seen

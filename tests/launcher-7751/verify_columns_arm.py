@@ -12,12 +12,15 @@ e=Elf(obj);ss=e.sections[e.section_names['.symtab']];st=e.sections[ss[6]];string
 for at in range(ss[4],ss[4]+ss[5],24):
  n,info,o,sec,v,z=struct.unpack_from('<IBBHQQ',e.data,at);sy.append((strings[n:strings.find(b'\0',n)].decode(),sec,v,z))
 ix=e.section_names['.text'];ts=e.sections[ix];code=bytearray(e.data[ts[4]:ts[4]+ts[5]]);start=next(v for n,s,v,z in sy if n=='hc_dart_columns_entry');base=0x100000;data=0x300000;stock=0x400000;end=0x401000
-globs={n:data+i*8 for i,n in enumerate(['hc_native_columns_request','hc_dart_columns_frame','hc_dart_columns_continue','hc_dart_columns_original','hc_grid_autofit_requested','hc_dart_columns_ready','hc_grid_persist_original','hc_grid_transient_seen','hc_layout_save_original','hc_layout_save_field'])}
+globs={n:data+i*8 for i,n in enumerate(['hc_native_columns_request','hc_dart_columns_frame','hc_dart_columns_continue','hc_dart_columns_original','hc_grid_autofit_requested','hc_dart_columns_ready','hc_grid_persist_original','hc_grid_transient_seen','hc_layout_save_original','hc_layout_save_field','hc_dart_columns_hits','hc_dart_columns_applied','hc_dart_columns_pool_hi'])}
+# Restrict relocations and call checks to the grid stubs, before unrelated hook families.
+last=next(v for n,s,v,z in sy if n=='hc_layout_save_entry')
+stop=min(v for n,s,v,z in sy if s==ix and v>last and n.startswith('hc_') and n.endswith('_entry'))
 for sec in e.sections.values():
  if sec[1]!=4 or sec[7]!=ix:continue
  for at in range(sec[4],sec[4]+sec[5],24):
   off,inf,add=struct.unpack_from('<QQq',e.data,at)
-  if off<start:continue
+  if not start<=off<stop:continue
   name=sy[inf>>32][0];kind=inf&0xffffffff;addr=globs[name]+add;pc=base+off;word=struct.unpack_from('<I',code,off)[0]
   if kind==275:
    delta=(addr>>12)-(pc>>12);word=(word&~((3<<29)|(0x7ffff<<5)))|((delta&3)<<29)|(((delta>>2)&0x7ffff)<<5)
@@ -25,13 +28,13 @@ for sec in e.sections.values():
   elif kind==286:word=(word&~(4095<<10))|(((addr&4095)//8)<<10)
   else:raise AssertionError((name,kind))
   struct.pack_into('<I',code,off,word)
-assert not any(x.mnemonic in ['bl','blr'] for x in Cs(CS_ARCH_ARM64,CS_MODE_LITTLE_ENDIAN).disasm(bytes(code[start:]),base+start))
+assert not any(x.mnemonic in ['bl','blr'] for x in Cs(CS_ARCH_ARM64,CS_MODE_LITTLE_ENDIAN).disasm(bytes(code[start:stop]),base+start))
 checks=0;cases=0
 U64=(1<<64)-1
 def ck(v):
  global checks
  checks+=1;assert v,(cases,checks)
-for requested in [0,1|(1<<8),1|(4<<8),1|(5<<8),1|(6<<8),1|(8<<8),1,1|(9<<8),5<<8]:
+for requested in [0,1|(1<<8),1|(4<<8),1|(5<<8),1|(6<<8),1|(8<<8),1,1|(9<<8),1|(10<<8),5<<8]:
  for ready in [0,1]:
   for row in [-1,0,2]:
    for rowRequest in [0,1|(2<<8),1|(7<<8),1|(16<<8),1|(17<<8)]:
@@ -49,7 +52,7 @@ for requested in [0,1|(1<<8),1|(4<<8),1|(5<<8),1|(6<<8),1|(8<<8),1,1|(9<<8),5<<8
      def step(uc,pc,sz,arg):
       if pc in [end,stock+16]:seen.append(pc);uc.emu_stop()
      u.hook_add(UC_HOOK_CODE,step);u.emu_start(base+start,end+4,count=150)
-     custom=bool(ready) and bool(requested&1) and row==-1 and 1<=(requested>>8)<=8;col=(requested>>8)*2 if custom else 8;rowTag=((rowRequest>>8)*2 if custom and rowRequest&1 and 2<=(rowRequest>>8)<=16 else row*2)&U64
+     custom=bool(ready) and bool(requested&1) and row==-1 and 1<=(requested>>8)<=9;col=(requested>>8)*2 if custom else 8;rowTag=((rowRequest>>8)*2 if custom and rowRequest&1 and 2<=(rowRequest>>8)<=16 else row*2)&U64
      ck(seen==[end if custom else stock+16]);ck(u.reg_read(A.UC_ARM64_REG_X2)==col);ck(u.reg_read(A.UC_ARM64_REG_X1)==0x60b001);ck(u.reg_read(A.UC_ARM64_REG_X3)==rowTag)
      ck(bytes(u.mem_read(r[15],16))==struct.pack('<QQ',rowTag,col))
      for i,v in r.items():

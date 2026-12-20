@@ -15,12 +15,12 @@ int main(int argc,char**argv){std::ifstream f(argv[1],std::ios::binary);std::vec
 std::cout<<"NATIVE_COLUMNS splice="<<std::hex<<c->splice<<" slot="<<c->slot<<" context="<<c->context<<" width="<<c->width<<std::dec<<"\n";
 auto im=elf_targets::parse(raw);auto fn=im->bounds(t->grid_config_initializer+4);
 uint64_t heightCall=0;for(auto pc=fn->begin;pc<fn->end;pc+=4){auto d=nhk::arm64::branch_target(pc,im->word(pc).value_or(0),true);if(d&&*d==t->grid_height)heightCall=pc;}
-for(unsigned columns=1;columns<=8;columns++)for(unsigned saved:{3u,4u,5u,8u})for(bool on:{false,true}){
+for(unsigned columns=1;columns<=9;columns++)for(unsigned saved:{3u,4u,5u,8u})for(bool on:{false,true}){
  std::vector<std::byte> frame(784+c->frame,std::byte{0x5a});std::memcpy(frame.data()+784+c->slot,&saved,4);auto original=frame;
  ck(apply_native_columns(frame.data(),*c,on?(1u|(columns<<8)):0)==on);uint32_t value=0;std::memcpy(&value,frame.data()+784+c->slot,4);ck(value==(on?columns:saved));
  std::memcpy(frame.data()+784+c->slot,&saved,4);ck(frame==original);
 }
-for(unsigned req:{1u,1u|(9u<<8),1u|(999u<<8)}){std::vector<std::byte> frame(784+c->frame,std::byte{0x66});auto orig=frame;ck(!apply_native_columns(frame.data(),*c,req));ck(frame==orig);}
+for(unsigned req:{1u,1u|(10u<<8),1u|(999u<<8)}){std::vector<std::byte> frame(784+c->frame,std::byte{0x66});auto orig=frame;ck(!apply_native_columns(frame.data(),*c,req));ck(frame==orig);}
 auto mutate=[&](uint64_t pc,uint32_t word){auto copy=b;auto off=im->file_offset(pc,4);std::memcpy(copy.data()+*off,&word,4);return copy;};
 auto moved=mutate(c->splice,*im->word(c->splice)+(1u<<10));auto d=resolve_native_columns({reinterpret_cast<const std::byte*>(moved.data()),moved.size()},*t);ck(d&&d->slot==c->slot+4);
 for(auto pc=fn->begin;pc+24<fn->end;pc+=4){auto w=im->word(pc).value_or(0);

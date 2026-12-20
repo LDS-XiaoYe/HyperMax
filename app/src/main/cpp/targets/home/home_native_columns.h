@@ -239,7 +239,7 @@ inline std::optional<NativeColumns> resolve_native_columns(
 // current native frame is changed; no Rust/Dart object, reference or heap write.
 inline bool apply_native_columns(std::byte* saved,const NativeColumns& shape,uint32_t request) {
     const uint32_t columns=request>>8;
-    if(!(request&1)||columns<1||columns>8||shape.slot+4>shape.frame||!shape.splice)return false;
+    if(!(request&1)||columns<1||columns>9||shape.slot+4>shape.frame||!shape.splice)return false;
     std::memcpy(saved+784+shape.slot,&columns,4);return true;
 }
 }
