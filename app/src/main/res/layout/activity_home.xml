@@ -8,6 +8,7 @@
 
     <com.hypermax.home.widget.HomeViewPage2
         android:id="@+id/vp_fragments"
+        android:saveEnabled="false"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 

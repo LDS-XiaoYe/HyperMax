@@ -24,6 +24,7 @@ import android.content.Intent;
 import android.content.pm.ResolveInfo;
 import android.content.res.ColorStateList;
 import android.net.Uri;
+import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -59,6 +60,7 @@ import fan.viewpager.widget.ViewPager;
 public class LogViewerActivity extends BaseActivity {
 
     private static final String TAG = "LogViewerActivity";
+    private static final String STATE_CURRENT_PAGE = "log_current_page";
     private static final String ALL_TAG_VALUE = "";
 
     private ViewPager mViewPager;
@@ -101,6 +103,21 @@ public class LogViewerActivity extends BaseActivity {
     }
 
     @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        // BaseActivity inflates the layout and calls onCreate() inside super.
+        if (savedInstanceState != null) {
+            mCurrentType = savedInstanceState.getInt(STATE_CURRENT_PAGE, 0);
+        }
+        super.onCreate(savedInstanceState);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        outState.putInt(STATE_CURRENT_PAGE, mCurrentType);
+        super.onSaveInstanceState(outState);
+    }
+
+    @Override
     protected void onCreate() {
         if (VersionGate.intercept(this)) return;
         super.onCreate();
@@ -131,12 +148,6 @@ public class LogViewerActivity extends BaseActivity {
         registerCoordinateScrollView(mNestedHeaderLayout);
 
         mSearchEditText.setHint(R.string.log_search_hint);
-
-
-
-        mPagerAdapter = new LogPagerAdapter(this);
-        mViewPager.setAdapter(mPagerAdapter);
-        onTabChanged(mCurrentType);
     }
 
     private void setupTab() {
@@ -148,6 +159,8 @@ public class LogViewerActivity extends BaseActivity {
     private void setupViewPager() {
         mPagerAdapter = new LogPagerAdapter(this);
         mViewPager.setAdapter(mPagerAdapter);
+        mViewPager.setCurrentItem(mCurrentType, false);
+        onTabChanged(mViewPager.getCurrentItem());
 
         mViewPager.addOnPageChangeListener(new ViewPager.SimpleOnPageChangeListener() {
             @Override
