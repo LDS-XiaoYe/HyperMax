@@ -209,7 +209,7 @@ public class LogManager {
 
     public static String generateZipFileName() {
         SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMdd_HHmmss");
-        return "hyperceiler_logs_" + sdf.format(new Date()) + ".zip";
+        return "hypermax_logs_" + sdf.format(new Date()) + ".zip";
     }
 
     /**
