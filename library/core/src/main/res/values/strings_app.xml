@@ -2138,7 +2138,7 @@
     <string name="palette_unlock">Unlock color palette</string>
     <string name="palette_description">Enable the app in LSPosed and restart it. Available for select filters</string>
     <string name="camera_legendary_moment">Unlock Legendary Moment</string>
-    <string name="camera_legendary_moment_desc">Enable and restart Camera and Gallery Editor. Find M3 (B&amp;W) and M9 (color) under More. First use downloads algorithms. Processing replaces the original, removing HDR and some metadata</string>
+    <string name="camera_legendary_moment_desc">Enable and restart Camera and Gallery Editor. Open Legendary Moment under More and swipe to switch styles. First use downloads algorithms. Processing replaces the original, removing HDR and some metadata</string>
     <string name="monopan_test">Test M3 rendering</string>
     <string name="monopan_test_desc">Enable Gallery Editor in LSPosed. Tests a color chart only. First download may use mobile data</string>
     <string name="monopan_ok">M3 test passed</string>

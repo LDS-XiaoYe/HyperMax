@@ -2094,7 +2094,7 @@
     <string name="palette_unlock">解锁调色盘</string>
     <string name="palette_description">勾选对应作用域并重启应用。仅支持部分滤镜</string>
     <string name="camera_legendary_moment">解锁传奇一瞬</string>
-    <string name="camera_legendary_moment_desc">勾选相机和相册编辑并重启两者。在「更多」中使用 M3 黑白或 M9 彩色。首次需下载算法包。处理成功后覆盖原片，丢失 HDR 和部分元数据</string>
+    <string name="camera_legendary_moment_desc">勾选相机和相册编辑并重启两者。在「更多」中打开「传奇一瞬」并滑动切换风格。首次需下载算法包。处理成功后覆盖原片，丢失 HDR 和部分元数据</string>
     <string name="monopan_test">检测 M3 渲染</string>
     <string name="monopan_test_desc">勾选相册编辑作用域。仅测试色卡，首次下载可能消耗流量</string>
     <string name="monopan_ok">M3 渲染正常</string>

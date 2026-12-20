@@ -13,6 +13,7 @@ import android.provider.MediaStore;
 import android.widget.TextView;
 import java.io.IOException;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.os.Bundle;
 import android.net.Uri;
 import android.os.Binder;
@@ -22,6 +23,7 @@ import android.os.RemoteException;
 import java.util.function.BooleanSupplier;
 import android.util.Log;
 import com.hypermax.libhook.base.BaseHook;
+import io.github.lingqiqi5211.ezhooktool.xposed.EzXposed;
 import io.github.lingqiqi5211.ezhooktool.xposed.common.HookParam;
 import io.github.lingqiqi5211.ezhooktool.xposed.java.IMethodHook;
 import java.lang.reflect.Method;
@@ -73,15 +75,18 @@ public final class LocalMonopan extends BaseHook {
                             long token = clearCallingIdentity();
                             try {
                                 boolean saved;
+                                Rect badge = new Rect();
                                 try (var fd = data.readTypedObject(ParcelFileDescriptor.CREATOR)) {
                                     String film = data.readString();
-                                    saved = fd != null && ("M3".equals(film) || "M9".equals(film))
-                                        && process(context.getContentResolver(), uri, false, () -> true, fd, "M9".equals(film));
+                                    byte[] lut = !"M3".equals(film) && data.dataAvail() > 0 ? data.createByteArray() : null;
+                                    saved = fd != null && ("M3".equals(film) || "M9".equals(film) || ("M10R".equals(film) && lut != null))
+                                        && process(context.getContentResolver(), uri, false, () -> true, fd, film, lut, badge);
                                 } catch (IOException e) {
                                     saved = false;
                                 }
                                 reply.writeNoException();
                                 reply.writeBoolean(saved);
+                                if (!badge.isEmpty()) reply.writeTypedObject(badge, 0);
                                 return true;
                             } finally {
                                 restoreCallingIdentity(token);
@@ -123,7 +128,7 @@ public final class LocalMonopan extends BaseHook {
         var clip = request.getClipData();
         Uri uri = clip == null ? null : clip.getItemAt(0).getUri();
         boolean success = uri != null && (test || !uri.equals(request.getData()))
-            && process(activity.getContentResolver(), uri, test, () -> !activity.isFinishing() && !activity.isDestroyed(), null, false);
+            && process(activity.getContentResolver(), uri, test, () -> !activity.isFinishing() && !activity.isDestroyed(), null, "M3", null, null);
         activity.runOnUiThread(() -> {
             if (activity.isDestroyed() || activity.isFinishing()) return;
             activity.setResult(Activity.RESULT_OK, new Intent().putExtra("m3_pass", success));
@@ -131,7 +136,7 @@ public final class LocalMonopan extends BaseHook {
         });
     }
 
-    private synchronized boolean process(ContentResolver resolver, Uri uri, boolean test, BooleanSupplier active, ParcelFileDescriptor target, boolean m9) {
+    private synchronized boolean process(ContentResolver resolver, Uri uri, boolean test, BooleanSupplier active, ParcelFileDescriptor target, String film, byte[] lut, Rect badge) {
         Bitmap input = null, output = null;
         try {
             var source = ImageDecoder.createSource(resolver, uri);
@@ -149,12 +154,33 @@ public final class LocalMonopan extends BaseHook {
                 input.recycle();
                 input = rgb;
             }
-            output = render(input, m9);
+            if (lut != null) {
+                LegendProfile.apply(EzXposed.getAppContext(), input, lut);
+                Log.i(TAG, film + " local color applied");
+            }
+            if ("M3".equals(film) && badge != null) {
+                try (var stream = resolver.openInputStream(uri)) {
+                    Rect area = LeicaWatermark.locate(input, stream);
+                    if (area != null) badge.set(area);
+                } catch (IOException | org.xmlpull.v1.XmlPullParserException | NumberFormatException e) {
+                    Log.w(TAG, "Unreadable watermark metadata", e);
+                }
+            }
+            output = render(input, film);
             if (output != null && output != input && active.getAsBoolean()
                 && (!test || verifyChart(output))) {
-                if (m9 && output.sameAs(input)) {
+                if ("M9".equals(film) && lut == null && output.sameAs(input)) {
                     Log.w(TAG, "M9 output unchanged, keeping original");
                     return false;
+                }
+                if (badge != null && !badge.isEmpty()) {
+                    if (!output.isMutable()) {
+                        Bitmap mutable = output.copy(Bitmap.Config.ARGB_8888, true);
+                        output.recycle();
+                        output = mutable;
+                    }
+                    LeicaWatermark.restore(input, output, badge);
+                    Log.i(TAG, "M3 Leica badge restored " + badge);
                 }
                 if (target != null) {
                     try (var stream = new ParcelFileDescriptor.AutoCloseOutputStream(target)) {
@@ -236,7 +262,7 @@ public final class LocalMonopan extends BaseHook {
         return directory;
     }
 
-    private Bitmap render(Bitmap bitmap, boolean m9) throws ReflectiveOperationException, InterruptedException {
+    private Bitmap render(Bitmap bitmap, String film) throws ReflectiveOperationException, InterruptedException {
         var mono = download(monoLoader);
         var legend = download(legendLoader);
         long deadline = android.os.SystemClock.elapsedRealtime() + 60000;
@@ -248,8 +274,13 @@ public final class LocalMonopan extends BaseHook {
         var init = method(processor, boolean.class, byte[].class);
         var apply = method(processor, Bitmap.class, Bitmap.class);
         var release = method(processor, void.class);
-        // Xiaomi local processor IDs: M3 uses nativeProcessGray, M9 uses nativeProcessRgb.
-        var instance = processor.getConstructor(int.class).newInstance(m9 ? 2 : 1);
+        // Xiaomi local processor IDs: M3 uses nativeProcessGray, M9 and M10-R use nativeProcessRgb.
+        var instance = processor.getConstructor(int.class).newInstance(switch (film) {
+            case "M3" -> 1;
+            case "M9" -> 2;
+            case "M10R" -> 3;
+            default -> throw new IllegalArgumentException(film);
+        });
         try {
             if (!Boolean.TRUE.equals(init.invoke(instance, (Object) null))) return null;
             return (Bitmap) apply.invoke(instance, bitmap);

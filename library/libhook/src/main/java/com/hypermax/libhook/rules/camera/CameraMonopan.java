@@ -2,6 +2,9 @@
 package com.hypermax.libhook.rules.camera;
 
 import android.app.Activity;
+import android.hardware.camera2.CaptureResult;
+import android.os.Build;
+import android.os.SystemClock;
 import android.view.SurfaceControl;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
@@ -15,6 +18,7 @@ import android.os.Parcel;
 import android.os.ParcelFileDescriptor;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.media.MediaScannerConnection;
 import android.media.ExifInterface;
 import java.io.File;
@@ -37,12 +41,23 @@ public final class CameraMonopan extends BaseHook {
     static final String ACTION = "com.hypermax.legend.RENDER";
     static final String SERVICE = "com.miui.mediaeditor.service.EditorService";
     private static final String TAG = "HyperMax.Legend";
+    private record Shot(String film, byte[] lut) {}
+    private volatile Shot currentShot = new Shot(null, null);
+    private Method saveExif, setExifBytes;
     private Method saved, thumbnail, update, moduleInit, filmMode;
     private volatile WeakReference<Object> updater = new WeakReference<>(null);
 
     @Override protected boolean useDexKit() { return true; }
 
     @Override protected boolean initDexKit() {
+        saveExif = optionalMember("LegendExifSave", bridge -> bridge.findMethod(FindMethod.create().matcher(
+            MethodMatcher.create().usingStrings("Failed to save new file. Original file is stored in ")
+                .paramCount(0).returnType(void.class))).singleOrNull());
+        if (saveExif != null) {
+            setExifBytes = optionalMember("LegendExifBytes", bridge -> bridge.findMethod(FindMethod.create().matcher(
+                MethodMatcher.create().declaredClass(saveExif.getDeclaringClass().getName())
+                    .paramTypes(String.class, byte[].class).returnType(void.class))).singleOrNull());
+        }
         moduleInit = optionalMember("M3ModuleInit", bridge -> bridge.findMethod(FindMethod.create().matcher(
             MethodMatcher.create().usingStrings("onCreate: moduleIndex->%d, cameraId->%d@%s")
                 .paramCount(0))).singleOrNull());
@@ -70,7 +85,7 @@ public final class CameraMonopan extends BaseHook {
         var title = findMethodExactIfExists(base, "generatePhotoTitle");
         if (title == null) return;
         // Snapshot the film at shutter time. Cancelled captures never send a save callback.
-        var pending = new LruCache<String, String>(32);
+        var pending = new LruCache<String, Shot>(32);
         var worker = Executors.newSingleThreadExecutor();
         hookMethod(update, new IMethodHook() {
             @Override public void after(HookParam param) {
@@ -81,8 +96,10 @@ public final class CameraMonopan extends BaseHook {
             @Override public void after(HookParam param) {
                 if (!module.isInstance(param.getThisObject()) || !(param.getResult() instanceof String name)) return;
                 String film = selectedFilm();
-                if ("M3".equals(film) || "M9".equals(film)) {
-                    pending.put(name, film);
+                Shot preview = currentShot;
+                byte[] lut = java.util.Objects.equals(film, preview.film) ? preview.lut : null;
+                if ("M3".equals(film) || "M9".equals(film) || ("M10R".equals(film) && lut != null)) {
+                    pending.put(name, new Shot(film, lut));
                     Log.d(TAG, film + " shutter");
                 } else pending.remove(name);
             }
@@ -91,8 +108,9 @@ public final class CameraMonopan extends BaseHook {
             @Override public void after(HookParam param) {
                 Object[] args = param.getArgs();
                 if ((boolean) args[1] || (boolean) args[4] || !(args[0] instanceof Uri uri) || !(args[2] instanceof String name)) return;
-                String film = pending.remove(name);
-                if (film == null) return;
+                Shot shot = pending.remove(name);
+                if (shot == null) return;
+                String film = shot.film;
                 Log.d(TAG, film + " photo saved");
                 Context context = EzXposed.getAppContext();
                 worker.execute(() -> {
@@ -106,7 +124,7 @@ public final class CameraMonopan extends BaseHook {
                                     Log.w(TAG, "Enable HyperMax in the editor scope");
                                     return;
                                 }
-                                replace(context, binder, uri, name, film, data, reply);
+                                replace(context, binder, uri, name, shot, data, reply);
                             } catch (RemoteException | IOException | RuntimeException e) {
                                 Log.w(TAG, film + " service failed", e);
                             } finally {
@@ -131,8 +149,9 @@ public final class CameraMonopan extends BaseHook {
         });
     }
 
-    private void replace(Context context, IBinder binder, Uri uri, String name, String film, Parcel data, Parcel reply)
+    private void replace(Context context, IBinder binder, Uri uri, String name, Shot shot, Parcel data, Parcel reply)
         throws IOException, RemoteException {
+        String film = shot.film;
         File original;
         try (var cursor = context.getContentResolver().query(uri, new String[]{"_data"}, null, null, null)) {
             if (cursor == null || !cursor.moveToFirst()) return;
@@ -140,6 +159,7 @@ public final class CameraMonopan extends BaseHook {
         }
         if (!original.getName().equalsIgnoreCase(name + ".jpg")) return;
         long modified = original.lastModified(), length = original.length();
+        Rect badge = null;
         File temp = File.createTempFile(".hm-legend-", ".jpg", original.getParentFile());
         try {
             try (var fd = ParcelFileDescriptor.open(temp, ParcelFileDescriptor.MODE_WRITE_ONLY)) {
@@ -147,9 +167,11 @@ public final class CameraMonopan extends BaseHook {
                 data.writeTypedObject(uri, 0);
                 data.writeTypedObject(fd, 0);
                 data.writeString(film);
+                if (!"M3".equals(film)) data.writeByteArray(shot.lut);
                 if (!binder.transact(IBinder.FIRST_CALL_TRANSACTION, data, reply, 0)) return;
                 reply.readException();
                 if (!reply.readBoolean()) return;
+                if ("M3".equals(film) && reply.dataAvail() > 0) badge = reply.readTypedObject(Rect.CREATOR);
             }
             var source = new ExifInterface(original.getPath());
             var result = new ExifInterface(temp.getPath());
@@ -159,6 +181,30 @@ public final class CameraMonopan extends BaseHook {
                 if (value != null) result.setAttribute(tag, value);
             }
             result.saveAttributes();
+            // Android's EXIF writer discards Xiaomi's private tags. Write legendmode last,
+            // before publishing the JPEG, so Gallery can index its native Leica badge.
+            if (setExifBytes != null) {
+                try {
+                    var exif = saveExif.getDeclaringClass().getConstructor(String.class).newInstance(temp.getPath());
+                    if ("M10R".equals(film)) {
+                        // V1 legendmode only supports M9 and M3. Xiaomi V2 uses a big-endian MakerNote.
+                        var note = java.nio.ByteBuffer.allocate(48);
+                        note.put("Xiaomi".getBytes(java.nio.charset.StandardCharsets.US_ASCII)).put((byte) 0).put((byte) 1);
+                        note.putShort((short) 0x4d4d).putShort((short) 3);
+                        // MomentVersion, MomentType (Leica), MomentSubMode (M10-R).
+                        int[] values = {2, 1, 3};
+                        for (int i = 0; i < values.length; i++) {
+                            note.putShort((short) (0x30 + i)).putShort((short) 4).putInt(1).putInt(values[i]);
+                        }
+                        setExifBytes.invoke(exif, "MakerNote", note.array());
+                    } else {
+                        setExifBytes.invoke(exif, "legendmode", new byte[]{(byte) ("M3".equals(film) ? 2 : 1)});
+                    }
+                    saveExif.invoke(exif);
+                } catch (ReflectiveOperationException e) {
+                    Log.w(TAG, "Cannot write Leica moment metadata", e);
+                }
+            }
             var options = new BitmapFactory.Options();
             options.inJustDecodeBounds = true;
             BitmapFactory.decodeFile(original.getPath(), options);
@@ -171,7 +217,7 @@ public final class CameraMonopan extends BaseHook {
             var check = BitmapFactory.decodeFile(temp.getPath(), options);
             if (check == null) throw new IOException("Invalid output JPEG");
             try {
-                if ("M3".equals(film)) verifyMonochrome(check);
+                if ("M3".equals(film)) verifyMonochrome(check, badge, options.inSampleSize);
             } finally {
                 check.recycle();
             }
@@ -198,8 +244,11 @@ public final class CameraMonopan extends BaseHook {
         }
     }
 
-    private static void verifyMonochrome(android.graphics.Bitmap check) throws IOException {
+    private static void verifyMonochrome(android.graphics.Bitmap check, Rect badge, int sample) throws IOException {
+        // Allow one sampled JPEG block for chroma bleed along the edge of the red badge.
+        if (badge != null) badge.inset(-sample, -sample);
         for (int y = 0; y < check.getHeight(); y++) for (int x = 0; x < check.getWidth(); x++) {
+            if (badge != null && badge.contains(x * sample, y * sample)) continue;
             int p = check.getPixel(x, y);
             if (Math.abs(Color.red(p) - Color.green(p)) > 4 || Math.abs(Color.blue(p) - Color.green(p)) > 4)
                 throw new IOException("M3 output still in color");
@@ -215,7 +264,7 @@ public final class CameraMonopan extends BaseHook {
         return field.get(owner);
     }
 
-    private static String selectedFilm() {
+    static String selectedFilm() {
         var prefs = EzXposed.getAppContext().getSharedPreferences("camera_settings_simple_mode_local_0", Context.MODE_PRIVATE);
         return prefs.getString("pref_legendary_mode_key", null);
     }
@@ -230,22 +279,78 @@ public final class CameraMonopan extends BaseHook {
         class Preview implements SurfaceHolder.Callback {
             private WeakReference<SurfaceView> view = new WeakReference<>(null);
             private boolean mono;
+            private byte[] classic;
+            private LegendProfile profile;
+            private CaptureResult.Key<?> luxKey, cctKey;
+            private volatile long nextSample;
 
-            void attach(Activity owner, boolean enabled) {
+            void sample(CaptureResult result) {
+                if (!"M9".equals(currentShot.film) || profile == null || SystemClock.elapsedRealtime() < nextSample) return;
+                nextSample = SystemClock.elapsedRealtime() + 250;
+                try {
+                    if (luxKey == null || cctKey == null) {
+                        for (var key : result.getKeys()) {
+                            switch (key.getName()) {
+                                case "org.quic.camera2.statsconfigs.AECLuxIndex" -> luxKey = key;
+                                case "org.quic.camera2.statsconfigs.AWBFrameControlCCT" -> cctKey = key;
+                            }
+                        }
+                        if (luxKey == null || cctKey == null) {
+                            Log.d(TAG, "M9 using base profile without exposure metadata");
+                            nextSample = Long.MAX_VALUE;
+                            return;
+                        }
+                    }
+                    if (!(result.get(luxKey) instanceof float[] lux) || lux.length == 0
+                        || !(result.get(cctKey) instanceof int[] cct) || cct.length == 0) return;
+                    byte[] lut = profile.select(lux[0], cct[0]);
+                    if (!Arrays.equals(lut, currentShot.lut)) {
+                        EzXposed.getAppContext().getMainExecutor().execute(() -> {
+                            if (!"M9".equals(currentShot.film)) return;
+                            currentShot = new Shot("M9", lut);
+                            apply();
+                        });
+                    }
+                } catch (RuntimeException e) {
+                    nextSample = Long.MAX_VALUE;
+                    Log.w(TAG, "M9 exposure metadata unavailable", e);
+                }
+            }
+
+            void attach(Activity owner, String film) {
                 int id = owner.getResources().getIdentifier("preview_surface_view", "id", owner.getPackageName());
                 if (!(owner.findViewById(id) instanceof SurfaceView surface)) return;
-                if (view.get() != surface) {
+                SurfaceView previous = view.get();
+                if (previous != surface) {
+                    if (previous != null) previous.getHolder().removeCallback(this);
                     view = new WeakReference<>(surface);
                     surface.getHolder().addCallback(this);
                     mono = false;
+                    currentShot = new Shot(null, null);
                 }
-                set(enabled);
+                set(film);
             }
 
-            void set(boolean enabled) {
-                if (mono == enabled) return;
-                mono = enabled;
+            void set(String film) {
+                if (java.util.Objects.equals(currentShot.film, film)) return;
+                boolean m9 = "M9".equals(film), m10 = "M10R".equals(film);
+                if ((m9 && profile == null) || (m10 && classic == null)) {
+                    String asset = m9 ? LegendProfile.M9 : LegendProfile.M10R;
+                    try (var stream = EzXposed.getModuleRes().getAssets().open(asset)) {
+                        var loaded = new LegendProfile(stream);
+                        // All M10-R preview bands contain the same cube.
+                        if (m10) classic = loaded.select(0, 0);
+                        else profile = loaded;
+                    } catch (IOException | RuntimeException e) {
+                        Log.w(TAG, film + " profile unavailable", e);
+                    }
+                }
+                nextSample = 0;
+                byte[] lut = m10 ? classic : m9 && profile != null ? profile.select(0, 0) : null;
+                mono = "M3".equals(film);
+                currentShot = new Shot(film, lut);
                 apply();
+                Log.d(TAG, "Preview film=" + film + " LUT=" + (lut != null));
             }
 
             private void apply() {
@@ -258,27 +363,39 @@ public final class CameraMonopan extends BaseHook {
                 try (var transaction = new SurfaceControl.Transaction()) {
                     transform.invoke(transaction, surface.getSurfaceControl(), matrix, new float[3]);
                     // Force client composition on devices whose display overlay skips the RGB matrix.
-                    if (radius != null) radius.invoke(transaction, surface.getSurfaceControl(), mono ? 1f : 0f);
+                    byte[] currentLut = currentShot.lut;
+                    if ((profile != null || classic != null) && Build.VERSION.SDK_INT >= 36) {
+                        transaction.setLuts(surface.getSurfaceControl(),
+                            currentLut == null ? null : LegendProfile.preview(currentLut));
+                    }
+                    if (radius != null) radius.invoke(transaction, surface.getSurfaceControl(),
+                        mono || currentLut != null ? 1f : 0f);
                     transaction.apply();
-                    Log.d(TAG, "M3 preview mono=" + mono);
                 } catch (ReflectiveOperationException | RuntimeException e) {
                     Log.w(TAG, "Preview transform unavailable", e);
                 }
             }
 
             @Override public void surfaceCreated(SurfaceHolder holder) {
-                if (mono && view.get() != null && view.get().getHolder() == holder) apply();
+                if ((mono || currentShot.lut != null) && view.get() != null && view.get().getHolder() == holder) apply();
             }
             @Override public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {}
             @Override public void surfaceDestroyed(SurfaceHolder holder) {}
         }
         var preview = new Preview();
+        var metadata = findMethodExactIfExists(moduleInit.getDeclaringClass(), "onPreviewMetaDataUpdate", CaptureResult.class);
+        if (metadata != null) hookMethod(metadata, new IMethodHook() {
+            @Override public void after(HookParam param) {
+                if (legendary.isInstance(param.getThisObject()) && param.getArgs()[0] instanceof CaptureResult result)
+                    preview.sample(result);
+            }
+        });
         hookMethod(moduleInit, new IMethodHook() {
             @Override public void after(HookParam param) {
                 try {
                     Activity owner = (Activity) activity.invoke(param.getThisObject());
-                    boolean enabled = legendary.isInstance(param.getThisObject()) && "M3".equals(selectedFilm());
-                    if (owner != null) owner.runOnUiThread(() -> preview.attach(owner, enabled));
+                    String film = legendary.isInstance(param.getThisObject()) ? selectedFilm() : null;
+                    if (owner != null) owner.runOnUiThread(() -> preview.attach(owner, film));
                 } catch (ReflectiveOperationException e) {
                     Log.w(TAG, "Preview activity unavailable", e);
                 }
@@ -286,7 +403,7 @@ public final class CameraMonopan extends BaseHook {
         });
         hookMethod(filmMode, new IMethodHook() {
             @Override public void after(HookParam param) {
-                EzXposed.getAppContext().getMainExecutor().execute(() -> preview.set("M3".equals(selectedFilm())));
+                EzXposed.getAppContext().getMainExecutor().execute(() -> preview.set(selectedFilm()));
             }
         });
     }
