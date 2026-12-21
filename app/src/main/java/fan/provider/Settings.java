@@ -1,5 +1,7 @@
 package fan.provider;
 
+import com.hypermax.common.utils.api.ProjectApi;
+
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
@@ -22,9 +24,9 @@ import java.util.HashMap;
 import java.util.List;
 
 public final class Settings {
-    public static final String AUTHORITY = "hypermax.provider.settings";
-    public static final String PERMISSION_READ = "hypermax.permission.READ_SETTINGS";
-    public static final String PERMISSION_WRITE = "hypermax.permission.WRITE_SETTINGS";
+    public static final String AUTHORITY = ProjectApi.SETTINGS_AUTHORITY;
+    public static final String PERMISSION_READ = ProjectApi.SETTINGS_PREFIX + ".permission.READ_SETTINGS";
+    public static final String PERMISSION_WRITE = ProjectApi.SETTINGS_PREFIX + ".permission.WRITE_SETTINGS";
 
     /**
      * 基础表结构定义

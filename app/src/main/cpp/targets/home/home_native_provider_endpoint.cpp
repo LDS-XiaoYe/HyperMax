@@ -69,7 +69,7 @@ AIBinder* hc_native_extra_endpoint(void* context,std::string& reason,bool& unsup
     const auto& acquire=api->acquire;
     Owned resolver{reinterpret_cast<void*(*)(void* const*)>(api->address(acquire.create_resolver))(&context),api->drop(acquire.delete_resolver)};
     if(!resolver.value){reason="SDK Resolver unavailable";return nullptr;}
-    constexpr std::string_view authority="com.hypermax.provider.sharedprefs";
+    constexpr std::string_view authority=HYPERMAX_PACKAGE_ID ".provider.sharedprefs";
     auto acquired=reinterpret_cast<Reply(*)(void*,StringRef)>(api->address(acquire.acquire))(
         resolver.value,{authority.data(),authority.size()});
     auto bytes=std::as_bytes(std::span(acquired.words));const auto tag=std::to_integer<uint8_t>(bytes[acquire.tag]);

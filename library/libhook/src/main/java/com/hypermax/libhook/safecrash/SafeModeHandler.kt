@@ -18,6 +18,8 @@
  */
 package com.hypermax.libhook.safecrash
 
+import com.hypermax.common.utils.api.ProjectApi
+
 import android.app.ApplicationErrorReport
 import android.content.ComponentName
 import android.content.Context
@@ -49,7 +51,7 @@ object SafeModeHandler : ICrashHandler {
 
         return runCatching {
             val intent = Intent().apply {
-                component = ComponentName("com.hypermax", "com.hypermax.home.safemode.CrashActivity")
+                component = ComponentName(ProjectApi.mAppModulePkg, "com.hypermax.home.safemode.CrashActivity")
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
 
                 putExtra(CrashIntentContract.KEY_PKG_ALIAS, alias)

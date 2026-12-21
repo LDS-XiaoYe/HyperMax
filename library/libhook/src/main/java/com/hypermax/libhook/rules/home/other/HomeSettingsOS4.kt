@@ -18,6 +18,8 @@
 */
 package com.hypermax.libhook.rules.home.other
 
+import com.hypermax.common.utils.api.ProjectApi
+
 import android.app.Activity
 import android.content.ContentResolver
 import android.database.ContentObserver
@@ -51,17 +53,17 @@ object HomeSettingsOS4 : BaseHook() {
     }
 
     private val titleSizeUri = Uri.parse(
-        "content://com.hypermax.provider.sharedprefs/integer/prefs_key_home_title_font_size/12"
+        ProjectApi.PREFS_URI + "/integer/prefs_key_home_title_font_size/12"
     )
     private val titleColorUri = Uri.parse(
-        "content://com.hypermax.provider.sharedprefs/integer/prefs_key_home_title_title_color/-1"
+        ProjectApi.PREFS_URI + "/integer/prefs_key_home_title_title_color/-1"
     )
-    private val titleColorOverrideUri = "content://com.hypermax.provider.sharedprefs/boolean/prefs_key_home_title_title_color_enable/"
+    private val titleColorOverrideUri = ProjectApi.PREFS_URI + "/boolean/prefs_key_home_title_title_color_enable/"
     private val drawerTitleSizeUri = Uri.parse(
-        "content://com.hypermax.provider.sharedprefs/integer/prefs_key_home_drawer_title_font_size/12"
+        ProjectApi.PREFS_URI + "/integer/prefs_key_home_drawer_title_font_size/12"
     )
     private val titleChangesUri = Uri.parse(
-        "content://com.hypermax.provider.sharedprefs/pref"
+        ProjectApi.PREFS_URI + "/pref"
     )
     private var titleObserver: ContentObserver? = null
 

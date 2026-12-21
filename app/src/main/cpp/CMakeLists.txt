@@ -84,6 +84,7 @@ if(HYPERCEILER_DOCK_NATIVE_MOTION)
     target_compile_definitions(HyperMaxNative PRIVATE HYPERCEILER_DOCK_NATIVE_MOTION=1)
 endif()
 
+target_compile_definitions(HyperMaxNative PRIVATE HYPERMAX_PACKAGE_ID="${HYPERMAX_PACKAGE_ID}")
 target_include_directories(HyperMaxNative PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
 # The launcher scans the Dart image during startup. Keep debug symbols,

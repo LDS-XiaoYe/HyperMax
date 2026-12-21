@@ -18,6 +18,8 @@
  */
 package fan.provision;
 
+import com.hypermax.common.utils.api.ProjectApi;
+
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
@@ -161,7 +163,7 @@ public class ProvisionAnimHelper {
         if (mContext != null) {
             mContext.registerReceiver(mReceiver, new IntentFilter("fan.action.PROVISION_ANIM_END"), Context.RECEIVER_EXPORTED);
             Intent intent = new Intent("fan.intent.action.OOBSERVICE");
-            intent.setPackage("com.hypermax");
+            intent.setPackage(ProjectApi.mAppModulePkg);
             mContext.bindService(intent, mConnection, 1);
         } else {
             ModuleLog.e(TAG, "registerAnimService context is null");

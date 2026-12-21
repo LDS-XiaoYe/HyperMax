@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 package com.hypermax.libhook.rules.home.gesture;
 
+import com.hypermax.common.utils.api.ProjectApi;
+
 import android.app.ActivityManager;
 import android.content.Context;
 import android.database.Cursor;
@@ -17,7 +19,7 @@ import java.util.List;
 public final class HomeQuickSwitchOS4 {
     public static final int TRANSACTION = 0x00484351;
     public static final int ACK = 0x48435131;
-    private static final Uri PREFS = Uri.parse("content://com.hypermax.provider.sharedprefs/home_gestures");
+    private static final Uri PREFS = Uri.parse(ProjectApi.PREFS_URI + "/home_gestures");
     private static long lastSwitch;
     private static long lastShake = -750;
 

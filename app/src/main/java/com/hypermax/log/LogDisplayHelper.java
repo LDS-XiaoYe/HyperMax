@@ -18,6 +18,8 @@
  */
 package com.hypermax.log;
 
+import com.hypermax.common.utils.api.ProjectApi;
+
 import androidx.annotation.ColorRes;
 import androidx.annotation.NonNull;
 
@@ -25,7 +27,7 @@ import com.hypermax.R;
 
 public final class LogDisplayHelper {
 
-    private static final String APP_PACKAGE = "com.hypermax";
+    private static final String APP_PACKAGE = ProjectApi.mAppModulePkg;
     public static final String OTHER_TAG_VALUE = "Other";
     private static final String META_PREFIX = "[[HC_META uidPid=";
     private static final String META_SUFFIX = "]] ";

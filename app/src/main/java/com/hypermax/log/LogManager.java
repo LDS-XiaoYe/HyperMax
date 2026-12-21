@@ -44,6 +44,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.text.SimpleDateFormat;
+import com.hypermax.BuildConfig;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
@@ -70,8 +72,8 @@ public class LogManager {
     private static final String SCOPES_FILE_NAME = "scopes.txt";
     private static final String LOG_CONFIG_FILE_NAME = "log_config_v2";
     private static final String APP_LOGGER_NAME = "HyperCeilerApp";
-    private static final String APP_EXPORT_MODULE_PREFIX = "[com.hypermax,App] ";
-    private static final String FILTERED_EXPORT_MODULE_PREFIX = "[com.hypermax,HyperCeiler] ";
+    private static final String APP_EXPORT_MODULE_PREFIX = "[" + BuildConfig.APPLICATION_ID + ",App] ";
+    private static final String FILTERED_EXPORT_MODULE_PREFIX = "[" + BuildConfig.APPLICATION_ID + ",HyperCeiler] ";
     private static final String PAGE_MARKER_PREFIX = "----part ";
     private static final String PAGE_MARKER_SUFFIX = " start----";
     private static final long EXPORT_PAGE_SIZE_BYTES = 4L * 1024 * 1024;

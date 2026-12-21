@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 package com.hypermax.libhook.rules.home.gesture;
 
+import com.hypermax.common.utils.api.ProjectApi;
+
 import android.app.Activity;
 import android.app.Application;
 import android.app.KeyguardManager;
@@ -24,8 +26,8 @@ import com.hypermax.common.log.ModuleLog;
 /** OS4 launcher sensor lifecycle. The framework broker still executes the configured action. */
 public final class HomeShakeOS4 implements Application.ActivityLifecycleCallbacks, SensorEventListener {
     private static final String TAG = "HyperMax.HomeGesture";
-    private static final Uri PREFS = Uri.parse("content://com.hypermax.provider.sharedprefs/home_gestures");
-    private static final Uri ROOT = Uri.parse("content://com.hypermax.provider.sharedprefs");
+    private static final Uri PREFS = Uri.parse(ProjectApi.PREFS_URI + "/home_gestures");
+    private static final Uri ROOT = Uri.parse(ProjectApi.PREFS_URI);
     private static boolean installed;
 
     private final Application app;

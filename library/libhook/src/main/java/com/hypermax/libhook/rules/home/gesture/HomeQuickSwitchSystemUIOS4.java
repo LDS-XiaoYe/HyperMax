@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 package com.hypermax.libhook.rules.home.gesture;
 
+import com.hypermax.common.utils.api.ProjectApi;
+
 import android.app.Application;
 import android.content.Context;
 import android.database.ContentObserver;
@@ -32,7 +34,7 @@ import java.util.WeakHashMap;
 /** Coexists at the platform receiver and Shell cleanup boundary, not another module's hook entry. */
 public final class HomeQuickSwitchSystemUIOS4 extends BaseHook {
     private static final String TAG_LOG="HyperMax.QuickSystemUI";
-    private static final Uri ROOT=Uri.parse("content://com.hypermax.provider.sharedprefs");
+    private static final Uri ROOT=Uri.parse(ProjectApi.PREFS_URI);
     private final Object guard=new Object();
     private final Map<Object,HomeQuickSwitchState> receivers=new WeakHashMap<>();
     private final Map<Object,HomeQuickSwitchState> trackers=new IdentityHashMap<>();
@@ -97,7 +99,7 @@ public final class HomeQuickSwitchSystemUIOS4 extends BaseHook {
                 failure=first;
                 try {
                     String directory=system.getPackageManager()
-                        .getApplicationInfo("com.hypermax",0).nativeLibraryDir;
+                        .getApplicationInfo(ProjectApi.mAppModulePkg,0).nativeLibraryDir;
                     if(directory!=null&&!directory.isEmpty()) {
                         System.load(directory+"/libdexkit.so");
                         failure=null;

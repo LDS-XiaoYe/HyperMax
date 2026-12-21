@@ -1,5 +1,7 @@
 package com.hypermax.libhook.rules.systemui.navigation;
 
+import com.hypermax.common.utils.api.ProjectApi;
+
 import android.content.SharedPreferences;
 import android.content.Context;
 import android.database.ContentObserver;
@@ -28,7 +30,7 @@ public final class BackGestureWidthOS4 extends BaseHook {
     private volatile boolean closed;
     private Context context;
     private final AtomicLong request = new AtomicLong();
-    private static final Uri ROOT = Uri.parse("content://com.hypermax.provider.sharedprefs");
+    private static final Uri ROOT = Uri.parse(ProjectApi.PREFS_URI);
     private static final Uri WIDTH = Uri.withAppendedPath(ROOT, "integer/prefs_key_home_navigation_back_area_width/100");
     private final Handler main = new Handler(Looper.getMainLooper());
     @Override public void init() {

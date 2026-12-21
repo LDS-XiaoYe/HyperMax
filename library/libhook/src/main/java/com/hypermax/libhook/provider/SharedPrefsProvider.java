@@ -18,6 +18,8 @@
  */
 package com.hypermax.libhook.provider;
 
+import com.hypermax.common.utils.api.ProjectApi;
+
 import android.content.ContentProvider;
 import android.content.ContentValues;
 import android.content.Context;
@@ -46,7 +48,7 @@ import java.util.Set;
 
 public class SharedPrefsProvider extends ContentProvider {
 
-    public static final String AUTHORITY = "com.hypermax.provider.sharedprefs";
+    public static final String AUTHORITY = ProjectApi.PREFS_AUTHORITY;
     private static final UriMatcher uriMatcher = new UriMatcher(UriMatcher.NO_MATCH);
 
     /** Dock geometry snapshot kinds, see {@link #DOCK_GEOMETRY_KEYS}. */

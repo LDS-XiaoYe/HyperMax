@@ -1,13 +1,15 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 package com.hypermax.log;
 
+import com.hypermax.common.utils.api.ProjectApi;
+
 /** Framework-side APK failures happen before the module can emit its own logs. */
 final class LspdLoadFailure {
     private LspdLoadFailure() {}
 
     static boolean matches(String header) {
         // Require our APK path, not another module mentioning HyperCeiler in a message.
-        if (header == null || !header.contains("/com.hypermax-")
+        if (header == null || !header.contains("/" + ProjectApi.mAppModulePkg + "-")
             || !header.contains("/base.apk")) return false;
         return header.contains("Unable to open '") || header.contains("Failed to open APK '")
             || header.contains("failed to parse ") || header.contains("Failed to parse ");

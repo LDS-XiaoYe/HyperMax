@@ -18,6 +18,8 @@
 */
 package com.hypermax.libhook.rules.home.dock
 
+import com.hypermax.common.utils.api.ProjectApi
+
 import android.content.Context
 import android.content.pm.PackageManager
 import com.hypermax.common.log.ModuleLog as Log
@@ -171,6 +173,6 @@ internal class DockGlassProcessGuard {
     fun close() { closed = true; policy.clear() }
 
     private companion object {
-        const val PACKAGE_NAME = "com.hypermax"
+        const val PACKAGE_NAME = ProjectApi.mAppModulePkg
     }
 }

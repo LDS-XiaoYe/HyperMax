@@ -1,5 +1,7 @@
 package com.hypermax.common.utils;
 
+import com.hypermax.common.utils.api.ProjectApi;
+
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -16,7 +18,7 @@ import java.util.Map;
 public final class AppSettingsStore {
 
     private static final String TAG = "AppSettingsStore";
-    private static final Uri GLOBAL_URI = Uri.parse("content://hypermax.provider.settings/global");
+    private static final Uri GLOBAL_URI = Uri.parse("content://" + ProjectApi.SETTINGS_AUTHORITY + "/global");
     private static final String COLUMN_NAME = "name";
     private static final String COLUMN_VALUE = "value";
 

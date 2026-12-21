@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 package com.hypermax.libhook.rules.home.gesture;
 
+import com.hypermax.common.utils.api.ProjectApi;
+
 import android.content.Context;
 import android.os.Binder;
 import android.os.Handler;
@@ -15,7 +17,7 @@ import java.util.Objects;
 
 /** Real view geometry stays with its owner, recognition can consume one coherent snapshot elsewhere. */
 final class HomeExtraGestureEndpointOS4 extends Binder {
-    private static final Uri PROVIDER=Uri.parse("content://com.hypermax.provider.sharedprefs");
+    private static final Uri PROVIDER=Uri.parse(ProjectApi.PREFS_URI);
     private final Context context;
     private final Handler worker;
     private final Handler main;

@@ -211,7 +211,7 @@ std::unique_ptr<Client> Client::open(void* context,std::string& reason,Failure* 
         state->api->drop(contract.delete_resolver)};
     if(!state->resolver.value){reason="Resolver unavailable";return {};}
     const std::string_view authority=destination==Destination::glass
-        ?"com.hypermax.provider.homeglass":"com.hypermax.provider.sharedprefs";
+        ?HYPERMAX_PACKAGE_ID ".provider.homeglass":HYPERMAX_PACKAGE_ID ".provider.sharedprefs";
     auto reply=reinterpret_cast<Reply(*)(void*,StringRef)>(state->api->address(contract.acquire))(
         state->resolver.value,{authority.data(),authority.size()});
     const auto bytes=std::as_bytes(std::span(reply.words));const auto tag=std::to_integer<uint8_t>(bytes[contract.tag]);

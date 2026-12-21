@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package com.hypermax.libhook.rules.camera;
 
+import com.hypermax.common.utils.api.ProjectApi;
+
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -103,7 +105,7 @@ public final class LocalMonopan extends BaseHook {
         hookMethod(create, new IMethodHook() {
             @Override public void after(HookParam param) {
                 Activity activity = (Activity) param.getThisObject();
-                if (!"com.hypermax".equals(activity.getCallingPackage())) return;
+                if (!ProjectApi.mAppModulePkg.equals(activity.getCallingPackage())) return;
                 Intent request = activity.getIntent();
                 String mode = request.getStringExtra("com.hypermax.M3");
                 if (!"test".equals(mode) && !"render".equals(mode)) return;

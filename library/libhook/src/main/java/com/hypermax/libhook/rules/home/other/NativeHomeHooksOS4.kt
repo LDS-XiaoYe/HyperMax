@@ -18,6 +18,8 @@
 */
 package com.hypermax.libhook.rules.home.other
 
+import com.hypermax.common.utils.api.ProjectApi
+
 import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Bundle
@@ -96,7 +98,7 @@ object NativeHomeHooksOS4 {
     private const val BACK_HEIGHT_KEY = "prefs_key_home_navigation_back_area_height"
     private const val BACK_WIDTH_KEY = "prefs_key_home_navigation_back_area_width"
     private const val LIBRARY_FILE = "libHyperMaxNative.so"
-    private const val PACKAGE = "com.hypermax"
+    private const val PACKAGE = ProjectApi.mAppModulePkg
     private const val LAUNCHER_PACKAGE = "com.miui.home"
 
     private val loadGate = Any()
@@ -121,7 +123,7 @@ object NativeHomeHooksOS4 {
     private var libraryLoaded = false
     private var preferencesRecoveryPending = false
     private var preferencesRecoveryRunning = false
-    private val diagnosticsUri = Uri.parse("content://com.hypermax.provider.sharedprefs")
+    private val diagnosticsUri = Uri.parse(ProjectApi.PREFS_URI)
     // SharedPreferences may hold listeners weakly. Keep the listener alive with this process.
     private val dockEnabledListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         // PrefsBridge wraps its read/write keys, but raw preference callbacks use the stored key.

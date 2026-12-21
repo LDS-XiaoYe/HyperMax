@@ -46,7 +46,6 @@ android {
     buildToolsVersion = "37.0.0"
 
     defaultConfig {
-        applicationId = namespace
         minSdk = 35
         targetSdk = 37
         versionCode = gitVersionCode
@@ -80,6 +79,24 @@ android {
         }
     }
 
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("original") {
+            dimension = "distribution"
+            applicationId = "com.hypermax"
+            manifestPlaceholders["settingsPrefix"] = "hypermax"
+        }
+        create("repository") {
+            dimension = "distribution"
+            applicationId = providers.gradleProperty("repositoryApplicationId").get()
+            manifestPlaceholders["settingsPrefix"] = applicationId!!
+        }
+        configureEach {
+            resValue("string", "module_application_id", applicationId!!)
+            externalNativeBuild.cmake.arguments += "-DHYPERMAX_PACKAGE_ID=$applicationId"
+        }
+    }
+
     externalNativeBuild {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")
@@ -87,6 +104,7 @@ android {
     }
 
     buildFeatures {
+        resValues = true
         compose = true
         aidl = true
         buildConfig = true
@@ -163,7 +181,7 @@ android {
 
         create("beta") {
             applyBase()
-            configSigning()
+            if (providers.gradleProperty("ciUnsignedRelease").orNull != "true") configSigning()
             buildConfigField("String", "GIT_HASH", "\"$gitHashLong\"")
             versionNameSuffix = "-$dateSuffix"
         }
@@ -194,7 +212,7 @@ afterEvaluate {
             .firstOrNull { it.contains("assemble", ignoreCase = true) }
             ?.substringAfterLast(":")
             ?.replace("assemble", "", ignoreCase = true)
-            ?.lowercase() ?: "debug"
+            ?.lowercase()?.removePrefix("original")?.removePrefix("repository") ?: "debug"
         val suffix = android.buildTypes.findByName(buildTypeName)?.versionNameSuffix ?: ""
         archivesName.set("$apkId-${android.defaultConfig.versionName}$suffix")
     }

@@ -10,8 +10,6 @@ android {
 
     defaultConfig {
         minSdk = 35
-
-        buildConfigField("String", "APP_MODULE_ID", "\"com.hypermax\"")
     }
 
     buildFeatures {

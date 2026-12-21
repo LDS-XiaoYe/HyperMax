@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 package com.hypermax.libhook.rules.home.dock;
 
+import com.hypermax.common.utils.api.ProjectApi;
+
 import android.content.BroadcastReceiver;
 import android.content.ContentResolver;
 import android.content.Context;
@@ -79,7 +81,7 @@ public final class HomeLayoutNativeEndpointOS4 {
      * pulls those values into a cache so that the launcher's synchronous transaction never waits
      * on a binder call. A refresh can start the module app, so idle refreshes must be sparse.
      */
-    private static final String PREFS_AUTHORITY = "com.hypermax.provider.sharedprefs";
+    private static final String PREFS_AUTHORITY = ProjectApi.PREFS_AUTHORITY;
     private static final String PREFS_CHANGES_URI = "content://" + PREFS_AUTHORITY + "/pref";
     // ContentObserver pushes preference writes immediately; periodic fallback only runs when
     // observer registration is unavailable, avoiding waking the module app every 1.5s while idle.
@@ -99,7 +101,7 @@ public final class HomeLayoutNativeEndpointOS4 {
     private static volatile long lastPkgCheckAtNanos;
     private static volatile boolean lastPkgEnabled = true;
     private static final long PKG_CHECK_INTERVAL_NANOS = 2_000_000_000L;
-    private static final String MODULE_PACKAGE = "com.hypermax";
+    private static final String MODULE_PACKAGE = ProjectApi.mAppModulePkg;
     private static long refreshEpoch;
     private static long notificationVersion;
     private static volatile boolean acceptsRetryRequests;

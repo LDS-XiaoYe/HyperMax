@@ -18,6 +18,8 @@
 */
 package com.hypermax.libhook.rules.home.dock
 
+import com.hypermax.common.utils.api.ProjectApi
+
 import android.content.Context
 import android.database.Cursor
 import android.database.ContentObserver
@@ -102,7 +104,7 @@ internal class DockGlassClient(private val rendererBroker: DockGlassRendererBrok
     }
     private val worker by workerDelegate
     private companion object {
-        val uri: Uri = Uri.parse("content://com.hypermax.provider.sharedprefs")
+        val uri: Uri = Uri.parse(ProjectApi.PREFS_URI)
 
         /** The settings key the unlock fly-in style lives under. */
         const val REVEAL_STYLE_KEY = "prefs_key_home_dock_unlock_style"

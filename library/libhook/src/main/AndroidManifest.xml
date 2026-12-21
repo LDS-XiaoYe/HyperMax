@@ -4,12 +4,12 @@
     <application>
         <provider
             android:name=".provider.HomeDockGlassProvider"
-            android:authorities="com.hypermax.provider.homeglass"
+            android:authorities="${applicationId}.provider.homeglass"
             android:process=":home_glass"
             android:exported="true" />
         <provider
             android:name=".provider.SharedPrefsProvider"
-            android:authorities="com.hypermax.provider.sharedprefs"
+            android:authorities="${applicationId}.provider.sharedprefs"
             android:defaultToDeviceProtectedStorage="true"
             android:directBootAware="true"
             android:exported="true"

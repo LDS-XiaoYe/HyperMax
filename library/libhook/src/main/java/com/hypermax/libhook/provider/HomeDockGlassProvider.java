@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 package com.hypermax.libhook.provider;
 
+import com.hypermax.common.utils.api.ProjectApi;
+
 import android.app.Application;
 import android.content.ContentProvider;
 import android.content.ContentValues;
@@ -16,7 +18,7 @@ import org.lsposed.hiddenapibypass.HiddenApiBypass;
 
 /** Registered application process for the original HWUI material, outside SystemUI. */
 public final class HomeDockGlassProvider extends ContentProvider {
-    public static final String AUTHORITY = "com.hypermax.provider.homeglass";
+    public static final String AUTHORITY = ProjectApi.mAppModulePkg + ".provider.homeglass";
     private DockGlassHost host;
 
     public static boolean isProcess(Context context) {

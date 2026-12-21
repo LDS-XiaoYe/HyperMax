@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 package com.hypermax.libhook.rules.home.other;
 
+import com.hypermax.common.utils.api.ProjectApi;
+
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -24,7 +26,7 @@ import java.util.concurrent.atomic.AtomicLong;
 @Keep
 public final class HomeLayoutLocalRuntime {
     private static final String TAG = "HyperMax.HomeLocal";
-    private static final Uri PREFS = Uri.parse("content://com.hypermax.provider.sharedprefs");
+    private static final Uri PREFS = Uri.parse(ProjectApi.PREFS_URI);
     private static final long[] RETRY_MS = {500, 2_000, 10_000, 30_000};
     private static final AtomicBoolean registered = new AtomicBoolean();
     private static final AtomicBoolean attached = new AtomicBoolean();

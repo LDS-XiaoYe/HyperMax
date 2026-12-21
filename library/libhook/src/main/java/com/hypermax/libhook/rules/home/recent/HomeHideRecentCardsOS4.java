@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 package com.hypermax.libhook.rules.home.recent;
 
+import com.hypermax.common.utils.api.ProjectApi;
+
 import android.app.Application;
 import android.content.Context;
 import android.database.ContentObserver;
@@ -29,7 +31,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /** Filter the live Shell AIDL reply, not an OEM-named controller or the system task store. */
 public final class HomeHideRecentCardsOS4 extends BaseHook {
     private static final String TAG = "HyperMax.RecentsCards";
-    private static final Uri ROOT = Uri.parse("content://com.hypermax.provider.sharedprefs");
+    private static final Uri ROOT = Uri.parse(ProjectApi.PREFS_URI);
     private record Selection(Set<String> packages, int launcherAppId) {
         Selection { packages = Set.copyOf(packages); }
         boolean owns(int uid) { return uid >= 10000 && launcherAppId >= 10000 && uid % 100000 == launcherAppId; }

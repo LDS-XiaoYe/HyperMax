@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 package com.hypermax.libhook.rules.home.gesture;
 
+import com.hypermax.common.utils.api.ProjectApi;
+
 import android.app.Application;
 import android.app.Instrumentation;
 import android.app.KeyguardManager;
@@ -32,7 +34,7 @@ import java.lang.reflect.Method;
 /** Default-display OS4 gestures through a private platform monitor, never a guessed vendor hook. */
 public final class HomeExtraGesturesOS4 extends BaseHook {
     private static final String TAG_LOG="HyperMax.ExtraGesture";
-    private static final Uri ROOT=Uri.parse("content://com.hypermax.provider.sharedprefs");
+    private static final Uri ROOT=Uri.parse(ProjectApi.PREFS_URI);
     private final Handler main=new Handler(Looper.getMainLooper());
     private volatile boolean closed;
     private volatile int mask;

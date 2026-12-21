@@ -28,6 +28,12 @@ import com.hypermax.common.BuildConfig;
 public class ProjectApi {
     public static final String mAppModulePkg = BuildConfig.APP_MODULE_ID;
 
+    public static final String PREFS_AUTHORITY = mAppModulePkg + ".provider.sharedprefs";
+    public static final String PREFS_URI = "content://" + PREFS_AUTHORITY;
+    // The original settings provider predates the com.hypermax application ID.
+    public static final String SETTINGS_PREFIX = "com.hypermax".equals(mAppModulePkg) ? "hypermax" : mAppModulePkg;
+    public static final String SETTINGS_AUTHORITY = SETTINGS_PREFIX + ".provider.settings";
+
     public static String getBuildType() {
         switch (BuildConfig.BUILD_TYPE) {
             case "release" -> {

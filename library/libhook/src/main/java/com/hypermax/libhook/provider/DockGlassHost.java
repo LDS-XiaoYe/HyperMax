@@ -18,6 +18,8 @@
  */
 package com.hypermax.libhook.provider;
 
+import com.hypermax.common.utils.api.ProjectApi;
+
 import android.app.WallpaperColors;
 import android.app.WallpaperManager;
 import android.content.Context;
@@ -911,7 +913,7 @@ final class DockGlassHost {
             Object original = field.get(root);
             if (!(original instanceof String)) return false;
             String ownPackage = view.getContext().getPackageName();
-            if (!"com.hypermax".equals(ownPackage)
+            if (!ProjectApi.mAppModulePkg.equals(ownPackage)
                 && !"com.android.systemui".equals(ownPackage)) return false;
             // Instance field of OUR windowless ViewRoot only. Never alter static flags,
             // global settings, system properties, or another window's package/filter.
