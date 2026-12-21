@@ -8,9 +8,23 @@
         android:title="@string/palette_unlock"
         android:summary="@string/palette_description"
         android:defaultValue="false" />
-    <SwitchPreference
-        android:key="prefs_key_camera_legendary_moment"
-        android:title="@string/camera_legendary_moment"
-        android:summary="@string/camera_legendary_moment_desc"
-        android:defaultValue="false" />
+
+    <PreferenceCategory android:title="@string/camera_legendary_group">
+        <SwitchPreference
+            android:key="prefs_key_camera_legendary_moment"
+            android:title="@string/camera_legendary_moment"
+            android:summary="@string/camera_legendary_moment_desc"
+            android:defaultValue="false" />
+        <Preference
+            android:key="m10r_download"
+            app:isPreferenceVisible="false"
+            android:persistent="false"
+            android:title="@string/m10r_download"
+            android:summary="@string/m10r_download_desc" />
+        <Preference
+            android:key="m10r_uninstall"
+            app:isPreferenceVisible="false"
+            android:persistent="false"
+            android:title="@string/m10r_uninstall" />
+    </PreferenceCategory>
 </PreferenceScreen>

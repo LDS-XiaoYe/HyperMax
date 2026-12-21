@@ -30,3 +30,5 @@ __pycache__/
 # never something to publish. The lasting conclusions live in handover/ and .workbuddy/.
 tests/lsposed-log-*/
 
+/app/src/debug/assets/m10r.cert
+/app/src/main/assets/legend_m10r_icon.webp

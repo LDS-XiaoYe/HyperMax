@@ -41,7 +41,9 @@ public final class CameraMonopan extends BaseHook {
     static final String ACTION = "com.hypermax.legend.RENDER";
     static final String SERVICE = "com.miui.mediaeditor.service.EditorService";
     private static final String TAG = "HyperMax.Legend";
-    private record Shot(String film, byte[] lut) {}
+    private record Shot(String film, byte[] lut, boolean low) {
+        Shot(String film, byte[] lut) { this(film, lut, false); }
+    }
     private volatile Shot currentShot = new Shot(null, null);
     private Method saveExif, setExifBytes;
     private Method saved, thumbnail, update, moduleInit, filmMode;
@@ -99,7 +101,7 @@ public final class CameraMonopan extends BaseHook {
                 Shot preview = currentShot;
                 byte[] lut = java.util.Objects.equals(film, preview.film) ? preview.lut : null;
                 if ("M3".equals(film) || "M9".equals(film) || ("M10R".equals(film) && lut != null)) {
-                    pending.put(name, new Shot(film, lut));
+                    pending.put(name, "M10R".equals(film) ? preview : new Shot(film, lut));
                     Log.d(TAG, film + " shutter");
                 } else pending.remove(name);
             }
@@ -114,22 +116,33 @@ public final class CameraMonopan extends BaseHook {
                 Log.d(TAG, film + " photo saved");
                 Context context = EzXposed.getAppContext();
                 worker.execute(() -> {
+                    if ("M10R".equals(film)) {
+                        try {
+                            if (hasModelPack(context)) {
+                                replace(context, uri, name, shot, (source, target) -> {
+                                    renderClassic(context, source, target, shot.low);
+                                    return null;
+                                });
+                                return;
+                            }
+                        } catch (RemoteException | IOException | RuntimeException e) {
+                            Log.w(TAG, "M10-R render failed, keeping original", e);
+                            return;
+                        }
+                    }
                     var intent = new Intent(ACTION).setClassName("com.miui.mediaeditor", SERVICE);
                     var connection = new ServiceConnection() {
                         @Override public void onServiceConnected(ComponentName component, IBinder binder) {
-                            var data = Parcel.obtain();
-                            var reply = Parcel.obtain();
                             try {
                                 if (!ACTION.equals(binder.getInterfaceDescriptor())) {
                                     Log.w(TAG, "Enable HyperMax in the editor scope");
                                     return;
                                 }
-                                replace(context, binder, uri, name, shot, data, reply);
+                                replace(context, uri, name, shot,
+                                    (source, target) -> renderEditor(binder, uri, target, shot));
                             } catch (RemoteException | IOException | RuntimeException e) {
                                 Log.w(TAG, film + " service failed", e);
                             } finally {
-                                data.recycle();
-                                reply.recycle();
                                 context.unbindService(this);
                             }
                         }
@@ -149,7 +162,60 @@ public final class CameraMonopan extends BaseHook {
         });
     }
 
-    private void replace(Context context, IBinder binder, Uri uri, String name, Shot shot, Parcel data, Parcel reply)
+    private static final String MODEL_AUTHORITY = "com.hypermax.m10r.render";
+
+    private static boolean hasModelPack(Context context) {
+        var pm = context.getPackageManager();
+        var provider = pm.resolveContentProvider(MODEL_AUTHORITY, 0);
+        if (provider == null) return false;
+        if (!M10rPackage.NAME.equals(provider.packageName) ||
+            !M10rPackage.isTrusted(pm, EzXposed.getModuleRes().getAssets()))
+            throw new SecurityException("Untrusted M10-R model pack");
+        return true;
+    }
+
+    private static void renderClassic(Context context, File original, ParcelFileDescriptor target, boolean low)
+            throws IOException, RemoteException {
+        try (var client = context.getContentResolver().acquireUnstableContentProviderClient(MODEL_AUTHORITY);
+             var input = ParcelFileDescriptor.open(original, ParcelFileDescriptor.MODE_READ_ONLY)) {
+            if (client == null) throw new IOException("Model pack unavailable");
+            var args = new android.os.Bundle();
+            args.putParcelable("source", input);
+            args.putParcelable("target", target);
+            args.putBoolean("low", low);
+            var result = client.call("render", null, args);
+            if (result == null || !result.getBoolean("ok")) throw new IOException("Model rejected render");
+            Log.i(TAG, "M10-R model=" + (low ? "low" : "high"));
+        }
+    }
+
+    private interface Renderer {
+        Rect render(File original, ParcelFileDescriptor target) throws IOException, RemoteException;
+    }
+
+    private static Rect renderEditor(IBinder binder, Uri uri, ParcelFileDescriptor fd, Shot shot)
+            throws RemoteException, IOException {
+        String film = shot.film;
+        var data = Parcel.obtain();
+        var reply = Parcel.obtain();
+        try {
+            data.writeInterfaceToken(ACTION);
+            data.writeTypedObject(uri, 0);
+            data.writeTypedObject(fd, 0);
+            data.writeString(film);
+            if (!"M3".equals(film)) data.writeByteArray(shot.lut);
+            if (!binder.transact(IBinder.FIRST_CALL_TRANSACTION, data, reply, 0)) throw new IOException("Editor rejected render");
+            reply.readException();
+            if (!reply.readBoolean()) throw new IOException("Editor rejected render");
+            if ("M3".equals(film) && reply.dataAvail() > 0) return reply.readTypedObject(Rect.CREATOR);
+            return null;
+        } finally {
+            data.recycle();
+            reply.recycle();
+        }
+    }
+
+    private void replace(Context context, Uri uri, String name, Shot shot, Renderer renderer)
         throws IOException, RemoteException {
         String film = shot.film;
         File original;
@@ -163,15 +229,7 @@ public final class CameraMonopan extends BaseHook {
         File temp = File.createTempFile(".hm-legend-", ".jpg", original.getParentFile());
         try {
             try (var fd = ParcelFileDescriptor.open(temp, ParcelFileDescriptor.MODE_WRITE_ONLY)) {
-                data.writeInterfaceToken(ACTION);
-                data.writeTypedObject(uri, 0);
-                data.writeTypedObject(fd, 0);
-                data.writeString(film);
-                if (!"M3".equals(film)) data.writeByteArray(shot.lut);
-                if (!binder.transact(IBinder.FIRST_CALL_TRANSACTION, data, reply, 0)) return;
-                reply.readException();
-                if (!reply.readBoolean()) return;
-                if ("M3".equals(film) && reply.dataAvail() > 0) badge = reply.readTypedObject(Rect.CREATOR);
+                badge = renderer.render(original, fd);
             }
             var source = new ExifInterface(original.getPath());
             var result = new ExifInterface(temp.getPath());
@@ -285,7 +343,10 @@ public final class CameraMonopan extends BaseHook {
             private volatile long nextSample;
 
             void sample(CaptureResult result) {
-                if (!"M9".equals(currentShot.film) || profile == null || SystemClock.elapsedRealtime() < nextSample) return;
+                Shot shot = currentShot;
+                boolean classic = "M10R".equals(shot.film);
+                if (!classic && (!"M9".equals(shot.film) || profile == null)) return;
+                if (SystemClock.elapsedRealtime() < nextSample) return;
                 nextSample = SystemClock.elapsedRealtime() + 250;
                 try {
                     if (luxKey == null || cctKey == null) {
@@ -296,13 +357,20 @@ public final class CameraMonopan extends BaseHook {
                             }
                         }
                         if (luxKey == null || cctKey == null) {
-                            Log.d(TAG, "M9 using base profile without exposure metadata");
+                            Log.d(TAG, "Legend using base profile without exposure metadata");
                             nextSample = Long.MAX_VALUE;
                             return;
                         }
                     }
                     if (!(result.get(luxKey) instanceof float[] lux) || lux.length == 0
                         || !(result.get(cctKey) instanceof int[] cct) || cct.length == 0) return;
+                    if (classic) {
+                        boolean low = lux[0] > 260 && cct[0] > 0 && cct[0] < 4692;
+                        if (shot.low != low) EzXposed.getAppContext().getMainExecutor().execute(() -> {
+                            if (currentShot == shot) currentShot = new Shot(shot.film, shot.lut, low);
+                        });
+                        return;
+                    }
                     byte[] lut = profile.select(lux[0], cct[0]);
                     if (!Arrays.equals(lut, currentShot.lut)) {
                         EzXposed.getAppContext().getMainExecutor().execute(() -> {
@@ -313,7 +381,7 @@ public final class CameraMonopan extends BaseHook {
                     }
                 } catch (RuntimeException e) {
                     nextSample = Long.MAX_VALUE;
-                    Log.w(TAG, "M9 exposure metadata unavailable", e);
+                    Log.w(TAG, "Legend exposure metadata unavailable", e);
                 }
             }
 

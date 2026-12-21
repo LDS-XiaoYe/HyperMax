@@ -28,4 +28,5 @@
         name="external_logs"
         path="." />
     <cache-path name="m3" path="m3/" />
+    <cache-path name="m10r" path="m10r/" />
 </paths>

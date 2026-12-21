@@ -10,7 +10,6 @@ import android.view.ViewOutlineProvider;
 import android.view.Gravity;
 import android.graphics.Outline;
 import android.widget.FrameLayout;
-import android.widget.LinearLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.util.Log;
@@ -107,7 +106,8 @@ public final class LegendaryMoment extends BaseHook {
             @Override public void before(HookParam param) {
                 if (items == null || selection == null) return;
                 var assets = EzXposed.getModuleRes().getAssets();
-                try (var profile = assets.open(LegendProfile.M10R); var sample = assets.open("legend_m10r.webp")) {
+                try (var profile = assets.open(LegendProfile.M10R); var sample = assets.open("legend_m10r.webp");
+                     var icon = assets.open("legend_m10r_icon.webp")) {
                     building.set(false);
                 } catch (IOException ignored) {
                     // Local Xiaomi profile not included in this build.
@@ -145,21 +145,32 @@ public final class LegendaryMoment extends BaseHook {
             || !(scroll.getChildAt(0) instanceof TextView description)) return;
         var current = pager.getClass().getMethod("getCurrentItem");
         var select = pager.getClass().getMethod("setCurrentItem", int.class);
-        var heading = new TextView(activity);
-        heading.setText("当代经典  Leica M10-R");
-        heading.setGravity(Gravity.CENTER);
-        heading.setTextColor(android.graphics.Color.WHITE);
-        heading.setTextSize(19);
-        heading.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        heading.setVisibility(View.GONE);
-        panel.addView(heading, 0, new LinearLayout.LayoutParams(-1, title.getLayoutParams().height));
+        var filmIcon = title.getDrawable();
+        var locale = res.getConfiguration().getLocales().get(0);
+        String classicText = "Inspired by the Leica M10-R. Automatically adjusts white balance for each scene to deliver soft tones, natural colors, and realistic detail";
+        if ("zh".equals(locale.getLanguage())) {
+            classicText = switch (locale.getCountry()) {
+                case "HK" -> "LeicaM10-R相機風格，根據場景自動匹配最佳的白平衡參數，將柔和的影調、通透的色彩、自然的質感融入每一個珍貴的畫面";
+                case "TW", "MO" -> "徠卡M10-R相機風格，根據場景自動匹配最佳的白平衡參數，將柔和的影調、通透的色彩、自然的質感融入每一個珍貴的畫面";
+                default -> "徕卡M10R相机风格，根据场景自动匹配最佳的白平衡参数，将柔和的影调、通透的色彩、自然的质感融入每一个珍贵的画面";
+            };
+        }
+        // Camera populates the M3 description after onCreate. Keep its original view intact.
         var caption = new TextView(activity);
-        caption.setText("影调柔和、色彩通透、过渡自然，让每一个画面都简约耐看。");
-        caption.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, description.getTextSize());
+        caption.setText(classicText);
         caption.setTextColor(description.getTextColors());
-        caption.setPadding(description.getPaddingLeft(), description.getPaddingTop(), description.getPaddingRight(), 0);
-        caption.setVisibility(View.GONE);
-        panel.addView(caption, new LinearLayout.LayoutParams(-1, -2));
+        caption.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, description.getTextSize());
+        caption.setAlpha(description.getAlpha());
+        caption.setPadding(description.getPaddingLeft(), description.getPaddingTop(),
+            description.getPaddingRight(), description.getPaddingBottom());
+        caption.setLayoutParams(description.getLayoutParams());
+        android.graphics.drawable.BitmapDrawable classicIcon;
+        try (var stream = EzXposed.getModuleRes().getAssets().open("legend_m10r_icon.webp")) {
+            var options = new BitmapFactory.Options();
+            options.inDensity = android.util.DisplayMetrics.DENSITY_XHIGH;
+            options.inTargetDensity = res.getDisplayMetrics().densityDpi;
+            classicIcon = new android.graphics.drawable.BitmapDrawable(res, BitmapFactory.decodeStream(stream, null, options));
+        }
         try (var stream = EzXposed.getModuleRes().getAssets().open("legend_m10r.webp")) {
             var photo = BitmapFactory.decodeStream(stream);
             pager.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
@@ -189,11 +200,11 @@ public final class LegendaryMoment extends BaseHook {
         Runnable sync = () -> {
             try {
                 boolean classic = (int) current.invoke(pager) == 2;
-                if (classic == (heading.getVisibility() == View.VISIBLE)) return;
-                title.setVisibility(classic ? View.GONE : View.VISIBLE);
-                scroll.setVisibility(classic ? View.GONE : View.VISIBLE);
-                heading.setVisibility(classic ? View.VISIBLE : View.GONE);
-                caption.setVisibility(classic ? View.VISIBLE : View.GONE);
+                if (classic == (title.getDrawable() == classicIcon)) return;
+                title.setImageDrawable(classic ? classicIcon : filmIcon);
+                scroll.removeViewAt(0);
+                scroll.addView(classic ? caption : description);
+                scroll.scrollTo(0, 0);
             } catch (ReflectiveOperationException e) {
                 Log.w("HyperMax.Legend", "Cannot read film page", e);
             }
