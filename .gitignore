@@ -31,4 +31,3 @@ __pycache__/
 tests/lsposed-log-*/
 
 /app/src/debug/assets/m10r.cert
-/app/src/main/assets/legend_m10r_icon.webp
