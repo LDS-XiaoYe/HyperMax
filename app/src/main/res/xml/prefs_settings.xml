@@ -68,11 +68,6 @@
 
     <PreferenceCategory android:title="@string/settings_data_title">
         <Preference
-            android:key="prefs_key_privacy"
-            android:fragment="com.hypermax.settings.PrivacyFragment"
-            android:title="@string/usage_privacy" />
-
-        <Preference
             android:key="prefs_key_back"
             android:title="@string/settings_back" />
 

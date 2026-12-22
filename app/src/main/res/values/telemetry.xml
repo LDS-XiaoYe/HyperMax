@@ -3,8 +3,7 @@
     <string name="usage_summary">Share app activity and settings categories. Turning this off deletes the local installation ID.</string>
     <string name="usage_error">Could not save your choice</string>
     <string name="usage_privacy">Privacy and data</string>
-    <string name="privacy_first">Accept the policy to continue. This enables statistics. You can disable sharing in Settings → Privacy and data.</string>
-    <string name="privacy_upgrade">Read and accept the policy to continue. Your current sharing preference will be preserved.</string>
+    <string name="privacy_first">Agreeing enables usage statistics, including the installation ID, app version, phone model, system version, activity and settings categories used. You can turn this off under Settings → Developer options → Privacy and data.</string>
     <string name="privacy_decline">Decline and exit</string>
     <string name="privacy_share">Agree and share</string>
     <string name="privacy_accept">Agree and continue</string>

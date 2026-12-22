@@ -242,7 +242,17 @@ public class StateMachine {
         if (!OobeUtils.shouldPersistOobeState(mContext)) {
             return;
         }
-        mContext.getSharedPreferences("pref_oobe_state", 0).edit().clear().apply();
+        editPageStack().apply();
+    }
+
+    private SharedPreferences.Editor editPageStack() {
+        SharedPreferences prefs = mContext.getSharedPreferences("pref_oobe_state", 0);
+        SharedPreferences.Editor edit = prefs.edit();
+        // Privacy consent and setup completion share this file with the page stack.
+        for (String key : prefs.getAll().keySet()) {
+            if (key.startsWith(PROVISION_STATE)) edit.remove(key);
+        }
+        return edit;
     }
 
     public void resumeState() {
@@ -259,8 +269,7 @@ public class StateMachine {
         if (!OobeUtils.shouldPersistOobeState(mContext)) {
             return;
         }
-        SharedPreferences.Editor edit = mContext.getSharedPreferences("pref_oobe_state", 0).edit();
-        edit.clear();
+        SharedPreferences.Editor edit = editPageStack();
         for (int i = 0; i < mStateStack.size(); i++) {
             AndroidLog.w(TAG, " saveState is " + mStateStack.get(i).getClass().getSimpleName());
             edit.putString(PROVISION_STATE + i, mStateStack.get(i).getClass().getSimpleName());

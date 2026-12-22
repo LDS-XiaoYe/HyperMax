@@ -84,7 +84,11 @@ public class HyperMaxDropDownPreference extends DropDownPreference {
     protected void performClick(View view) {
         if (!showGlassPopup(view)) {
             super.performClick(view);
+            return;
         }
+        // The Glass popup consumes the tap before Preference can notify the screen.
+        var listener = getPreferenceManager().getOnPreferenceTreeClickListener();
+        if (listener != null) listener.onPreferenceTreeClick(this);
     }
 
     private boolean shouldUseGlassPopup() {

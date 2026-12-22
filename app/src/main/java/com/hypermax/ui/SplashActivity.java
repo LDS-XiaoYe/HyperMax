@@ -65,25 +65,23 @@ public class SplashActivity extends AppCompatActivity {
             openNextPage();
             return;
         }
-        boolean firstSetup = !OobeUtils.isProvisioned(this);
-        String notice = getString(preview ? R.string.privacy_preview
-            : firstSetup ? R.string.privacy_first : R.string.privacy_upgrade);
+        String notice = getString(preview ? R.string.privacy_preview : R.string.privacy_first);
         new AlertDialog.Builder(this)
             .setTitle(R.string.privacy_policy_title)
-            .setMessage((notice.isEmpty() ? "" : notice + "\n\n") + getString(R.string.privacy_policy_body))
+            .setMessage(notice + "\n\n" + getString(R.string.privacy_policy_body))
             .setCancelable(false)
             .setNegativeButton(preview ? android.R.string.cancel : R.string.privacy_decline, (dialog, which) -> {
                 if (preview) finish();
                 else finishAffinity();
             })
-            .setPositiveButton(firstSetup ? R.string.privacy_share : R.string.privacy_accept, (dialog, which) -> {
+            .setPositiveButton(preview ? R.string.privacy_accept : R.string.privacy_share, (dialog, which) -> {
                 if (preview) {
                     startActivity(new Intent(this, DefaultActivity.class).putExtra(OobeUtils.EXTRA_DEBUG_OOBE, true));
                     finish();
                     return;
                 }
                 OobeUtils.acceptPrivacy(this);
-                if (firstSetup && !Telemetry.setEnabled(this, true)) {
+                if (!Telemetry.setEnabled(this, true)) {
                     android.widget.Toast.makeText(this, R.string.usage_error, android.widget.Toast.LENGTH_SHORT).show();
                 }
                 openNextPage();

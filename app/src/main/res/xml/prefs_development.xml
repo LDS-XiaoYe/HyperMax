@@ -38,6 +38,11 @@
             android:title="OOBE"
             android:enabled="true" />
 
+        <Preference
+            android:key="prefs_key_privacy"
+            android:fragment="com.hypermax.settings.PrivacyFragment"
+            android:title="@string/usage_privacy" />
+
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/development_system">
