@@ -1,0 +1,5 @@
+<resources>
+    <string name="usage_title">Share usage statistics</string>
+    <string name="usage_summary">Optional. Send a random installation ID, package, version, app activity and settings categories you interact with to HyperMax via Cloudflare. No hardware IDs or setting values. IP addresses are used for rate limiting. Pseudonymous activity is retained for 90 days. Turn off to stop and clear the local ID.</string>
+    <string name="usage_error">Could not save your choice</string>
+</resources>

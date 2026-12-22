@@ -54,6 +54,12 @@ import fan.preference.PreferenceFragment;
 
 public class DashboardFragment extends SettingsPreferenceFragment {
 
+    @Override
+    public boolean onPreferenceTreeClick(@NonNull Preference preference) {
+        Telemetry.clicked(requireContext(), getPreferenceScreenResId());
+        return super.onPreferenceTreeClick(preference);
+    }
+
     private static final String TAG = "DashboardFragment";
     private static final String APP_NS = "http://schemas.android.com/apk/res-auto";
     private static final String WARNING_BANNER_KEY = "prefs_key_app_version_warning";

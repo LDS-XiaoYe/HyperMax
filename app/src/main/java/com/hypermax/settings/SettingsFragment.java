@@ -37,6 +37,7 @@ import androidx.preference.Preference;
 import androidx.preference.SwitchPreference;
 
 import com.hypermax.R;
+import com.hypermax.dashboard.Telemetry;
 import com.hypermax.common.base.BasePreferenceFragment;
 import com.hypermax.common.log.LogLevelManager;
 import com.hypermax.common.utils.AppSettingsStore;
@@ -76,6 +77,7 @@ public class SettingsFragment extends BasePreferenceFragment
     DropDownPreference mLogLevel;
     DropDownPreference mLanguage;
     SwitchPreference mScopeSyncPreference;
+    private SwitchPreference usage;
     Preference mScopePreference;
     Preference mHotReloadPreference;
     private final ScopeManager.ServiceStateListener mServiceStateListener =
@@ -114,6 +116,13 @@ public class SettingsFragment extends BasePreferenceFragment
 
     @Override
     public void initPrefs() {
+        usage = findPreference("usage_consent");
+        usage.setOnPreferenceChangeListener((pref, value) -> {
+            boolean saved = Telemetry.setEnabled(requireContext(), (boolean) value);
+            if (!saved) Toast.makeText(requireContext(), R.string.usage_error, Toast.LENGTH_SHORT).show();
+            return saved;
+        });
+
         int mIconMode = AppSettingsStore.getIconIndex(requireContext());
         int iconModeStyle = AppSettingsStore.getIconModeIndex(requireContext());
         int languageIndex = LanguageHelper.getCurrentLanguageIndex(requireContext());
@@ -249,6 +258,7 @@ public class SettingsFragment extends BasePreferenceFragment
     @Override
     public void onStart() {
         super.onStart();
+        usage.setChecked(Telemetry.enabled(requireContext()));
         ScopeManager.addServiceStateListener(mServiceStateListener, true);
     }
 
@@ -270,6 +280,8 @@ public class SettingsFragment extends BasePreferenceFragment
                     getString(com.hypermax.core.R.string.reset_desc),
                     (dialog, which) -> {
                         PrefsBridge.clearAllByApp();
+                        if (Telemetry.setEnabled(requireContext(), false)) usage.setChecked(false);
+                        else Toast.makeText(requireContext(), R.string.usage_error, Toast.LENGTH_SHORT).show();
                         AppSettingsStore.resetGlobalToDefaults(requireContext());
                         OobeUtils.resetOobeState(requireContext());
                         LanguageHelper.clearLanguage(requireContext());

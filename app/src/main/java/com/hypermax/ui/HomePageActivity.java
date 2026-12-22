@@ -23,6 +23,7 @@ import androidx.preference.PreferenceFragmentCompat;
 
 import com.hypermax.common.utils.Os4Appearance;
 import com.hypermax.R;
+import com.hypermax.dashboard.Telemetry;
 import com.hypermax.about.AboutPageFragment;
 import com.hypermax.about.AboutSettingsFragment;
 import com.hypermax.common.utils.shell.IResult;
@@ -174,6 +175,7 @@ public class HomePageActivity extends AppCompatActivity
     @Override
     protected void onResume() {
         super.onResume();
+        Telemetry.active(this);
         PageDecorator.onResume();
         if (mContentAdapter != null) XposedActivateHelper.init(this);
     }

@@ -1,0 +1,5 @@
+<resources>
+    <string name="usage_title">分享使用统计</string>
+    <string name="usage_summary">自愿开启。通过 Cloudflare 向 HyperMax 发送随机安装 ID、包名、版本、应用活跃和操作过的设置分类。不收集硬件标识或设置值。IP 用于限流，去标识化活动记录保留 90 天。关闭后停止发送并清除本机 ID。</string>
+    <string name="usage_error">无法保存统计选项</string>
+</resources>
