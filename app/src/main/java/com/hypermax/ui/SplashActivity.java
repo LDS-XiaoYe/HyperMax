@@ -25,6 +25,8 @@ import android.os.Bundle;
 import androidx.annotation.Nullable;
 
 import com.hypermax.R;
+import com.hypermax.dashboard.Telemetry;
+import fan.appcompat.app.AlertDialog;
 import com.hypermax.core.versionguard.VersionGate;
 import com.hypermax.core.versionguard.VersionGuardManager;
 import com.hypermax.home.safemode.AppCrashStore;
@@ -53,7 +55,40 @@ public class SplashActivity extends AppCompatActivity {
         if (!VersionGuardManager.state().isResolved()) {
             setContentView(R.layout.activity_version_checking);
         }
-        VersionGate.resolve(this, state -> openNextPage());
+        VersionGate.resolve(this, state -> checkPrivacy());
+    }
+
+    private void checkPrivacy() {
+        boolean accepted = OobeUtils.hasAcceptedPrivacy(this);
+        boolean preview = accepted && OobeUtils.isDebugOobeMode(this);
+        if (accepted && !preview) {
+            openNextPage();
+            return;
+        }
+        boolean firstSetup = !OobeUtils.isProvisioned(this);
+        String notice = getString(preview ? R.string.privacy_preview
+            : firstSetup ? R.string.privacy_first : R.string.privacy_upgrade);
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.privacy_policy_title)
+            .setMessage((notice.isEmpty() ? "" : notice + "\n\n") + getString(R.string.privacy_policy_body))
+            .setCancelable(false)
+            .setNegativeButton(preview ? android.R.string.cancel : R.string.privacy_decline, (dialog, which) -> {
+                if (preview) finish();
+                else finishAffinity();
+            })
+            .setPositiveButton(firstSetup ? R.string.privacy_share : R.string.privacy_accept, (dialog, which) -> {
+                if (preview) {
+                    startActivity(new Intent(this, DefaultActivity.class).putExtra(OobeUtils.EXTRA_DEBUG_OOBE, true));
+                    finish();
+                    return;
+                }
+                OobeUtils.acceptPrivacy(this);
+                if (firstSetup && !Telemetry.setEnabled(this, true)) {
+                    android.widget.Toast.makeText(this, R.string.usage_error, android.widget.Toast.LENGTH_SHORT).show();
+                }
+                openNextPage();
+            })
+            .show();
     }
 
     private void openNextPage() {

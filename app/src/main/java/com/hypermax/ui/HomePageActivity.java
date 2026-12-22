@@ -83,7 +83,8 @@ public class HomePageActivity extends AppCompatActivity
             showUnsupportedVersionDialog();
             return;
         }
-        if (!OobeUtils.isProvisioned(this) && !OobeUtils.isDebugOobeMode(this)) {
+        if (!OobeUtils.hasAcceptedPrivacy(this)
+            || (!OobeUtils.isProvisioned(this) && !OobeUtils.isDebugOobeMode(this))) {
             startActivity(new Intent(this, SplashActivity.class));
             finish();
             return;

@@ -48,6 +48,11 @@ public class SettingsBaseActivity extends AppCompatActivity implements ActivityC
         super.onCreate(savedInstanceState);
         // 设置页负责修改模块配置，版本水印校验未通过时直接拦在入口
         if (VersionGate.intercept(this)) return;
+        if (!fan.provision.OobeUtils.hasAcceptedPrivacy(this)) {
+            startActivity(new Intent().setClassName(this, "com.hypermax.ui.SplashActivity"));
+            finish();
+            return;
+        }
         //PageDecorator.applyGrayScaleFilter(this);
         //registerObserver(getApplicationContext());
         createUiFromIntent(savedInstanceState, getIntent());

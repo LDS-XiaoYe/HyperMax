@@ -1,5 +1,14 @@
 <resources>
     <string name="usage_title">分享使用统计</string>
-    <string name="usage_summary">自愿开启。通过 Cloudflare 向 HyperMax 发送随机安装 ID、包名、版本、应用活跃和操作过的设置分类。不收集硬件标识或设置值。IP 用于限流，去标识化活动记录保留 90 天。关闭后停止发送并清除本机 ID。</string>
+    <string name="usage_summary">分享应用活跃情况和操作过的设置分类。关闭后删除本机统计 ID。</string>
     <string name="usage_error">无法保存统计选项</string>
+    <string name="usage_privacy">隐私与数据</string>
+    <string name="privacy_first"></string>
+    <string name="privacy_upgrade"></string>
+    <string name="privacy_decline">不同意并退出</string>
+    <string name="privacy_share">同意</string>
+    <string name="privacy_accept">同意</string>
+    <string name="privacy_policy_title">HyperMax 隐私政策</string>
+    <string name="privacy_policy_body">HyperMax 使用匿名使用统计，用于了解应用版本分布和整体使用情况，帮助开发者持续改进产品。统计数据不包含个人隐私信息。开启后，应用会生成随机安装 ID，并发送必要的版本信息。</string>
+    <string name="privacy_preview">当前为首次设置预览。继续不会更改隐私政策确认记录或使用统计开关。</string>
 </resources>

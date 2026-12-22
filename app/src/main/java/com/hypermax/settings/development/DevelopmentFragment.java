@@ -33,7 +33,7 @@ import androidx.preference.Preference;
 import com.hypermax.core.R;
 import com.hypermax.dashboard.SettingsPreferenceFragment;
 import com.hypermax.libhook.utils.hookapi.dexkit.DexKit;
-import com.hypermax.provision.activity.DefaultActivity;
+import com.hypermax.ui.SplashActivity;
 import com.hypermax.utils.DialogHelper;
 import com.hypermax.utils.ScopeManager;
 
@@ -95,7 +95,7 @@ public class DevelopmentFragment extends SettingsPreferenceFragment implements P
                 });
             }
             case "prefs_key_development_oobe" -> {
-                Intent intent = new Intent(requireContext(), DefaultActivity.class);
+                Intent intent = new Intent(requireContext(), SplashActivity.class);
                 intent.putExtra(OobeUtils.EXTRA_DEBUG_OOBE, true);
                 startActivity(intent);
             }

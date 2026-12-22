@@ -67,11 +67,10 @@
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/settings_data_title">
-        <SwitchPreference
-            android:key="usage_consent"
-            android:persistent="false"
-            android:summary="@string/usage_summary"
-            android:title="@string/usage_title" />
+        <Preference
+            android:key="prefs_key_privacy"
+            android:fragment="com.hypermax.settings.PrivacyFragment"
+            android:title="@string/usage_privacy" />
 
         <Preference
             android:key="prefs_key_back"

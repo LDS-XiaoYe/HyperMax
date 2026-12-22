@@ -55,6 +55,18 @@ public class OobeUtils {
     public static boolean isEndBoot = true;
 
 
+    private static final String PRIVACY_ACCEPTED = "privacy_accepted_v1";
+
+    public static boolean hasAcceptedPrivacy(Context context) {
+        return context.getSharedPreferences(PREF_OOBE_STATE, Context.MODE_PRIVATE)
+            .getBoolean(PRIVACY_ACCEPTED, false);
+    }
+
+    public static void acceptPrivacy(Context context) {
+        context.getSharedPreferences(PREF_OOBE_STATE, Context.MODE_PRIVATE).edit()
+            .putBoolean(PRIVACY_ACCEPTED, true).apply();
+    }
+
     public static boolean isProvisioned(Context context) {
         return context.getSharedPreferences(PREF_OOBE_STATE, Context.MODE_PRIVATE).getBoolean(KEY_IS_PROVISIONED, false);
     }

@@ -2,8 +2,10 @@ package com.hypermax.dashboard;
 
 import android.content.Context;
 import android.net.TrafficStats;
+import android.os.Build;
 
 import com.hypermax.core.R;
+import com.hypermax.libhook.utils.api.DeviceHelper;
 
 import org.json.JSONObject;
 
@@ -74,7 +76,7 @@ public final class Telemetry {
     }
 
     private static void record(Context context, String feature) {
-        if (!enabled(context)) return;
+        if (!fan.provision.OobeUtils.hasAcceptedPrivacy(context) || !enabled(context)) return;
         Context app = context.getApplicationContext();
         int consent = generation;
         worker.execute(() -> {
@@ -86,9 +88,16 @@ public final class Telemetry {
                 String id = UUID.fromString(Files.readString(marker(app).toPath())).toString();
                 String pkg = app.getPackageName();
                 var info = app.getPackageManager().getPackageInfo(pkg, 0);
-                byte[] payload = new JSONObject().put("id", id).put("pkg", pkg)
+                JSONObject event = new JSONObject().put("id", id).put("pkg", pkg)
                     .put("version", info.versionName).put("code", info.getLongVersionCode())
-                    .put("feature", feature).toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                    .put("feature", feature);
+                if ("active".equals(feature)) {
+                    float os = DeviceHelper.System.getHyperOSVersion();
+                    String system = (os > 0 ? "HyperOS " + os + " / " : "") + "Android " + Build.VERSION.RELEASE;
+                    if (Build.MODEL.matches("[\\p{L}\\p{N} ._()+/-]{1,64}") && Build.VERSION.RELEASE.matches("[A-Za-z0-9._-]{1,24}"))
+                        event.put("model", Build.MODEL).put("system", system);
+                }
+                byte[] payload = event.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
                 TrafficStats.setThreadStatsTag(0x484D);
                 connection = (HttpURLConnection) new URL(
                     "https://hypermax-telemetry.xiaoyecreate.workers.dev/v1/events").openConnection();
