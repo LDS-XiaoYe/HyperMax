@@ -7,6 +7,10 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
+      verify_publish:
+        description: Only check LSPosed release access (no build or publication)
+        type: boolean
+        default: false
       publish:
         description: Publish both signed releases from main
         type: boolean
@@ -41,7 +45,7 @@ jobs:
           fi
 
   build:
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    if: github.event_name == 'pull_request' || (github.ref == 'refs/heads/main' && !inputs.verify_publish)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -218,15 +222,76 @@ jobs:
           retention-days: 30
 
   publish:
-    if: >-
-      github.ref == 'refs/heads/main' &&
-      (inputs.publish || contains(github.event.head_commit.message, '[release]') ||
-       contains(github.event.head_commit.message, '[beta]'))
     needs: sign
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      (inputs.verify_publish || (needs.sign.result == 'success' &&
+        (inputs.publish || contains(github.event.head_commit.message, '[release]') ||
+         contains(github.event.head_commit.message, '[beta]'))))
+    runs-on: ubuntu-latest
+    environment: HyperCI
     permissions:
       contents: write
-    uses: ./.github/workflows/release_build.yml
-    with:
-      code: ${{ needs.sign.outputs.code }}
-      version: ${{ needs.sign.outputs.version }}
-      beta: ${{ contains(github.event.head_commit.message, '[beta]') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        flavor: [original, repository]
+    steps:
+      - name: Check LSPosed release access
+        if: matrix.flavor == 'repository'
+        env:
+          GH_TOKEN: ${{ matrix.flavor == 'original' && github.token || secrets.LSPOSED_REPO_TOKEN }}
+        run: |
+          : "${GH_TOKEN:?Configure LSPOSED_REPO_TOKEN in HyperCI}"
+          gh api repos/Xposed-Modules-Repo/io.github.lds_xiaoye.hypermax --jq '.permissions.push' | grep -qx true || {
+            echo "::error::Check LSPOSED_REPO_TOKEN access to the LSPosed repository"
+            exit 1
+          }
+          gh release list --repo Xposed-Modules-Repo/io.github.lds_xiaoye.hypermax --limit 1 --json tagName
+
+      - name: Download signed ${{ matrix.flavor }} APK
+        if: ${{ !inputs.verify_publish }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: hypermax-signed
+          path: ${{ runner.temp }}/signed
+
+      - name: Publish ${{ matrix.flavor }}
+        if: ${{ !inputs.verify_publish }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ matrix.flavor == 'original' && github.token || secrets.LSPOSED_REPO_TOKEN }}
+          FLAVOR: ${{ matrix.flavor }}
+          CODE: ${{ needs.sign.outputs.code }}
+          VERSION: ${{ needs.sign.outputs.version }}
+          BETA: ${{ contains(github.event.head_commit.message, '[beta]') }}
+        run: |
+          set -euo pipefail
+          args=()
+          type=release
+          if [[ $BETA == true ]]; then
+            args+=(--prerelease)
+            type=beta
+          fi
+          apk="$RUNNER_TEMP/signed/HyperMax-$FLAVOR-$VERSION-$type.apk"
+          test -s "$apk"
+          if [[ $FLAVOR == repository ]]; then
+            repo=Xposed-Modules-Repo/io.github.lds_xiaoye.hypermax
+            tag="$CODE-$VERSION"
+            args+=(--title "$VERSION" --target main)
+          else
+            repo="$GITHUB_REPOSITORY"
+            tag="v$VERSION-r$CODE"
+            args+=(--title "HyperMax $VERSION" --target "$GITHUB_SHA")
+          fi
+          # A rerun after one destination failed must not overwrite a published APK.
+          if gh release view "$tag" --repo "$repo" >/dev/null 2>&1; then
+            digest="$(gh api "repos/$repo/releases/tags/$tag" --jq '.assets[].digest')"
+            [[ "$digest" == "sha256:$(sha256sum "$apk" | cut -d' ' -f1)" ]] || {
+              echo "::error::Release $repo@$tag already exists with different assets"
+              exit 1
+            }
+            exit 0
+          fi
+          notes="Source: https://github.com/$GITHUB_REPOSITORY/commit/$GITHUB_SHA"
+          gh release create "$tag" "$apk" --repo "$repo" --notes "$notes" "${args[@]}"
