@@ -17,7 +17,7 @@ inline bool writable_flag(const home_layout::elf_targets::Image& image,uint64_t 
 inline std::optional<Targets> resolve(std::span<const std::byte> bytes){
     using namespace home_layout::elf_targets;
     const auto image=parse(bytes);if(!image)return {};
-    constexpr const char* labels[]={"set_is_in_portrait_overview: value=",
+    constexpr const char* labels[]={"set_is_in_portrait_overview: ",
         "set_is_in_landscape_overview: value=","set_recents_window_showing: "};
     Targets out;
     for(unsigned k=0;k<3;++k){
@@ -35,7 +35,8 @@ inline std::optional<Targets> resolve(std::span<const std::byte> bytes){
             if((body[i]&0xffffffe0u)==0x2a0003e0u){input=body[i]&31;input_at=i;++moves;}
         if(moves!=1||input==31)return {};
         uint64_t flag=0;size_t store=0;unsigned hits=0;
-        if(k<2){
+        // Portrait may now exchange the flag before logging like the window setter.
+        if(k==1||(k==0&&input>=19)){
             if(input<19||input>28)return {}; // Preserved through the optional logger.
             for(size_t i=1;i<body.size();++i){
                 const auto w=body[i];

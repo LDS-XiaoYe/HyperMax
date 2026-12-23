@@ -96,8 +96,17 @@ inline bool integer_preference_sink(const Code& code,uint32_t va) {
     unsigned calls=0;
     for(size_t i=0;i+7<b.size();++i) {
         uint32_t setter=0,finish=0;Body callee;
-        if(!ldx(b[i],29,1)||!frame_slot(b,imm9(b[i]))||!ldx(b[i+1],29,2)||imm9(b[i+1])!=key
-            ||!ldx(b[i+2],29,3)||imm9(b[i+2])!=value||!target(b[i+3],va+uint32_t((i+3)*4),setter)
+        if(!ldx(b[i+1],29,2)||imm9(b[i+1])!=key)continue;
+        // Some setters take a Dart integer. Follow the Smi and boxed Mint
+        // paths from the same saved value to x3, with the receiver in x1.
+        const bool direct=ldx(b[i],29,1)&&frame_slot(b,imm9(b[i]))
+            &&ldx(b[i+2],29,3)&&imm9(b[i+2])==value;
+        const bool boxed=i>=8&&(b[i-8]&0xfc000000u)==0x94000000u
+            &&b[i-7]==0xaa0003e3u&&ldx(b[i-6],29,2)&&imm9(b[i-6])==value
+            &&b[i-5]==0x937f7840u&&b[i-4]==0xeb80045fu&&b[i-3]==0x54000060u
+            &&(b[i-2]&0xfc000000u)==0x94000000u&&b[i-1]==0xf8007002u
+            &&b[i]==0xaa0303e1u&&b[i+2]==0xaa0003e3u;
+        if((!direct&&!boxed)||!target(b[i+3],va+uint32_t((i+3)*4),setter)
             ||!code.body(setter,callee)||!frame_size(callee)||b[i+4]!=0xaa0003e1u
             ||!stx(b[i+5],29,1)||!frame_slot(b,imm9(b[i+5]))
             ||!target(b[i+6],va+uint32_t((i+6)*4),finish)||(b[i+7]&0xfc000000u)!=0x14000000u)continue;

@@ -729,11 +729,11 @@ inline bool freeform_content(const auto& code,Plan& p) {
         unsigned candidates=0;size_t selected=0;
         for(size_t i=0;i+std::size(color)<=b.size();++i){bool match=true;
             for(size_t j=0;j<std::size(color);++j){
-                const auto mask=j==5?0xff00001fu:(pooladd(color[j],rd(color[j]))?0xffc003ffu:operand_mask(color[j]));
+                const auto mask=j==13?0xffffffe0u:j==5?0xff00001fu:(pooladd(color[j],rd(color[j]))?0xffc003ffu:operand_mask(color[j]));
                 if((b[i+j]&mask)!=(color[j]&mask)){match=false;break;}}
             if(match){++candidates;selected=i;}}
         if(!candidates)continue;if(candidates!=1||selected==0)return false;const size_t i=selected;
-        if(b[i+6]!=0x37200080u||b[i+9]!=0x14000003u)continue;
+        if((rd(b[i+13])!=0&&rd(b[i+13])!=2)||b[i+6]!=0x37200080u||b[i+9]!=0x14000003u)continue;
         uint32_t predicate=0;if(!target(b[i-1],f.va+uint32_t((i-1)*4),predicate))continue;
         Body pred,boxing;
         // The inventory splits at this original boxing slow-path prologue.

@@ -82,6 +82,7 @@ public:
 struct Targets {
     uint64_t home=0,back=0,scene=0;
     uint32_t home_mode=0;
+    bool back_borrowed=false;
     // Validated PLT addresses; calls use the current image's imported ABI, never RTLD_DEFAULT guesses.
     std::array<uint64_t,10> imports{};
 };
@@ -125,6 +126,7 @@ inline std::optional<Targets> resolve(std::span<const std::byte> bytes) {
     auto h=owner(" Home on_touch_event , action="),b=owner(" on_swipe_stop, is_finish: ");
     auto handled=owner(" Home on_touch_event: event already handled by another handler");
     auto mid=owner(" on_swipe_stop mid_state: mid_state_swipe_outward=");
+    if(!mid)mid=owner("on_swipe_stop result: should_invoke_back=");
     if(!h||!b||!handled||!mid||h->begin!=handled->begin||b->begin!=mid->begin
         ||h->end-h->begin>0x4000||b->end-b->begin>0x5000||h->begin==b->begin)return {};
     // The original home mode gate is retained. Decode its receiver field, not a version offset.
@@ -164,7 +166,22 @@ inline std::optional<Targets> resolve(std::span<const std::byte> bytes) {
         // Owned MotionEvent: the original dispatcher drops X19 on its common epilogue.
         if(*target==t.imports[8]&&pc>=4&&*image->word(pc-4)==0xaa1303e0)drop=true;
     }
-    if(!self||!event||!masked||!helper||!drop)return {};
+    if(!self||!event||!masked||!helper)return {};
+    // An owning wrapper can retain the event in x19 across dispatch and
+    // tail-call MotionEvent_drop itself. Never consume that borrowed handle.
+    for(const auto& s:image->segments)if(s.type==1&&(s.flags&1)){
+        for(auto pc=s.vaddr+16;pc+20<=s.vaddr+s.filesz;pc+=4){
+            auto w=nhk::load_le32(bytes.data()+s.offset+(pc-s.vaddr));
+            if(nhk::arm64::branch_target(pc,w,true)!=dispatch->begin)continue;
+            if(image->word(pc-16)==0xa9be7bfdu&&image->word(pc-12)==0xf9000bf3u
+                &&image->word(pc-8)==0x910003fdu&&image->word(pc-4)==0xaa0103f3u
+                &&image->word(pc+4)==0xaa1303e0u&&image->word(pc+8)==0xf9400bf3u
+                &&image->word(pc+12)==0xa8c27bfdu
+                &&nhk::arm64::branch_target(pc+16,*image->word(pc+16),false)==t.imports[8])
+                t.back_borrowed=true;
+        }
+    }
+    if(drop==t.back_borrowed)return {};
     // The normal workspace arrives through PlatformScene, not the recents Home
     // handler above. Two log encodings share the prefix; prove the MotionEvent
     // consumer's ABI/imports and borrowed lifetime, never select the first string.
@@ -173,13 +190,28 @@ inline std::optional<Targets> resolve(std::span<const std::byte> bytes) {
         constexpr std::string_view label="PlatformScene on_motion_event, ui_token:";
         size_t at=0;
         while((at=data.find(label,at))!=std::string_view::npos) {
-            auto f=unique_function(*image,seg.vaddr+at++);if(!f||f->end-f->begin>0x2000)continue;
+          for(auto site:reference_sites(*image,seg.vaddr+at++)){
+            auto f=image->bounds(site);if(!f||f->end-f->begin>0x2000||f->begin==t.scene)continue;
             bool self=false,event=false,action=false,pointers=false,borrowed=false,drop=false;
             for(uint64_t pc=f->begin;pc+4<=f->end;pc+=4) {
                 uint32_t w=*image->word(pc);
                 if(pc-f->begin<0x80){self|=w==0xaa0003f4u;event|=w==0xaa0103f3u;}
                 auto dest=nhk::arm64::branch_target(pc,w,true);if(!dest)continue;
                 action|=*dest==t.imports[0];pointers|=*dest==t.imports[5];drop|=*dest==t.imports[8];
+                // Pointer count may be read by the formatter receiving the
+                // same event in x1. Verify its saved argument and both imports.
+                if(!pointers&&pc>=f->begin+12&&image->word(pc-12)==0xaa1303e1u){
+                    auto child=image->bounds(*dest);
+                    if(child&&child->begin==*dest&&child->end-child->begin<0x2000){
+                        bool reads_action=false;
+                        for(auto q=child->begin+8;q+4<=child->end;q+=4){
+                            auto call=nhk::arm64::branch_target(q,*image->word(q),true);
+                            if(call==t.imports[0]&&image->word(q-8)==0xaa0103e0u
+                                &&image->word(q-4)==0xaa0103f4u)reads_action=true;
+                            if(reads_action&&call==t.imports[5]&&image->word(q-4)==0xaa1403e0u)pointers=true;
+                        }
+                    }
+                }
                 // The normal consumer receives a BORROW of X19 and returns to
                 // this owner's epilogue; this function never drops that handle.
                 if(pc>=8&&*image->word(pc-4)==0xaa1303e1u
@@ -187,6 +219,7 @@ inline std::optional<Targets> resolve(std::span<const std::byte> bytes) {
             }
             if(!self||!event||!action||!pointers||!borrowed||drop)continue;
             if(t.scene&&t.scene!=f->begin){return {};}t.scene=f->begin;
+          }
         }
     }
     t.home=h->begin;t.back=dispatch->begin;return t;

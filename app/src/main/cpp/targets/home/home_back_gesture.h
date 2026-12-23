@@ -16,7 +16,7 @@ template<class Read> bool read_back_gesture(Read read, BackGestureConfig &out, b
         || height < 10 || height > 100 || width < 100 || width > 400) return false;
     out = {height, width}; return true;
 }
-struct BackGestureShape { uint64_t entry = 0; uint32_t left = 0, right = 0, screen = 0; uint64_t splice = 0; };
+struct BackGestureShape { uint64_t entry = 0; uint32_t left = 0, right = 0, screen = 0; uint64_t splice = 0; unsigned width_reg=24; };
 // STP Wt,Wt2,[X19,#imm]: offsets come from the running image, not a ROM profile.
 inline std::optional<uint32_t> back_pair(uint32_t word, unsigned first, unsigned second) {
     if ((word & 0xffc003ffu) != (0x29000260u | first) || ((word >> 10) & 31) != second) return {};
@@ -29,27 +29,30 @@ inline std::optional<BackGestureShape> back_shape(const elf_targets::Image &imag
     const auto size = function.end - function.begin;
     if (size < 0x300 || size > 0x1800) return {};
     bool receiver = false;
-    std::optional<uint32_t> screen;
+    std::optional<uint32_t> screen; unsigned width_reg=0;
     std::optional<BackGestureShape> result;
     for (auto at = function.begin; at + 4 <= function.end; at += 4) {
         const auto w = image.word(at); if (!w) return {};
         if (at - function.begin < 0x60 && *w == 0xaa0003f3u) receiver = true;
-        if (auto p = back_pair(*w,24,28)) { if (screen) return {}; screen = p; }
+        for(unsigned reg:{24u,27u})if(auto p=back_pair(*w,reg,28)){
+            if(screen)return {};
+            screen=p;width_reg=reg;
+        }
         // Native width computation and the four stores defining two Rects.
         if (at + 36 > function.end || *w != 0x1e2202c0u) continue; // SCVTF S0,W22
         std::array<uint32_t,9> ws{};
         for (unsigned i=0;i<9;++i) {auto v=image.word(at+i*4); if(!v)return {}; ws[i]=*v;}
-        auto left = back_pair(ws[2],31,8), rb = back_pair(ws[4],24,21);
+        auto left = back_pair(ws[2],31,8), rb = back_pair(ws[4],width_reg,21);
         auto lb = back_pair(ws[8],9,21);
         // Last right-top store lies two instructions beyond this window.
         auto sub=image.word(at+36), store=image.word(at+40);
         auto right=store ? back_pair(*store,9,8) : std::nullopt;
-        if (!left || !right || !rb || !lb || !sub || *sub != 0x4b090309u
+        if (!left || !right || !rb || !lb || !sub || *sub != (0x4b090009u|(width_reg<<5))
             || *rb != *right+8 || *lb != *left+8 || *right != *left+16
             || ws[1]!=0x52a86409u || ws[3]!=0x1e270121u
             || ws[5]!=0x1e200900u || ws[6]!=0x1e211800u || ws[7]!=0x1e380009u) continue;
         if(result) return {};
-        result=BackGestureShape{function.begin,*left,*right,0,at};
+        result=BackGestureShape{function.begin,*left,*right,0,at,width_reg};
     }
     if (!receiver || !screen || !result || *screen + 8 > result->left) return {};
     result->screen = *screen; return result;
@@ -73,33 +76,41 @@ inline std::optional<BackGestureShape> resolve_back_gesture(std::span<const std:
     return image ? resolve_back_gesture(*image) : std::nullopt;
 }
 
-struct BackWindowShape { uint64_t apply=0,update=0,splice=0;uint32_t rect_sp=0,side_field=0; };
+struct BackWindowShape { uint64_t apply=0,update=0,splice=0;uint32_t rect_sp=0,side_field=0; bool edge_rect=false; };
 struct BackWindowRect { int32_t left,top,right,bottom; bool operator==(const BackWindowRect &)const=default; };
 inline std::optional<BackWindowShape> resolve_back_window(const elf_targets::Image &image) {
     auto owner=[&](const char *text){auto l=elf_targets::unique_literal(image,text);
         return l?elf_targets::unique_function(image,*l):std::optional<unwind::FunctionBounds>{};};
     const auto apply=owner(" apply_touchable_region (local coords): left="),update=owner(" update_valid_gesture_region: ");
     if(!apply||!update)return {};
-    bool input=false,copy=false,width=false,call=false;
+    bool input=false,copy=false,width=false,call=false;uint32_t rect_offset=0;
     for(auto at=update->begin;at+8<=update->end;at+=4){auto a=image.word(at),b=image.word(at+4);if(!a||!b)return {};
         if(at-update->begin<0x40&&*a==0xaa0103f4u)input=true;
-        if(*a==0x3dc00280u&&(*b&0xffe00fffu)==0x3c8002c0u)copy=true;
+        if(*a==0x3dc00280u&&(*b&0xffe00fffu)==0x3c8002c0u){copy=true;rect_offset=*b&0x1ff000u;}
         if(*a==0xb9400a89u&&*b==0xb940028au)width=true;
         if((*a&0xfc000000u)==0x94000000u){int64_t delta=int64_t(int32_t(*a<<6))>>4;
             if(uint64_t(int64_t(at)+delta)==apply->begin)call=true;}
     }
     if(!input||!copy||!width||!call)return {};
-    bool receiver=false,param=false;std::optional<BackWindowShape> result;
+    bool receiver=false,param=false,window=false,source=false,copied=false;std::optional<BackWindowShape> result;
     for(auto at=apply->begin;at+40<=apply->end;at+=4){auto a=image.word(at);if(!a)return {};
         if(at-apply->begin<0x60&&*a==0xaa0003f4u)receiver=true;
         if(at-apply->begin<0x60&&*a==0x2a0103f3u)param=true;
+        if(at-apply->begin<0x40&&(*a&0xffc003ffu)==0xf9400016u)window=true;
+        if((*a&0xffc003ffu)==0xf9400015u)source=true;
+        if(source&&*a==(0x3cc002a0u|rect_offset)&&image.word(at+8)==0x3d8007e0u)copied=true;
         if(*a!=0xb9401be8u)continue; // LDR W8,[SP,#24], right of copied Rect
         std::array<uint32_t,10> w{};for(unsigned i=0;i<10;++i){auto v=image.word(at+i*4);if(!v)return {};w[i]=*v;}
         if(w[1]!=0xb94013e9u||w[2]!=0x4b090108u||w[3]!=0x7100051fu
-            ||w[4]!=0xb9002fe8u||w[6]!=0x6b080269u||(w[8]&0xffc003ffu)!=0x3940028au)continue;
-        if(result){return {};}result=BackWindowShape{apply->begin,update->begin,at,16,(w[8]>>10)&4095};
+            ||w[4]!=0xb9002fe8u)continue;
+        // A local-coordinate window no longer reads a side flag. Its copied
+        // screen Rect still identifies the edge before the width comparison.
+        const bool edge=window&&copied&&w[6]==0x6b13011fu&&w[8]==0xb94017e8u&&w[9]==0xb9401fe9u;
+        if(!edge&&(!receiver||w[6]!=0x6b080269u||(w[8]&0xffc003ffu)!=0x3940028au))continue;
+        if(result)return {};
+        result=BackWindowShape{apply->begin,update->begin,at,16,edge?0u:(w[8]>>10)&4095,edge};
     }
-    return receiver&&param?result:std::nullopt;
+    return param?result:std::nullopt;
 }
 inline std::optional<BackWindowShape> resolve_back_window(std::span<const std::byte> bytes) {
     const auto image = elf_targets::parse(bytes);

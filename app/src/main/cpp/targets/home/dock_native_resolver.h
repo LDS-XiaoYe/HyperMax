@@ -150,6 +150,14 @@ inline std::vector<Match> functions(std::span<const CodeRange> ranges) {
             size_t length = 0;
             for (size_t i = 2; i < available; ++i) {
                 if (is_ret(range.words[start + i])) {
+                    // A failed guard returns null. Its TBNZ true edge continues
+                    // in the same frame immediately after this epilogue.
+                    const auto at = start + i;
+                    if (i >= 5 && is_bl(range.words[at - 5])
+                        && range.words[at - 4] == 0x372000a0u && range.words[at - 3] == 0xaa1603e0u
+                        && range.words[at - 2] == 0xaa1d03efu && range.words[at - 1] == 0xa8c179fdu
+                        && i + 1 < available && is_ldur_x(range.words[at + 1])
+                        && rn(range.words[at + 1]) == 29) continue;
                     length = i + 1;
                     break;
                 }

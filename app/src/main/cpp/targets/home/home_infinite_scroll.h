@@ -224,18 +224,23 @@ inline std::optional<Plan> resolve(const Code& code) {
         int32_t self=0;if(!receiver_slot(b,1,self))continue;
         unsigned contexts=0;
         for(size_t i=5;i+1<b.size();++i){uint32_t allocator=0;
-            if(!movz(b[i-5],1)||!target(b[i-4],f.va+uint32_t((i-4)*4),allocator)
-                ||!ldx(b[i-3],29,1)||imm9(b[i-3])!=self||!stx(b[i-2],29,0)
+            // The context can be moved from x0 to x2 before both captures.
+            const bool moved=b[i-4]==0xaa0003e2u;
+            if(moved&&i<6)continue;
+            const auto call=i-4-moved;
+            const unsigned ctx=moved?2:0,owner=moved?0:1,arg=moved?1:2;
+            if(!movz(b[call-1],1)||!target(b[call],f.va+uint32_t(call*4),allocator)
+                ||!ldx(b[i-3],29,owner)||imm9(b[i-3])!=self||!stx(b[i-2],29,ctx)
                 ||!frame_slot(b,imm9(b[i-2]))||imm9(b[i-2])==metrics
-                ||!mem(b[i-1],0xb8000000u,0,1)||!field(imm9(b[i-1]))
-                ||!ldx(b[i],29,2)||imm9(b[i])!=metrics
-                ||!mem(b[i+1],0xb8000000u,0,2)||!field(imm9(b[i+1])))continue;
+                ||!mem(b[i-1],0xb8000000u,ctx,owner)||!field(imm9(b[i-1]))
+                ||!ldx(b[i],29,arg)||imm9(b[i])!=metrics
+                ||!mem(b[i+1],0xb8000000u,ctx,arg)||!field(imm9(b[i+1])))continue;
             Body allocation;
             if(!code.prefix(allocator,20,allocation)||!mem(allocation[18],0xb8000000u,0,1)
                 ||!mem(allocation[19],0xb8000000u,0,22))continue;
             const auto context=imm9(b[i-2]),field=imm9(b[i+1]);
             const auto parent_field=imm9(allocation[19]);
-            if(field<=parent_field||field>parent_field+int32_t(zimm(b[i-5])*4))continue;
+            if(field<=parent_field||field>parent_field+int32_t(zimm(b[call-1])*4))continue;
             unsigned consumers=0;
             for(size_t j=i+2;j+7<b.size();++j){uint32_t to=0;
                 if(ldx(b[j],29,0)&&imm9(b[j])==context&&ldw(b[j+1],0,2)&&imm9(b[j+1])==field

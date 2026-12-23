@@ -8,6 +8,7 @@ struct CustomTitleSite {
     uint32_t owner=0,patch=0,resume=0;
     int32_t source_frame=0,label_field=0,label_frame=0,aux_frame=0,model_frame=0;
     int32_t model_field=0;
+    bool label_in_x1=false;
 };
 struct CustomTitleFeature {
     std::array<CustomTitleSite,2> sites{};
@@ -82,17 +83,30 @@ inline std::optional<CustomTitleFeature> custom_title_feature(const Code& code,c
     for(const auto& candidate:dock.builders) {
     const uint32_t shortcut=candidate.va;Body text;
     int32_t root=0;if(!code.body(shortcut,text)||!receiver_slot(text,3,root))continue;
-    uint32_t model_field=0;unsigned model_paths=0;
+    uint32_t model_field=0;unsigned model_paths=0;size_t after_dispatch=0;
     for(size_t i=1;i+7<text.size();++i){
         if(!movz(text[i],17)||text[i+1]!=0xb8716881u||text[i+2]!=0x8b1c8021u
             ||text[i+3]!=0xf85ff020u||text[i+4]!=0xd34c7c00u
             ||(text[i+5]&0xffc003ffu)!=0xd100001eu||text[i+6]!=0xf87e7abeu||text[i+7]!=0xd63f03c0u)continue;
         bool same_root=false;
-        for(size_t j=i>5?i-5:0;j<i;++j)if(ldx(text[j],29,4)&&imm9(text[j])==root)same_root=true;
-        if(same_root&&field(zimm(text[i]))){model_field=zimm(text[i]);++model_paths;}
+        for(size_t j=i>6?i-6:0;j<i;++j)if(ldx(text[j],29,4)&&imm9(text[j])==root)same_root=true;
+        if(same_root&&field(zimm(text[i]))){model_field=zimm(text[i]);after_dispatch=i+8;++model_paths;}
     }
     if(model_paths!=1)continue;
     for(size_t i=0;i+5<text.size();++i){
+        // The label can be loaded immediately after model dispatch, then
+        // copied from its frame slot into the newly allocated text widget.
+        if(i==after_dispatch&&i+14<text.size()
+            &&ldx(text[i],29,0)&&imm9(text[i])==root&&ldw(text[i+1],0,1)
+            &&field(imm9(text[i+1]))&&text[i+2]==0x8b1c8021u&&stx(text[i+3],29,1)
+            &&frame_slot(text,imm9(text[i+3]))&&(text[i+4]&0xfc000000u)==0x94000000u
+            &&text[i+5]==0xaa0003e3u&&stx(text[i+7],29,3)
+            &&ldx(text[i+13],29,0)&&imm9(text[i+13])==imm9(text[i+3])
+            &&mem(text[i+14],0xb8000000u,3,0)&&field(imm9(text[i+14]))){
+            f.sites[0]={shortcut,uint32_t(i*4),uint32_t((i+4)*4),root,imm9(text[i+1]),
+                imm9(text[i+3]),0,root,int32_t(model_field),true};
+            ++titles;
+        }
         if(!ldx(text[i],29,2)||imm9(text[i])!=root||!ldw(text[i+1],2,3)||!field(imm9(text[i+1]))
             ||text[i+2]!=0x8b1c8063u)continue;
         const bool aux=ldx(text[i+3],29,4)&&frame_slot(text,imm9(text[i+3]));

@@ -12,6 +12,7 @@ struct DockPositionFeature {
     uint32_t owner=0,width=0,capacity=0;
     std::array<uint32_t,2> sites{};
     int32_t count=0,index=0;
+    bool adds_origin=false;
 };
 // ARM64 Dart unboxed integer/double register roles are ABI constraints. Owner,
 // frame slots, callees and configuration fields are discovered from this image.
@@ -26,16 +27,26 @@ inline std::optional<DockPositionFeature> dock_position_feature(const Code& code
             ||!receiver_slot(b,3,index)||count==index||!frame_slot(b,count)||!frame_slot(b,index))continue;
         std::vector<size_t> ends;
         for(size_t i=0;i+3<b.size();++i)
-            if((b[i]==0x1e622860u||b[i]==0x1e612840u)&&runtime_contract::epilogue(b,i+1))ends.push_back(i);
-        if(ends.size()!=2||b[ends[0]]!=0x1e622860u||b[ends[1]]!=0x1e612840u
-            ||!passes_return_points(b,ends))continue;
-        auto a=ends[0],z=ends[1];uint32_t width=0,capacity=0;
-        if(a<8||z<8||!ldx(b[a-6],29,0)||imm9(b[a-6])!=index
-            ||b[a-5]!=0x1e601000u||b[a-4]!=0x1e623823u||b[a-3]!=0x1e601862u
-            ||b[a-2]!=0x9e620000u||b[a-1]!=0x1e610803u
-            ||!ldx(b[z-6],29,1)||!target(b[z-5],f.va+uint32_t((z-5)*4),width)
-            ||!ldx(b[z-4],29,0)||imm9(b[z-4])!=index||b[z-3]!=0x9e620001u
-            ||b[z-2]!=0x1e600822u||!ldd(b[z-1],29,1))continue;
+            if((b[i]==0x1e622860u||b[i]==0x1e612840u||b[i]==0x1e622820u||b[i]==0x1e612860u)
+                &&runtime_contract::epilogue(b,i+1))ends.push_back(i);
+        if(ends.size()!=2||!passes_return_points(b,ends))continue;
+        const auto a=ends[0],z=ends[1];uint32_t width=0,capacity=0;
+        if(a<9||z<9||!ldd(b[z-1],29,1))continue;
+        // Both arms must add the same origin from the saved receiver.
+        const bool origin=b[a]==0x1e622820u&&b[z]==0x1e612860u;
+        if(origin) {
+            if(!ldx(b[a-8],29,2)||imm9(b[a-8])!=receiver||!ldd(b[a-2],2,0)
+                ||!field(imm9(b[a-2]))||b[a-1]!=0x1e632801u
+                ||!ldx(b[z-4],29,0)||imm9(b[z-4])!=receiver||!ldd(b[z-3],0,1)
+                ||imm9(b[z-3])!=imm9(b[a-2])||b[z-2]!=0x1e622823u)continue;
+        } else if(b[a]!=0x1e622860u||b[z]!=0x1e612840u)continue;
+        const auto mul=a-(origin?2:0),base=z-(origin?3:0),load=a-(origin?9:6);
+        if(!ldx(b[load],29,0)||imm9(b[load])!=index
+            ||b[mul-5]!=0x1e601000u||b[mul-4]!=0x1e623823u||b[mul-3]!=0x1e601862u
+            ||b[mul-2]!=0x9e620000u||b[mul-1]!=0x1e610803u
+            ||!ldx(b[base-6],29,1)||!target(b[base-5],f.va+uint32_t((base-5)*4),width)
+            ||!ldx(b[base-4],29,0)||imm9(b[base-4])!=index||b[base-3]!=0x9e620001u
+            ||b[base-2]!=0x1e600822u)continue;
         unsigned shared_width=0,shared_config=0,mirror=0;
         for(size_t i=0;i<b.size();++i) {
             uint32_t to=0;
@@ -80,7 +91,7 @@ inline std::optional<DockPositionFeature> dock_position_feature(const Code& code
                 if(to>int64_t(p)&&to<int64_t(p+4))safe=false;
             }}
         if(!safe||result)return {};
-        result=DockPositionFeature{f.va,width,capacity,{uint32_t(a*4),uint32_t(z*4)},count,index};
+        result=DockPositionFeature{f.va,width,capacity,{uint32_t(a*4),uint32_t(z*4)},count,index,origin};
     }
     return result;
 }
@@ -92,7 +103,7 @@ inline bool inset_dock_position(uintptr_t frame,void* saved,unsigned arm,int del
     int64_t count=0,index=0;std::memcpy(&count,reinterpret_cast<void*>(frame+f.count),8);
     std::memcpy(&index,reinterpret_cast<void*>(frame+f.index),8);
     if(count<1||count>32||index<0||index>=count)return false;
-    auto* operand=static_cast<unsigned char*>(saved)+(arm==0?3:2)*16;
+    auto* operand=static_cast<unsigned char*>(saved)+(f.adds_origin?(arm==0?1:3):(arm==0?3:2))*16;
     double value=0;std::memcpy(&value,operand,8);
     const double shift=double(delta)*(1.0-(2.0*double(index)+1.0)/double(count));
     if(!std::isfinite(value)||std::abs(value)>10000||!std::isfinite(value+shift))return false;

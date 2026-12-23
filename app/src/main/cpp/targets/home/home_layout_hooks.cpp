@@ -818,6 +818,7 @@ struct BackWindowState {
 };
 BackWindowState g_back_windows[2];
 home_layout::BackWindowShape g_back_window_shape{};
+unsigned g_back_width_reg=24;
 
 std::atomic_int g_dock_horizontal_delta{0};
 std::atomic_uint64_t g_dock_horizontal_hits{0},g_dock_horizontal_applied{0};
@@ -991,7 +992,7 @@ extern "C" void hc_back_gesture_body(std::byte *saved) {
     const auto packed=back_gesture_config();
     const auto integer=[&](unsigned reg){int32_t value;std::memcpy(&value,saved+reg*8,4);return value;};
     float width;std::memcpy(&width,saved+256+8*16,4); // native S8 (not Dart register roles)
-    home_layout::BackGestureInputs in{integer(8),integer(21),integer(24),integer(28),integer(22),width};
+    home_layout::BackGestureInputs in{integer(8),integer(21),integer(g_back_width_reg),integer(28),integer(22),width};
     const bool valid = home_layout::back_gesture_geometry(in, {}).has_value();
     if (!g_back_stock_writer.test_and_set(std::memory_order_acquire)) {
         g_back_stock_sequence.fetch_add(1, std::memory_order_acq_rel);
@@ -1038,14 +1039,22 @@ extern "C" void hc_back_window_body(std::byte *saved){
         int32_t(stock & 0xffffu), int32_t((stock >> 16) & 0xffffu),
         int32_t(stock_width >> 32), width_dp,
     };
-    uintptr_t receiver=0;std::memcpy(&receiver,saved+20*8,8);if(!receiver)return;
-    unsigned char side=0;std::memcpy(&side,reinterpret_cast<const void*>(receiver+g_back_window_shape.side_field),1);if(side>1)return;
+    auto *scratch=saved+784+g_back_window_shape.rect_sp;
+    home_layout::BackWindowRect current{};std::memcpy(&current,scratch,16);
+    const bool edge=g_back_window_shape.edge_rect;
+    uintptr_t receiver=0;std::memcpy(&receiver,saved+(edge?22:20)*8,8);if(!receiver)return;
+    unsigned char side=0;
+    if(edge){
+        if((current.left==0)==(current.right==input.screen_width))return;
+        side=current.left!=0;
+    }else{
+        std::memcpy(&side,reinterpret_cast<const void*>(receiver+g_back_window_shape.side_field),1);
+        if(side>1)return;
+    }
     const auto packed=back_gesture_config();
     if (packed != sampled_config && packed != kStockBackConfig) return;
     const auto desired=home_layout::back_window_rect(input,side,{int(packed&0xffffu),int(packed>>16)});
     if(!desired)return;
-    auto *scratch=saved+784+g_back_window_shape.rect_sp;
-    home_layout::BackWindowRect current{};std::memcpy(&current,scratch,16);
     const auto nominal=home_layout::back_window_rect(input,side,{});
     auto &window = g_back_windows[side];
     std::unique_lock lock(window.mutex, std::try_to_lock);
@@ -2428,6 +2437,7 @@ bool bind_back_regions(const Library &library) {
     core_target.original = &hc_back_gesture_original;
     window_target.replacement = reinterpret_cast<void *>(hc_back_window_entry);
     window_target.original = &hc_back_window_original;
+    g_back_width_reg = core_shape->width_reg;
     g_back_window_shape = *window_shape;
     g_back_window_update = update;
     core = core_target;
@@ -7568,17 +7578,20 @@ extern "C" void hc_customtitle_body(home_layout::recent_render::Registers* saved
     const auto frame=saved->x[29],heap=saved->x[28];uint64_t model=0,original=0;
     const auto read=[](uintptr_t at){uint64_t value=0;std::memcpy(&value,reinterpret_cast<const void*>(at),8);return value;};
     if(action==0){
-        saved->x[2]=read(frame+s.source_frame);
-        model=home_title::dart_field(saved->x[2],s.model_field,heap);
-        original=home_title::dart_field(saved->x[2],s.label_field,heap);
+        const auto source=read(frame+s.source_frame);
+        saved->x[s.label_in_x1?0:2]=source;
+        model=home_title::dart_field(source,s.model_field,heap);
+        original=home_title::dart_field(source,s.label_field,heap);
         if(s.aux_frame)saved->x[4]=read(frame+s.aux_frame);
     }else{
         model=read(frame+s.model_frame);
         std::memcpy(reinterpret_cast<void*>(frame+s.aux_frame),&saved->x[1],8);
         original=home_title::dart_field(saved->x[0],s.label_field,heap);
     }
-    const auto result=hc_title_custom_label(original,model,heap,saved->x[26],saved->x[21],saved->x[22],action);
-    saved->x[action==0?3:2]=result;
+    const auto cid=home_title::dart_cid(original);
+    const auto result=(cid!=r.feature.strings.one_cid&&cid!=r.feature.strings.two_cid)?original:
+        hc_title_custom_label(original,model,heap,saved->x[26],saved->x[21],saved->x[22],action);
+    saved->x[s.label_in_x1?1:(action==0?3:2)]=result;
     std::memcpy(reinterpret_cast<void*>(frame+s.label_frame),&result,8);
     saved->branch=r.base+s.owner+s.resume;
 }
