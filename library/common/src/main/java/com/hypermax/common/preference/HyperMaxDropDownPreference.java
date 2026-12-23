@@ -101,11 +101,14 @@ public class HyperMaxDropDownPreference extends DropDownPreference {
     private boolean showGlassPopup(View anchor) {
         if (!shouldUseGlassPopup()) return false;
         CharSequence[] entries = getEntries();
+        CharSequence[] values = getEntryValues();
+        if (values == null || values.length != entries.length) return false;
         try {
             return GlassPopupBridge.showDropdown(anchor, entries, getValueIndex(), index -> {
-                if (index >= 0 && index < entries.length) {
-                    setValueIndex(index);
-                }
+                if (index < 0 || index >= values.length) return;
+                // setValueIndex updates the value before the spinner can dispatch the change.
+                String value = values[index].toString();
+                if (!value.equals(getValue()) && callChangeListener(value)) setValueIndex(index);
             });
         } catch (Throwable t) {
             Log.w(TAG, "Miuix glass dropdown unavailable, using the View popup", t);
