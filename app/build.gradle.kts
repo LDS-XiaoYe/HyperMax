@@ -9,7 +9,7 @@ import java.util.Properties
 import java.util.TimeZone
 
 plugins {
-    id("org.jetbrains.kotlin.plugin.compose") version "2.4.10"
+    id("org.jetbrains.kotlin.plugin.compose") version "2.5.0"
     alias(libs.plugins.android.application)
 }
 
@@ -233,7 +233,7 @@ kotlin.jvmToolchain(25)
 
 dependencies {
     implementation("androidx.navigationevent:navigationevent-compose-android:1.2.0")
-    implementation("top.yukonga.miuix.kmp:miuix-glass-android:0.9.5-beta01")
+    implementation("top.yukonga.miuix.kmp:miuix-glass-android:0.9.5-rc06")
     implementation("com.github.topjohnwu.libsu:service:6.0.0")
     implementation(libs.viewpager2)
     implementation(projects.library.core)
