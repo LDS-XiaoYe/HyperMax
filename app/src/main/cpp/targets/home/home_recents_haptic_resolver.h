@@ -171,6 +171,22 @@ inline constexpr uint32_t padding[]={
     0xd63f03c0u,0xf84003a0u,0xfc400001u,0x1e610802u,0x1e601001u,0x1e611840u,0xaa1d03efu,0xa8c179fdu,
     0xd65f03c0u,0x91400369u,0xf9400129u,0x94000000u,0x94000000u,
 };
+// Dart switches from LDUR to MOVZ + indexed LDR when the mode field
+// outgrows imm9. Only the forward exception edges crossing that load move.
+template<size_t N>
+constexpr auto indexed_mode(const uint32_t (&shape)[N],size_t load,uint32_t ldr) {
+    std::array<uint32_t,N+1> out{};
+    for(size_t i=0;i<N;++i){
+        if(i==load){out[i]=0xd2800011u;out[i+1]=ldr;continue;}
+        auto w=shape[i];
+        if(i<load&&(w&0xff000010u)==0x54000000u&&int(i)+(int32_t(w<<8)>>13)>int(load))
+            w+=1u<<5;
+        out[i+(i>load)]=w;
+    }
+    return out;
+}
+inline constexpr auto indexed_extent=indexed_mode(extent,10,0xb8716822u);
+inline constexpr auto indexed_padding=indexed_mode(padding,29,0xb8716840u);
 inline constexpr uint32_t index[]={
     0xa9bf79fdu,0xaa0f03fdu,0xd10001efu,0x1e614001u,0xfc400020u,0x1e601822u,0x1e622040u,0x540005e6u,
     0x9e700043u,0x935efc70u,0xeb83fe1fu,0x54000561u,0xd37ff863u,0xf80003a3u,0xb8400020u,0x8b1c8000u,
@@ -262,9 +278,10 @@ inline std::optional<Plan> resolve_legacy(const features::Code& code) {
 // family only after proving its notification owner and both extent producers.
 inline std::optional<Plan> resolve_tracker_grid(const features::Code& code) {
     using namespace home_dynamic;
-    const auto unique=[&](const auto& shape)->const features::Function* {
+    const auto unique=[&](std::span<const uint32_t> shape,std::span<const uint32_t> alternate={})->const features::Function* {
         const features::Function* found=nullptr;
-        for(const auto& f:code.functions())if(shapes::matches(f.words,shape)){
+        for(const auto& f:code.functions())if(shapes::matches(f.words,shape)
+            ||(!alternate.empty()&&shapes::matches(f.words,alternate))){
             if(found)return nullptr;found=&f;
         }
         return found;
@@ -338,10 +355,20 @@ inline std::optional<Plan> resolve_tracker_grid(const features::Code& code) {
     // UPDATE notifications, although the original body only handles start/end.
     // Both layouts now use one feedback session and their actual rendered
     // extent producer publishes into that same lane. Grid lanes stay separate.
-    const auto list=unique(shapes::shared_list_tracker),extent=unique(shapes::extent);
-    const auto padding=unique(shapes::padding),index=unique(shapes::index),inverse=unique(shapes::inverse);
-    if(list&&extent&&padding&&index&&inverse&&classes(list->words)==std::vector<uint32_t>{ids[0],ids[1]}
-        &&call(*list,11)==begin->va&&call(*list,18)==end->va&&call(*extent,27)==padding->va
+    const auto list=unique(shapes::shared_list_tracker);
+    const auto index=unique(shapes::index),inverse=unique(shapes::inverse);
+    const auto extent=unique(shapes::extent,shapes::indexed_extent);
+    const auto padding=unique(shapes::padding,shapes::indexed_padding);
+    if(!extent||!padding)return p;
+    const bool indexed=extent->words.size()==shapes::indexed_extent.size();
+    // Require both getters to read the same mode and the width to survive the padding call.
+    if(indexed!=(padding->words.size()==shapes::indexed_padding.size()))return p;
+    const auto mode=indexed?int32_t(zimm(extent->words[10])):imm9(extent->words[10]);
+    if(!field(mode)||mode!=(indexed?int32_t(zimm(padding->words[29])):imm9(padding->words[29]))
+        ||imm9(extent->words[5])!=imm9(padding->words[27])
+        ||imm9(extent->words[26+indexed])!=imm9(extent->words[30+indexed]))return p;
+    if(list&&index&&inverse&&classes(list->words)==std::vector<uint32_t>{ids[0],ids[1]}
+        &&call(*list,11)==begin->va&&call(*list,18)==end->va&&call(*extent,27+indexed)==padding->va
         &&list->words[9]==b[32]&&list->words[10]==b[33]
         &&list->words[16]==b[32]&&list->words[17]==b[33]
         &&field(imm9(index->words[4]))&&imm9(index->words[4])==imm9(inverse->words[1])) {
@@ -352,7 +379,7 @@ inline std::optional<Plan> resolve_tracker_grid(const features::Code& code) {
         }
         if(linked&&callers==1){
             p.shared_list=true;p.site_mask|=(1u<<2)|(1u<<5)|(1u<<6);
-            p.sites[2]=list->va;p.sites[5]=extent->va+31*4;p.sites[6]=index->va;
+            p.sites[2]=list->va;p.sites[5]=extent->va+(31+indexed)*4;p.sites[6]=index->va;
             p.padding=padding->va;p.inverse=inverse->va;p.stack_extent=imm9(index->words[4]);
         }
     }
