@@ -10,6 +10,7 @@ import com.hypermax.libhook.utils.api.DeviceHelper;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.file.Files;
@@ -24,6 +25,8 @@ import java.util.concurrent.Executors;
 /** Only UI actions enter here. Never store consent or the ID in hook/backup preferences. */
 public final class Telemetry {
     private static final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private static final String PAGES = "https://hypermax-telemetry-admin.pages.dev/v1/events";
+    private static final String WORKER = "https://hypermax-telemetry.xiaoyecreate.workers.dev/v1/events";
     private static final Map<Integer, String> screens = Map.ofEntries(
         Map.entry(R.xml.home_layout, "layout"), Map.entry(R.xml.home_dock, "dock"),
         Map.entry(R.xml.home_animation, "animation"), Map.entry(R.xml.home_folder, "folder"),
@@ -32,7 +35,9 @@ public final class Telemetry {
         Map.entry(R.xml.home_title_new, "icons"), Map.entry(R.xml.home_other_new, "other"),
         Map.entry(R.xml.palette_camera, "camera"), Map.entry(R.xml.palette_editor, "editor")
     );
-    private static final Map<String, Long> nextAttempt = new HashMap<>();
+    private record Attempt(long minute, long retryAt) {}
+    private static final Map<String, Attempt> attempts = new HashMap<>();
+    private static long dayEnd;
     private static volatile int generation;
     private static Boolean enabled;
 
@@ -58,7 +63,7 @@ public final class Telemetry {
             else Files.deleteIfExists(file.toPath());
             generation++;
             enabled = allow;
-            worker.execute(nextAttempt::clear);
+            worker.execute(attempts::clear);
             if (allow) active(context);
             return true;
         } catch (Exception failed) {
@@ -70,7 +75,11 @@ public final class Telemetry {
         record(context, "active");
     }
 
-    static void clicked(Context context, int screen) {
+    static boolean tracks(int screen) {
+        return screens.containsKey(screen);
+    }
+
+    public static void clicked(Context context, int screen) {
         String feature = screens.get(screen);
         if (feature != null) record(context, feature);
     }
@@ -79,52 +88,79 @@ public final class Telemetry {
         if (!fan.provision.OobeUtils.hasAcceptedPrivacy(context) || !enabled(context)) return;
         Context app = context.getApplicationContext();
         int consent = generation;
+        long minute = System.currentTimeMillis() / 60_000L;
         worker.execute(() -> {
+            if (consent != generation) return;
             long now = System.currentTimeMillis();
-            if (consent != generation || now < nextAttempt.getOrDefault(feature, 0L)) return;
-            nextAttempt.put(feature, now + 300_000);
-            HttpURLConnection connection = null;
-            try {
-                String id = UUID.fromString(Files.readString(marker(app).toPath())).toString();
-                String pkg = app.getPackageName();
-                var info = app.getPackageManager().getPackageInfo(pkg, 0);
-                JSONObject event = new JSONObject().put("id", id).put("pkg", pkg)
-                    .put("version", info.versionName).put("code", info.getLongVersionCode())
-                    .put("feature", feature);
-                if ("active".equals(feature)) {
-                    float os = DeviceHelper.System.getHyperOSVersion();
-                    String system = (os > 0 ? "HyperOS " + os + " / " : "") + "Android " + Build.VERSION.RELEASE;
-                    if (Build.MODEL.matches("[\\p{L}\\p{N} ._()+/-]{1,64}") && Build.VERSION.RELEASE.matches("[A-Za-z0-9._-]{1,24}"))
-                        event.put("model", Build.MODEL).put("system", system);
+            if (now >= dayEnd) {
+                attempts.clear();
+                dayEnd = LocalDate.now(ZoneOffset.UTC).plusDays(1)
+                    .atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli();
+            }
+            Attempt previous = attempts.get(feature);
+            if (previous == null || now >= previous.retryAt()) {
+                send(app, feature, consent, previous == null ? minute : previous.minute());
+            }
+            // Retry failed categories on return to the home page, only within the same UTC day.
+            if ("active".equals(feature)) {
+                for (var entry : attempts.entrySet()) {
+                    if (System.currentTimeMillis() >= dayEnd || consent != generation) break;
+                    Attempt attempt = entry.getValue();
+                    if (now >= attempt.retryAt()) send(app, entry.getKey(), consent, attempt.minute());
                 }
-                byte[] payload = event.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
-                TrafficStats.setThreadStatsTag(0x484D);
-                connection = (HttpURLConnection) new URL(
-                    "https://hypermax-telemetry.xiaoyecreate.workers.dev/v1/events").openConnection();
-                connection.setConnectTimeout(3000);
-                connection.setReadTimeout(4000);
-                connection.setInstanceFollowRedirects(false);
-                connection.setRequestProperty("User-Agent", "HyperMax");
-                connection.setRequestProperty("Content-Type", "application/json");
-                connection.setDoOutput(true);
-                connection.setFixedLengthStreamingMode(payload.length);
-                if (consent != generation) return;
-                try (var out = connection.getOutputStream()) {
-                    if (consent != generation) return;
-                    out.write(payload);
-                }
-                if (connection.getResponseCode() == 204) {
-                    long tomorrow = LocalDate.now(ZoneOffset.UTC).plusDays(1)
-                        .atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli();
-                    nextAttempt.put(feature, tomorrow);
-                    nextAttempt.put("active", tomorrow);
-                }
-            } catch (Exception ignored) {
-                // Best effort. Retry only on a later interaction, never persist a queue.
-            } finally {
-                if (connection != null) connection.disconnect();
-                TrafficStats.clearThreadStatsTag();
             }
         });
+    }
+
+    private static void send(Context app, String feature, int consent, long minute) {
+        attempts.put(feature, new Attempt(minute, System.currentTimeMillis() + 300_000));
+        try {
+            String id = UUID.fromString(Files.readString(marker(app).toPath())).toString();
+            String pkg = app.getPackageName();
+            var info = app.getPackageManager().getPackageInfo(pkg, 0);
+            JSONObject event = new JSONObject().put("id", id).put("pkg", pkg)
+                .put("version", info.versionName).put("code", info.getLongVersionCode())
+                .put("feature", feature).put("minute", minute);
+            if ("active".equals(feature)) {
+                float os = DeviceHelper.System.getHyperOSVersion();
+                String system = (os > 0 ? "HyperOS " + os + " / " : "") + "Android " + Build.VERSION.RELEASE;
+                if (Build.MODEL.matches("[\\p{L}\\p{N} ._()+/-]{1,64}") && Build.VERSION.RELEASE.matches("[A-Za-z0-9._-]{1,24}"))
+                    event.put("model", Build.MODEL).put("system", system);
+            }
+            byte[] payload = event.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            TrafficStats.setThreadStatsTag(0x484D);
+            int status;
+            try {
+                status = post(PAGES, payload, consent);
+            } catch (IOException unreachable) {
+                status = post(WORKER, payload, consent);
+            }
+            if (status == 204) attempts.put(feature, new Attempt(minute, dayEnd));
+        } catch (Exception ignored) {
+            // Best effort. Retry only on a later interaction, never persist a queue.
+        } finally {
+            TrafficStats.clearThreadStatsTag();
+        }
+    }
+
+    private static int post(String endpoint, byte[] payload, int consent) throws IOException {
+        if (consent != generation) return -1;
+        HttpURLConnection connection = (HttpURLConnection) new URL(endpoint).openConnection();
+        try {
+            connection.setConnectTimeout(6000);
+            connection.setReadTimeout(4000);
+            connection.setInstanceFollowRedirects(false);
+            connection.setRequestProperty("User-Agent", "HyperMax");
+            connection.setRequestProperty("Content-Type", "application/json");
+            connection.setDoOutput(true);
+            connection.setFixedLengthStreamingMode(payload.length);
+            try (var out = connection.getOutputStream()) {
+                if (consent != generation) return -1;
+                out.write(payload);
+            }
+            return connection.getResponseCode();
+        } finally {
+            connection.disconnect();
+        }
     }
 }

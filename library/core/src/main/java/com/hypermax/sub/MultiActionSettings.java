@@ -37,6 +37,7 @@ import androidx.preference.PreferenceScreen;
 import com.hypermax.common.utils.PrefsBridge;
 import com.hypermax.core.R;
 import com.hypermax.dashboard.SettingsPreferenceFragment;
+import com.hypermax.dashboard.Telemetry;
 
 import java.util.HashMap;
 
@@ -134,6 +135,7 @@ public class MultiActionSettings extends SettingsPreferenceFragment
                     mAppActivityName = "";
                 }
                 PrefsBridge.putByApp(mKey + "_app", mAppPackageName + "|" + mAppActivityName);
+                Telemetry.clicked(requireContext(), R.xml.home_gesture);
                 updateAppSelectorTitle();
             }
         });
@@ -242,6 +244,7 @@ public class MultiActionSettings extends SettingsPreferenceFragment
 
     private void updateRadioButtonPreference(String key) {
         setMultiActionMode(mMultiActions.get(key));
+        Telemetry.clicked(requireContext(), R.xml.home_gesture);
         PreferenceCategory preferenceCategory = getPreferenceScreen().findPreference("multi_action");
         if (preferenceCategory != null) {
             int preferenceCount = preferenceCategory.getPreferenceCount();

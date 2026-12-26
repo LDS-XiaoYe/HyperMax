@@ -143,6 +143,7 @@ public class HomeRecentSettings extends DashboardFragment {
                     PrefsBridge.putString("home_recent_card_haptic_type",String.valueOf(selected.value()));
                 }
                 PrefsBridge.putBoolean("home_recent_card_haptic_custom",selected.custom());
+                recordScreenUsage();
                 picker.setSummary(HomeHapticEffectsDialog.summary(requireContext(),selected));
             });
             return true;
@@ -179,6 +180,7 @@ public class HomeRecentSettings extends DashboardFragment {
                 }
                 default -> { return false; }
             }
+            recordScreenUsage();
             return true;
         });
     }

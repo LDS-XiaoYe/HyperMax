@@ -53,10 +53,12 @@ public class CameraPaletteFragment extends DashboardFragment {
         });
         action.setOnPreferenceClickListener(pref -> {
             download.start(requireContext().getCacheDir());
+            recordScreenUsage();
             return true;
         });
         uninstall.setOnPreferenceClickListener(pref -> {
             launch(uninstallIntent(), null);
+            recordScreenUsage();
             return true;
         });
     }

@@ -60,6 +60,7 @@ public class HomeTitleSettings extends DashboardFragment {
             intent.putExtra("mode", INPUT_MODE);
             intent.putExtra("key", preference.getKey());
             startActivity(intent);
+            recordScreenUsage();
             return true;
         });
 

@@ -20,6 +20,7 @@ package com.hypermax.dashboard;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.res.Resources;
 import android.content.res.XmlResourceParser;
 import android.os.Bundle;
@@ -54,9 +55,34 @@ import fan.preference.PreferenceFragment;
 
 public class DashboardFragment extends SettingsPreferenceFragment {
 
+    // Direct widget edits can bypass onPreferenceTreeClick. Ignore initialization and unrelated keys.
+    private final SharedPreferences.OnSharedPreferenceChangeListener usageListener = (prefs, key) -> {
+        if (key != null && isResumed() && findPreference(key) != null) recordScreenUsage();
+    };
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (Telemetry.tracks(getPreferenceScreenResId())) {
+            getSharedPreferences().registerOnSharedPreferenceChangeListener(usageListener);
+        }
+    }
+
+    @Override
+    public void onPause() {
+        if (Telemetry.tracks(getPreferenceScreenResId())) {
+            getSharedPreferences().unregisterOnSharedPreferenceChangeListener(usageListener);
+        }
+        super.onPause();
+    }
+
+    protected final void recordScreenUsage() {
+        Telemetry.clicked(requireContext(), getPreferenceScreenResId());
+    }
+
     @Override
     public boolean onPreferenceTreeClick(@NonNull Preference preference) {
-        Telemetry.clicked(requireContext(), getPreferenceScreenResId());
+        recordScreenUsage();
         return super.onPreferenceTreeClick(preference);
     }
 
