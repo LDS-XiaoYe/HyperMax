@@ -57,11 +57,26 @@ inline IconBloom icon_bloom(const Code& code) {
     if (!code.prefix(starter,35,t) || (t[12]&0xffc003ff)!=0xf9400340
         || (t[13]&0xffc003ff)!=0xf9400000 || t[20]!=0xf85f83a1
         || !mem(t[21],0xb8000000,1,0) || !field(imm9(t[21]))
-        || !target(t[30],starter+120,animate) || !code.prefix(animate,326,to)
-        || !ldw(to[141],1,0) || imm9(to[141])!=imm9(t[21])
-        || !target(to[324],animate+324*4,begin) || !code.prefix(begin,14,internal)
-        || internal[3]!=0x9100c2c0 || !mem(internal[12],0xb8000000,2,0)
-        || !ldw(internal[13],2,0)) return result;
+        || !target(t[30],starter+120,animate) || !code.body(animate,to)) return result;
+
+    // Dart can expand pool loads before the easing read. Follow the same
+    // compressed field through Value.to to the call returning Dart null.
+    bool reads_ease=false;
+    for (size_t i=0;i+4<to.size();++i) {
+        if (ldw(to[i],1,0) && imm9(to[i])==imm9(t[21]) && to[i+1]==0x8b1c8000)
+            reads_ease=true;
+        uint32_t callee=0;
+        if (!reads_ease || to[i+1]!=0xaa1603e0 || to[i+2]!=0xaa1d03ef
+            || to[i+3]!=0xa8c179fd || to[i+4]!=0xd65f03c0
+            || !target(to[i],animate+i*4,callee)) continue;
+        Body candidate;
+        if (!code.prefix(callee,14,candidate) || candidate[3]!=0x9100c2c0
+            || !mem(candidate[12],0xb8000000,2,0) || !ldw(candidate[13],2,0)) continue;
+        if (begin) return result;
+        begin=callee;
+        internal=std::move(candidate);
+    }
+    if (!begin) return result;
 
     // Link the running flag and target fields written/read by _toInternal
     // to the ticker. Only accept elapsed time feeding the simulation step.

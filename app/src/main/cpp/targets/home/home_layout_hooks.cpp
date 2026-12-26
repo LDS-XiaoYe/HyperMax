@@ -51,6 +51,9 @@ extern "C" void hc_home_diagnostic_sample();
 #include "home_shortcut_management.h"
 #include "home_shortcut_menu.h"
 #include "home_shortcut_actions.h"
+#include "home_recent_cards_sdk.h"
+#include "nativehook/got_hook_backend.h"
+#include <dlfcn.h>
 #include "home_recents_haptic_runtime.h"
 #include "home_layout_knobs.h"
 #include "home_workspace_geometry.h"
@@ -2534,6 +2537,65 @@ void discover_back_regions(uint64_t now) {
     }
 }
 
+namespace share_chooser {
+// HyperOS public C ABI. Scene borrows the intent and returns its result
+// indirectly (x8). The action string is borrowed; the chooser is owned.
+struct Result { uint64_t words[5]; };
+struct Action { uint8_t absent; const char* text; size_t length; };
+using Start = Result(*)(void*,void*,uint64_t,uintptr_t,uintptr_t,uintptr_t,int32_t,uintptr_t);
+struct Api {
+    Start start;
+    Action (*action)(void*);
+    void* (*chooser)(void*,const void*);
+    void (*drop)(void*);
+};
+Api api{};
+std::atomic_uint64_t pending_until{0};
+std::vector<nhk::GotHook<>> hooks;
+
+Result start(void* scene,void* intent,uint64_t mode,uintptr_t a,uintptr_t b,uintptr_t c,int32_t code,uintptr_t options) {
+    const auto launch=[&](void* target) {return api.start(scene,target,mode,a,b,c,code,options);};
+    auto until=pending_until.load(std::memory_order_acquire);
+    if (!until || !intent || !g_share_apk_requested.load() || monotonic_ms()>until) return launch(intent);
+    const auto action=api.action(intent);
+    if (action.absent || !action.text || std::string_view(action.text,action.length)!="android.intent.action.SEND"
+        || !pending_until.compare_exchange_strong(until,0))
+        return launch(intent);
+    // A bare SEND from the Rust launcher can fail with START_INTENT_NOT_RESOLVED.
+    // Preserve the original stream, URI grants and Android's recipient choice.
+    auto* chooser=api.chooser(intent,nullptr);
+    if (!chooser) return launch(intent);
+    auto result=launch(chooser);
+    api.drop(chooser);
+    __android_log_print(ANDROID_LOG_INFO,kTag,"share APK chooser dispatched");
+    return result;
+}
+
+void bind(const Library& rust) {
+    if (!hooks.empty()) return;
+    const auto caller=home_layout::cards::sdk::Image::parse(rust.bytes,rust.load_base);
+    if (!caller) return;
+    const auto& elf=caller->metadata();
+    const auto read=[](uintptr_t at,const void*& value) {
+        return nhk::safe_read(at,std::as_writable_bytes(std::span(&value,1)));
+    };
+    const auto imported=[&](std::string_view name,auto& fn) {
+        const auto slots=elf.collect_slots(name);
+        const void* ptr=nullptr;
+        Dl_info info{};
+        if (slots.size()!=1 || !read(elf.runtime(slots.front().rva),ptr)
+            || !ptr || !dladdr(ptr,&info) || !info.dli_sname || info.dli_sname!=name) return false;
+        fn=reinterpret_cast<std::remove_reference_t<decltype(fn)>>(const_cast<void*>(ptr));
+        return true;
+    };
+    if (!imported("Scene_start_activity",api.start) || !imported("Intent_get_action",api.action)
+        || !imported("intent_create_chooser",api.chooser) || !imported("Intent_drop",api.drop)) return;
+    const nhk::GotHookRequest request{"Scene_start_activity",reinterpret_cast<void*>(start)};
+    const bool ready=nhk::install_got_hooks(elf,std::span(&request,1),hooks,read);
+    __android_log_print(ANDROID_LOG_INFO,kTag,"share APK chooser ready=%d",ready);
+}
+}
+
 std::optional<Located> locate() {
     std::ifstream maps("/proc/self/maps");
     if (!maps) return {};
@@ -2543,6 +2605,8 @@ std::optional<Located> locate() {
 
     Located located;
     if (const auto rust = open_library(*path, "libapp_launcher.so", all)) {
+        if (g_share_apk_requested.load() && !nhk::home_safe_mode::decision().blocked)
+            share_chooser::bind(*rust);
         if (!g_slots[kHomeTouchSlot].backend_owned && !g_slots[kBackTouchSlot].backend_owned) {
             const auto gesture = home_gestures::resolve(rust->bytes);
             uintptr_t home=0,back=0; nhk::CodeSource hs{},bs{}; Words hw{},bw{};
@@ -5452,6 +5516,14 @@ void maintain_share_apk(uint64_t now, bool verify_mapping = false) {
             g_share_apk_ready.load(std::memory_order_acquire) && g_share_apk_requested.load(std::memory_order_acquire),
             g_runtime_features.share_apk_click, reinterpret_cast<void*>(hc_shareapkclick_0_entry),
             &hc_shareapkclick_original, verify_mapping, g_share_apk_click_retry, now);
+        // Sharing can be enabled after the initial launcher scan.
+        if (ready && !g_share_apk_click_ready.load() && share_chooser::hooks.empty()) {
+            std::ifstream maps("/proc/self/maps");
+            const auto all=nhk::parse_file_mappings(maps);
+            if (const auto path=launcher_apk(all)) {
+                if (const auto rust=open_library(*path,"libapp_launcher.so",all)) share_chooser::bind(*rust);
+            }
+        }
         g_share_apk_click_ready.store(ready, std::memory_order_release);
     };
     maintain_click();
@@ -7806,15 +7878,15 @@ extern "C" void hc_shareapkclick_body(home_layout::recent_render::Registers* sav
 #ifdef HYPERCEILER_HYOS_BACKEND
     if (!hyos_control::feature_enabled(hyos_control::kShareApk)) return;
 #endif
-    if (home_layout::features::shortcut_actions::apply_share_apk_click(*saved,
+    const bool using_package=home_layout::features::shortcut_actions::apply_share_apk_click(*saved,
             [](uintptr_t address, auto& value) {
                 return nhk::safe_read(address, std::as_writable_bytes(std::span(&value, 1)));
-            })) {
-        __android_log_print(ANDROID_LOG_INFO, kTag, "share APK click outcome=using_package");
-        return;
-    }
+            });
+    // Only arm the chooser for this verified menu action, never for a failed file check.
+    if (saved->x[0]==saved->x[22]+0x20)
+        share_chooser::pending_until.store(monotonic_ms()+1000,std::memory_order_release);
     __android_log_print(ANDROID_LOG_INFO, kTag, "share APK click outcome=%s",
-        home_layout::features::shortcut_actions::share_apk_click_result(*saved));
+        using_package ? "using_package" : home_layout::features::shortcut_actions::share_apk_click_result(*saved));
 }
 
 extern "C" void hc_freeformshortcut_body(home_layout::recent_render::Registers* saved, unsigned) {
@@ -8449,6 +8521,7 @@ bool adopt_layout_state() {
         && !nhk::slot_has_pending(g_slots[kFreeformShortcutClickSlot]))
         hc_freeformshortcutclick_original = nullptr;
     g_share_apk_requested.store(false, std::memory_order_release);
+    share_chooser::pending_until.store(0);
     g_share_apk_ready.store(false, std::memory_order_release);
     g_share_apk_click_ready.store(false, std::memory_order_release);
     g_share_apk_applied.store(false, std::memory_order_relaxed);
