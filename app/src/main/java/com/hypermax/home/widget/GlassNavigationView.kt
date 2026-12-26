@@ -264,7 +264,7 @@ class GlassNavigationView(context: Context) : FrameLayout(context) {
 
     /** Records the pager pixels behind the bar so the glass can refract them. */
     private fun DrawScope.drawPagerContent() {
-        val pager = rootView?.findViewById<View>(R.id.vp_fragments) ?: return
+        val pager = rootView?.findViewById<HomeViewPage2>(R.id.vp_fragments) ?: return
         val origin = IntArray(2)
         getLocationInWindow(origin)
         val pagerOrigin = IntArray(2)
@@ -279,9 +279,9 @@ class GlassNavigationView(context: Context) : FrameLayout(context) {
                     (pagerOrigin[1] - origin[1]).toFloat(),
                 )
                 if (native.clipRect(0, 0, pager.width, pager.height)) {
-                    // Calling draw directly bypasses the parent transform for the pager viewport.
+                    // Child drawing expects the viewport's scroll translation.
                     native.translate(-pager.scrollX.toFloat(), -pager.scrollY.toFloat())
-                    pager.draw(native)
+                    pager.drawPageBackdrop(native)
                 }
             } finally {
                 native.restoreToCount(checkpoint)
