@@ -1,6 +1,6 @@
 <resources>
     <string name="usage_title">匿名使用统计</string>
-    <string name="usage_summary">开启后统计此页访问和开关操作。关闭时最后发送一次含安装 ID 的关闭记录，随后删除本地 ID。服务器会保存请求 IP。</string>
+    <string name="usage_summary">开启以帮助开发者改进。</string>
     <string name="usage_error">无法保存统计选项</string>
     <string name="usage_privacy">隐私与数据</string>
     <string name="privacy_first">点击「同意」将开启使用统计，发送安装 ID、应用版本、手机型号、系统版本、活跃情况和操作过的设置分类。可在「设置 → 开发者选项 → 隐私与数据」关闭。</string>
