@@ -1,7 +1,13 @@
 package com.hypermax.about;
 
 
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.widget.Toast;
 import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.os.Bundle;
@@ -121,6 +127,18 @@ public class AboutSettingsFragment extends BasePreferenceFragment
     @Override
     public void onCreatePreferences(@Nullable Bundle savedInstanceState, @Nullable String rootKey) {
         setPreferencesFromResource(R.xml.prefs_about, rootKey);
+        findPreference("prefs_key_about_qq_group").setOnPreferenceClickListener(pref -> {
+            String number = pref.getSummary().toString();
+            Uri card = Uri.parse("mqqapi://card/show_pslcard?src_type=internal&version=1&card_type=group&uin=" + number);
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, card).setPackage("com.tencent.mobileqq"));
+            } catch (ActivityNotFoundException e) {
+                requireContext().getSystemService(ClipboardManager.class)
+                    .setPrimaryClip(ClipData.newPlainText(pref.getTitle(), number));
+                Toast.makeText(requireContext(), R.string.about_qq_copied, Toast.LENGTH_SHORT).show();
+            }
+            return true;
+        });
     }
 
     @Override

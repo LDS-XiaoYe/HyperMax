@@ -189,4 +189,6 @@
     <string name="tos_update_desc">我们于近期更新了《用户协议》和/或《隐私政策》，请及时查看。\n继续使用 HyperMax 即代表您同意我们的<annotation key="protocol">《用户协议》</annotation> 及<annotation key="privacy">《隐私政策》</annotation>。</string>
     <string name="restore_local_only">已恢复本地设置</string>
     <string name="restore_remote_failed">未能同步到 LSPosed，请检查模块连接后重新恢复。</string>
+    <string name="about_qq_group">HyperMax QQ 群</string>
+    <string name="about_qq_copied">群号已复制，请在 QQ 中搜索</string>
 </resources>
