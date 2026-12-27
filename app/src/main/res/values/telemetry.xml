@@ -1,6 +1,6 @@
 <resources>
     <string name="usage_title">Share usage statistics</string>
-    <string name="usage_summary">Share app activity and settings categories. Turning this off deletes the local installation ID.</string>
+    <string name="usage_summary">Share app activity, settings categories, visits to this page and switch changes. Turning this off sends one final event with the installation ID, then deletes the local ID. The server stores the request IP.</string>
     <string name="usage_error">Could not save your choice</string>
     <string name="usage_privacy">Privacy and data</string>
     <string name="privacy_first">Agreeing enables usage statistics, including the installation ID, app version, phone model, system version, activity and settings categories used. You can turn this off under Settings → Developer options → Privacy and data.</string>

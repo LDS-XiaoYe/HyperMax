@@ -50,6 +50,11 @@ public final class Telemetry {
         if (enabled == null) {
             File file = marker(context);
             enabled = file != null && file.isFile();
+            // Never replay a closing event interrupted by process death.
+            if (file != null) {
+                File[] stale = file.getParentFile().listFiles((dir, name) -> name.startsWith("telemetry-v1.closing-"));
+                if (stale != null) for (File pending : stale) pending.delete();
+            }
         }
         return enabled;
     }
@@ -73,6 +78,38 @@ public final class Telemetry {
 
     public static void active(Context context) {
         record(context, "active");
+    }
+
+    public static void privacyOpened(Context context) {
+        record(context, "privacy");
+    }
+
+    public static boolean changeSharing(Context context, boolean allow) {
+        if (enabled(context) == allow) return true;
+        if (allow) {
+            if (!setEnabled(context, true)) return false;
+            record(context, "sharing_on");
+            return true;
+        }
+        if (!fan.provision.OobeUtils.hasAcceptedPrivacy(context)) return setEnabled(context, false);
+        Context app = context.getApplicationContext();
+        File file = marker(app);
+        if (file == null) return false;
+        // Remove the opt-in marker atomically. A later opt-in owns a different file.
+        File closing = new File(file.getParentFile(), file.getName() + ".closing-" + generation);
+        if (!file.renameTo(closing)) return false;
+        enabled = false;
+        int consent = ++generation;
+        long minute = System.currentTimeMillis() / 60_000L;
+        worker.execute(() -> {
+            try {
+                send(app, "sharing_off", consent, minute, closing);
+            } finally {
+                closing.delete();
+                attempts.clear();
+            }
+        });
+        return true;
     }
 
     static boolean tracks(int screen) {
@@ -113,9 +150,13 @@ public final class Telemetry {
     }
 
     private static void send(Context app, String feature, int consent, long minute) {
+        send(app, feature, consent, minute, marker(app));
+    }
+
+    private static void send(Context app, String feature, int consent, long minute, File file) {
         attempts.put(feature, new Attempt(minute, System.currentTimeMillis() + 300_000));
         try {
-            String id = UUID.fromString(Files.readString(marker(app).toPath())).toString();
+            String id = UUID.fromString(Files.readString(file.toPath())).toString();
             String pkg = app.getPackageName();
             var info = app.getPackageManager().getPackageInfo(pkg, 0);
             JSONObject event = new JSONObject().put("id", id).put("pkg", pkg)
@@ -133,6 +174,9 @@ public final class Telemetry {
             try {
                 status = post(PAGES, payload, consent);
             } catch (IOException unreachable) {
+                status = 0;
+            }
+            if (!"sharing_off".equals(feature) && (status == 0 || status == 500 || status == 502 || status == 503 || status == 504)) {
                 status = post(WORKER, payload, consent);
             }
             if (status == 204) attempts.put(feature, new Attempt(minute, dayEnd));
