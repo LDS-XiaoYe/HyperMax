@@ -51,6 +51,7 @@ internal fun installGlassToolbarActions(activity: Activity) {
 }
 
 private fun installActionsOnBar(activity: ComponentActivity, bar: ActionBarView) {
+    installGlassHeader(bar)
     allowGlassShadow(bar)
     // The bar is rebuilt whenever the activity invalidates its options menu, so the binding has
     // to follow new item views instead of running once.
