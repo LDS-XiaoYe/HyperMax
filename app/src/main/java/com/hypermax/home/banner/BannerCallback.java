@@ -4,7 +4,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.text.TextUtils;
-import android.view.View;
 
 import com.hypermax.R;
 import com.hypermax.common.log.AndroidLog;
@@ -13,7 +12,7 @@ import com.hypermax.home.helper.FrameworkWarningHelpFragment;
 import com.hypermax.home.safemode.SafeModeFragment;
 import com.hypermax.utils.SettingLauncherHelper;
 
-public class BannerCallback implements View.OnClickListener {
+public class BannerCallback {
 
     private static final String TAG = "BannerCallback";
     public static final String ACTION_OPEN_SAFE_MODE_SETTINGS =
@@ -21,14 +20,7 @@ public class BannerCallback implements View.OnClickListener {
     public static final String ACTION_OPEN_FRAMEWORK_WARNING_HELP =
         "com.hypermax.action.OPEN_FRAMEWORK_WARNING_HELP";
 
-    public BannerCallback() {}
-
-    @Override
-    public void onClick(View view) {
-        Object tag = view.getTag();
-        if (!(tag instanceof BannerBean bean)) return;
-
-        Context context = view.getContext();
+    public void open(Context context, BannerBean bean) {
         if (handleUrl(context, bean)) {
             return;
         }

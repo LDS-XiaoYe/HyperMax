@@ -226,13 +226,7 @@ class GlassPopupHost private constructor(private val activity: Activity) {
             when (popup) {
                 is SheetPopup, is DialogPopup -> key(popup) {
                     if (popup.show) BackHandlerEffect(activity) { if (popup !is DialogPopup || popup.showCancel) dismiss() }
-                    val dispatcher = remember { NavigationEventDispatcher() }
-                    val owner = remember { NavigationEventDispatcherOwner(dispatcher) }
-                    DisposableEffect(dispatcher) {
-                        dispatcher.addInput(OnBackInvokedOverlayInput(activity.onBackInvokedDispatcher))
-                        onDispose { dispatcher.dispose() }
-                    }
-                    CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides owner) {
+                    GlassNavigationEvents(activity) {
                         val finish: () -> Unit = { if (state.popup === popup && !popup.show) state.popup = null }
                         if (popup is SheetPopup) {
                             DisposableEffect(popup) { onDispose { popup.onClosed.run() } }
@@ -521,5 +515,18 @@ private fun BackHandlerEffect(activity: Activity, onBack: () -> Unit) {
         }
         dispatcher.addCallback(owner, callback)
         onDispose { callback.remove() }
+    }
+}
+
+@Composable
+internal fun GlassNavigationEvents(activity: Activity, content: @Composable () -> Unit) {
+    val dispatcher = remember { NavigationEventDispatcher() }
+    val owner = remember { NavigationEventDispatcherOwner(dispatcher) }
+    DisposableEffect(dispatcher) {
+        dispatcher.addInput(OnBackInvokedOverlayInput(activity.onBackInvokedDispatcher))
+        onDispose { dispatcher.dispose() }
+    }
+    CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides owner) {
+        content()
     }
 }

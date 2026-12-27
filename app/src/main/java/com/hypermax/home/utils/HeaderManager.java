@@ -5,8 +5,6 @@ import android.text.TextUtils;
 
 import com.hypermax.common.utils.PrefsBridge;
 import com.hypermax.home.Header;
-import com.hypermax.home.HomePageFragment;
-import com.hypermax.utils.LanguageHelper;
 import com.hypermax.utils.PackagesUtils;
 import com.hypermax.utils.ScopeManager;
 
@@ -302,24 +300,6 @@ public class HeaderManager {
         return summary;
     }
 
-    public static String computeHomeStateSignature(Context context) {
-        List<Header> headers = loadHomeHeaders(context);
-        List<Header> displayHeaders = getDisplayHeaders(context, headers);
-        StringBuilder signature = new StringBuilder();
-
-        signature.append("scopeSync=").append(isScopeSyncEnabled()).append(';');
-        signature.append("showGuide=").append(shouldShowCantSeeAppsGuide(context)).append(';');
-        if (context != null) {
-            signature.append("locale=").append(LanguageHelper.getCurrentLocale(context).toLanguageTag()).append(';');
-        }
-
-        for (Header header : displayHeaders) {
-            signature.append(getPackageName(header)).append(';');
-        }
-
-        return signature.toString();
-    }
-
     public static void syncHeaderPreferencesToCurrentScope(Context context) {
         Set<String> scopePackages = getCurrentScopePackages();
         if (scopePackages == null) {
@@ -329,10 +309,10 @@ public class HeaderManager {
         saveHeaderPreferencesFromScopeState(headers, scopePackages);
     }
 
-    private static List<Header> loadHomeHeaders(Context context) {
+    public static List<Header> loadHomeHeaders(Context context) {
         List<Header> headers = new ArrayList<>();
         if (context != null) {
-            HeaderUtils.loadHeadersFromResource(context, HomePageFragment.getHomeHeadersResourceId(), headers);
+            HeaderUtils.loadHeadersFromResource(context, com.hypermax.R.xml.settings_header, headers);
         }
         return headers;
     }

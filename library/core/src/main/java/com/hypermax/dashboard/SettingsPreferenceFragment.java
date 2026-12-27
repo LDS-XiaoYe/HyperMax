@@ -25,6 +25,8 @@ import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.OneShotPreDrawListener;
+import androidx.preference.PreferenceGroup;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -97,8 +99,28 @@ public abstract class SettingsPreferenceFragment extends BasePreferenceFragment 
 
     public void highlightPreferenceIfNeeded(String key) {
         if (isAdded() && !mPreferenceHighlighted && !TextUtils.isEmpty(key)) {
-            requestHighlight(key);
+            RecyclerView list = getListView();
+            OneShotPreDrawListener.add(list, () -> requestHighlight(key));
             mPreferenceHighlighted = true;
+            // Dynamic preferences can move the target while MIUIX is scrolling to its initial index.
+            list.addOnScrollListener(new RecyclerView.OnScrollListener() {
+                @Override
+                public void onScrollStateChanged(@NonNull RecyclerView view, int state) {
+                    if (state == RecyclerView.SCROLL_STATE_SETTLING) return;
+                    view.removeOnScrollListener(this);
+                    if (state != RecyclerView.SCROLL_STATE_IDLE
+                            || !(view.getAdapter() instanceof PreferenceGroup.PreferencePositionCallback positions)
+                            || !(view.getLayoutManager() instanceof LinearLayoutManager layout)) return;
+
+                    int position = positions.getPreferenceAdapterPosition(key);
+                    if (position == RecyclerView.NO_POSITION) return;
+                    View row = layout.findViewByPosition(position);
+                    android.graphics.Rect visible = new android.graphics.Rect();
+                    if (row == null || !row.getGlobalVisibleRect(visible) || visible.height() < row.getHeight()) {
+                        layout.scrollToPositionWithOffset(position, view.getHeight() / 4);
+                    }
+                }
+            });
         }
     }
 

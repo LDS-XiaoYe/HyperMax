@@ -14,7 +14,6 @@ import androidx.preference.PreferenceScreen;
 
 import com.hypermax.common.log.AndroidLog;
 import com.hypermax.dashboard.DashboardFragment;
-import com.hypermax.home.HomePageFragment;
 import com.hypermax.hooker.home.HomeOS4EntryVisibility;
 import com.hypermax.libhook.utils.api.ThreadPoolManager;
 import com.hypermax.prefs.LayoutPreference;
@@ -72,7 +71,7 @@ public class SearchHelper {
         Resources res = getLocaleResources(context);
         List<ModEntity> entities = new ArrayList<>();
 
-        int headersXmlResId = HomePageFragment.getHomeHeadersResourceId();
+        int headersXmlResId = com.hypermax.R.xml.settings_header;
         if (headersXmlResId == 0) {
             AndroidLog.e(TAG, "Home headers xml not found!");
             return;

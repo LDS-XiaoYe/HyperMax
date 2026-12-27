@@ -13,7 +13,6 @@ import static com.hypermax.libhook.utils.api.DeviceHelper.System.isVersionListed
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
-import android.view.View;
 import android.os.CountDownTimer;
 
 import androidx.annotation.NonNull;
@@ -24,21 +23,15 @@ import androidx.preference.PreferenceFragmentCompat;
 import com.hypermax.common.utils.Os4Appearance;
 import com.hypermax.R;
 import com.hypermax.dashboard.Telemetry;
-import com.hypermax.about.AboutPageFragment;
 import com.hypermax.about.AboutSettingsFragment;
 import com.hypermax.common.utils.shell.IResult;
 import com.hypermax.core.versionguard.VersionGate;
 import com.hypermax.dashboard.base.ActivityCallback;
-import com.hypermax.home.HomePageFragment;
 import com.hypermax.home.IconTitleLoader;
-import com.hypermax.home.adapter.HomeContentAdapter;
 import com.hypermax.home.manager.PageDecorator;
 import com.hypermax.home.task.AppInitializer;
-import com.hypermax.home.widget.SwitchManager;
-import com.hypermax.home.widget.SwitchMediator;
 import com.hypermax.provision.utils.ProvisionManager;
 import com.hypermax.settings.SettingsFragment;
-import com.hypermax.settings.SettingsPageFragment;
 import com.hypermax.utils.NoticeProcessor;
 import com.hypermax.utils.PersistConfig;
 import com.hypermax.utils.XposedActivateHelper;
@@ -50,19 +43,12 @@ import fan.appcompat.app.AlertDialog;
 import fan.appcompat.app.AppCompatActivity;
 import fan.preference.PreferenceFragment;
 import fan.provision.OobeUtils;
-import fan.viewpager.widget.ViewPager;
-import fan.viewpager2.widget.ViewPager2;
 
 public class HomePageActivity extends AppCompatActivity
     implements ActivityCallback, IResult,
     PreferenceFragment.OnPreferenceStartFragmentCallback {
 
-    private static final String STATE_CURRENT_PAGE = "home_current_page";
-
-    public ViewPager mViewPager;
-    public HomeContentAdapter mContentAdapter;
-
-    public SwitchManager mSwitchManager;
+    private boolean homeReady;
     private boolean mIsUnsupportedVersionExiting;
 
     @Override
@@ -91,9 +77,8 @@ public class HomePageActivity extends AppCompatActivity
         }
         // Activity 启动阶段，绑定 UI 任务（如签名校验弹窗、公告展示）
         AppInitializer.initOnActivityCreate(this, this);
-        setContentView(R.layout.activity_home);
-        setupNavigation();
-        restoreCurrentPage(savedInstanceState);
+        com.hypermax.home.HomeScreenKt.installHome(this);
+        homeReady = true;
 
         ProvisionManager.setProvider(context -> {
             NoticeProcessor.NoticeResult result = NoticeProcessor.process(context);
@@ -106,27 +91,6 @@ public class HomePageActivity extends AppCompatActivity
         });
     }
 
-    private void setupNavigation() {
-        View container = findViewById(R.id.container);
-        androidx.lifecycle.ViewTreeLifecycleOwner.set(container, this);
-        androidx.savedstate.ViewTreeSavedStateRegistryOwner.set(container, this);
-        mSwitchManager = new SwitchManager((android.view.ViewGroup) container, R.menu.bottom_nav_menu);
-
-        mViewPager = findViewById(R.id.vp_fragments);
-        rebuildContentPages();
-        new SwitchMediator(mSwitchManager, mViewPager, true).attach();
-    }
-
-    private void rebuildContentPages() {
-        mContentAdapter = new HomeContentAdapter(this);
-        mContentAdapter.addFragment(new HomePageFragment());
-        mContentAdapter.addFragment(new SettingsPageFragment());
-        mContentAdapter.addFragment(new AboutPageFragment());
-
-        mViewPager.setAdapter(mContentAdapter);
-        mViewPager.setOffscreenPageLimit(3);
-    }
-
     public void reloadPagesForLanguageChange() {
         if (isFinishing() || isDestroyed()) {
             return;
@@ -134,26 +98,6 @@ public class HomePageActivity extends AppCompatActivity
         // 首页应用名和页面上下文都依赖当前 locale，直接重建能避免旧 Context 残留。
         IconTitleLoader.clearLabelCache();
         recreate();
-    }
-
-    private void restoreCurrentPage(@Nullable Bundle savedInstanceState) {
-        if (savedInstanceState == null || mViewPager == null) {
-            return;
-        }
-        int currentItem = savedInstanceState.getInt(STATE_CURRENT_PAGE, 0);
-        mViewPager.setCurrentItem(currentItem, false);
-        if (mSwitchManager != null) {
-            mSwitchManager.setSelectedPosition(currentItem, false);
-        }
-    }
-
-    @Override
-    protected void onNewIntent(Intent intent) {
-        super.onNewIntent(intent);
-    }
-
-    public SwitchManager getSwitchManager() {
-        return mSwitchManager;
     }
 
     @Override
@@ -165,20 +109,12 @@ public class HomePageActivity extends AppCompatActivity
         return false;
     }
 
-    public class ViewPagerChangeListener extends ViewPager2.OnPageChangeCallback {
-        @Override
-        public void onPageSelected(int position) {
-            super.onPageSelected(position);
-            mSwitchManager.setSelectedPosition(position, true);
-        }
-    }
-
     @Override
     protected void onResume() {
         super.onResume();
         Telemetry.active(this);
         PageDecorator.onResume();
-        if (mContentAdapter != null) XposedActivateHelper.init(this);
+        if (homeReady) XposedActivateHelper.init(this);
     }
 
     @Override
@@ -186,14 +122,6 @@ public class HomePageActivity extends AppCompatActivity
         XposedActivateHelper.clear(this);
         super.onPause();
         PageDecorator.onPause();
-    }
-
-    @Override
-    protected void onSaveInstanceState(@NonNull Bundle outState) {
-        if (mViewPager != null) {
-            outState.putInt(STATE_CURRENT_PAGE, mViewPager.getCurrentItem());
-        }
-        super.onSaveInstanceState(outState);
     }
 
     @Override
