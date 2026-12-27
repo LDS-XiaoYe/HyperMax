@@ -55,6 +55,7 @@ import com.hypermax.utils.HotReloadDialogHelper;
 import com.hypermax.utils.HotReloadManager;
 import com.hypermax.utils.LanguageHelper;
 import com.hypermax.utils.ScopeManager;
+import com.hypermax.utils.ThreadUtils;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -82,18 +83,13 @@ public class SettingsFragment extends BasePreferenceFragment
     private final ScopeManager.ServiceStateListener mServiceStateListener =
         service -> updateHotReloadPreferenceVisibility();
 
-    // 记录当前操作类型：0-备份，1-恢复
-    private final int currentAction = -1;
-    private static final int ACTION_BACKUP = 0;
-    private static final int ACTION_RESTORE = 1;
     private static final int REQUEST_GET_INSTALLED_APPS = 1204;
-    private Uri mPendingRestoreUri;
 
     private final ActivityResultLauncher<Intent> mBackupLauncher = registerForActivityResult(
         new ActivityResultContracts.StartActivityForResult(),
         result -> {
             if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
-                processBackup(result.getData().getData());
+                processDocument(result.getData().getData(), false);
             }
         }
     );
@@ -103,7 +99,7 @@ public class SettingsFragment extends BasePreferenceFragment
         new ActivityResultContracts.StartActivityForResult(),
         result -> {
             if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
-                processRestore(result.getData().getData());
+                processDocument(result.getData().getData(), true);
             }
         }
     );
@@ -380,19 +376,37 @@ public class SettingsFragment extends BasePreferenceFragment
         }
     }
 
-    private void processBackup(Uri uri) {
-        try {
-            BackupUtils.handleCreateDocument(requireContext(), uri);
-            showDialog(getString(com.hypermax.core.R.string.backup_success), null);
-        } catch (Exception e) {
-            showDialog(getString(com.hypermax.core.R.string.backup_failed), e.getMessage());
-        }
+    private void processDocument(Uri uri, boolean restore) {
+        Context app = requireContext().getApplicationContext();
+        getPreferenceScreen().setEnabled(false);
+        ThreadUtils.postOnBackgroundThread(() -> {
+            if (!restore) {
+                BackupUtils.handleCreateDocument(app, uri);
+                return true;
+            }
+            boolean synced = BackupUtils.handleReadDocument(app, uri);
+            AppSettingsStore.syncGlobalFromPrefs(app);
+            return synced;
+        }).whenCompleteAsync((synced, error) -> {
+            if (!isAdded() || getView() == null) return;
+            getPreferenceScreen().setEnabled(true);
+            if (error != null) {
+                int title = restore ? com.hypermax.core.R.string.rest_failed : com.hypermax.core.R.string.backup_failed;
+                showDialog(getString(title), error.getMessage());
+            } else if (!restore) {
+                showDialog(getString(com.hypermax.core.R.string.backup_success), null);
+            } else if (!synced) {
+                showDialog(getString(R.string.restore_local_only), getString(R.string.restore_remote_failed));
+            } else if (HeaderManager.isScopeSyncEnabled() && !PermissionUtils.canReadInstalledApps(app)) {
+                requestPermissions(new String[]{PermissionUtils.PERMISSION_GET_INSTALLED_APPS}, REQUEST_GET_INSTALLED_APPS);
+            } else {
+                finishRestore();
+            }
+        }, app.getMainExecutor());
     }
 
-    private void processRestore(Uri uri) {
+    private void finishRestore() {
         try {
-            BackupUtils.handleReadDocument(requireContext(), uri);
-            AppSettingsStore.syncGlobalFromPrefs(requireContext());
             if (!HeaderManager.isScopeSyncEnabled()) {
                 showDialog(
                     getString(com.hypermax.core.R.string.rest_success),
@@ -401,15 +415,6 @@ public class SettingsFragment extends BasePreferenceFragment
                 );
                 return;
             }
-            if (!PermissionUtils.canReadInstalledApps(requireContext())) {
-                mPendingRestoreUri = uri;
-                requestPermissions(
-                    new String[]{PermissionUtils.PERMISSION_GET_INSTALLED_APPS},
-                    REQUEST_GET_INSTALLED_APPS
-                );
-                return;
-            }
-
             Set<String> currentSelected = ScopeManager.normalizeScopePackages(
                 HeaderManager.getCurrentScopeManagedPackages(requireContext())
             );
@@ -455,7 +460,7 @@ public class SettingsFragment extends BasePreferenceFragment
                 restoreMessage = restoreMessage + "\n\n" + message;
             }
             showDialog(
-                getString(com.hypermax.core.R.string.rest_success),
+                getString(success ? com.hypermax.core.R.string.rest_success : R.string.restore_local_only),
                 restoreMessage,
                 this::restartApp
             );
@@ -551,20 +556,14 @@ public class SettingsFragment extends BasePreferenceFragment
             return;
         }
 
-        Uri pendingRestoreUri = mPendingRestoreUri;
-        mPendingRestoreUri = null;
-        if (pendingRestoreUri == null) {
-            return;
-        }
-
         if (PermissionUtils.canReadInstalledApps(requireContext())
             || PermissionUtils.isInstalledAppsPermissionGranted(permissions, grantResults)) {
-            processRestore(pendingRestoreUri);
+            finishRestore();
             return;
         }
 
         showDialog(
-            getString(com.hypermax.core.R.string.rest_failed),
+            getString(R.string.restore_local_only),
             getString(com.hypermax.core.R.string.rest_permission)
         );
     }

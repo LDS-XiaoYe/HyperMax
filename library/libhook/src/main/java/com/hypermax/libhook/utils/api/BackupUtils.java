@@ -19,7 +19,6 @@
 package com.hypermax.libhook.utils.api;
 
 import android.annotation.SuppressLint;
-import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -43,6 +42,7 @@ import java.io.OutputStreamWriter;
 import java.text.SimpleDateFormat;
 import java.util.Arrays;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
@@ -53,7 +53,7 @@ import java.util.Set;
 public class BackupUtils {
     public static final int CREATE_DOCUMENT_CODE = 255774;
     public static final int OPEN_DOCUMENT_CODE = 277451;
-    public static final String BACKUP_FILE_NAME = "HyperCeiler_settings_backup";
+    public static final String BACKUP_FILE_NAME = "HyperMax_settings_backup";
     private static final String KEY_ALLOW_HOOK = "prefs_key_allow_hook";
     private static final String KEY_FRAMEWORK_ALLOW_HOOK = "prefs_key_framework_api_allow_hook";
     private static final Set<String> RUNTIME_FRAMEWORK_KEYS = Set.of(
@@ -89,7 +89,7 @@ public class BackupUtils {
      * 执行备份：强制从物理句柄读取，确保文件不为空
      */
     public static void handleCreateDocument(Context context, @Nullable Uri data) throws IOException, JSONException {
-        if (data == null) return;
+        if (data == null) throw new IOException("Missing document URI");
 
         // 关键：强制获取物理文件中的所有配置
         Map<String, ?> allEntries = PrefsBridge.getAll();
@@ -120,8 +120,8 @@ public class BackupUtils {
     /**
      * 执行恢复：双写到物理和远程
      */
-    public static void handleReadDocument(Context context, @Nullable Uri data) throws IOException, JSONException {
-        if (data == null) return;
+    public static boolean handleReadDocument(Context context, @Nullable Uri data) throws IOException, JSONException {
+        if (data == null) throw new IOException("Missing document URI");
 
         StringBuilder sb = new StringBuilder();
         try (InputStream is = context.getContentResolver().openInputStream(data);
@@ -131,6 +131,7 @@ public class BackupUtils {
         }
 
         JSONObject jsonObject = new JSONObject(sb.toString());
+        Map<String, Object> values = new HashMap<>();
         Iterator<String> keys = jsonObject.keys();
 
         while (keys.hasNext()) {
@@ -140,90 +141,26 @@ public class BackupUtils {
             Object value = jsonObject.get(key);
 
             switch (value) {
-                case JSONArray jsonArray -> PrefsBridge.putByApp(key, jsonArrayToStringSet(jsonArray));
+                case JSONArray jsonArray -> values.put(key, jsonArrayToStringSet(jsonArray));
                 case String s -> {
                     if (s.contains("[") && s.contains("]")) {
                         value = s.replace("[", "").replace("]", "").replace(" ", "");
                         String[] array = ((String) value).split(",");
                         List<String> list = Arrays.asList(array);
                         Set<String> stringSet = new HashSet<>(list);
-                        PrefsBridge.putByApp(key, stringSet);
+                        values.put(key, stringSet);
                     } else {
-                        PrefsBridge.putByApp(key, s);
+                        values.put(key, s);
                     }
                 }
-                case Boolean b -> PrefsBridge.putByApp(key, b);
-                case Integer i -> PrefsBridge.putByApp(key, i);
-                case Long l -> PrefsBridge.putByApp(key, l);
-                default -> {
-                }
+                case Boolean b -> values.put(key, b);
+                case Integer i -> values.put(key, i);
+                case Long l -> values.put(key, l);
+                case Double d -> values.put(key, d.floatValue());
+                default -> throw new JSONException("Unsupported preference: " + key);
             }
         }
-
-    }
-
-    public static void handleCreateDocument(Activity activity, @Nullable Uri data) throws IOException, JSONException {
-        if (data == null) return;
-        OutputStream outputStream = activity.getContentResolver().openOutputStream(data);
-        BufferedWriter bufferedWriter = new BufferedWriter(new OutputStreamWriter(outputStream));
-        JSONObject jsonObject = new JSONObject();
-        for (Map.Entry<String, ?> entry : PrefsBridge.getAll().entrySet()) {
-            if (shouldSkipKey(entry.getKey())) {
-                continue;
-            }
-            Object value = entry.getValue();
-            if (value instanceof Set<?>) {
-                jsonObject.put(entry.getKey(), new JSONArray((Set<?>) value));
-            } else {
-                jsonObject.put(entry.getKey(), value);
-            }
-        }
-        bufferedWriter.write(jsonObject.toString());
-        bufferedWriter.close();
-    }
-
-    public static void handleReadDocument(Activity activity, @Nullable Uri data) throws IOException, JSONException {
-        if (data == null) return;
-        InputStream inputStream = activity.getContentResolver().openInputStream(data);
-        BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(inputStream));
-        StringBuilder stringBuilder = new StringBuilder();
-        String line = bufferedReader.readLine();
-        while (line != null) {
-            stringBuilder.append(line);
-            line = bufferedReader.readLine();
-        }
-        String read = stringBuilder.toString();
-        JSONObject jsonObject = new JSONObject(read);
-        Iterator<String> keys = jsonObject.keys();
-        while (keys.hasNext()) {
-            String key = keys.next();
-            if (shouldSkipKey(key)) {
-                continue;
-            }
-            Object value = jsonObject.get(key);
-            // https://stackoverflow.com/a/78608931
-            //noinspection IfCanBeSwitch
-            if (value instanceof JSONArray jsonArray) {
-                PrefsBridge.putByApp(key, jsonArrayToStringSet(jsonArray));
-            } else if (value instanceof String) {
-                if (((String) value).contains("[") && ((String) value).contains("]")) {
-                    value = ((String) value).replace("[", "").replace("]", "").replace(" ", "");
-                    String[] array = ((String) value).split(",");
-                    List<String> list = Arrays.asList(array);
-                    Set<String> stringSet = new HashSet<>(list);
-                    PrefsBridge.putByApp(key, stringSet);
-                } else {
-                    PrefsBridge.putByApp(key, value);
-                }
-            } else if (value instanceof Boolean) {
-                PrefsBridge.putByApp(key, value);
-            } else if (value instanceof Integer) {
-                PrefsBridge.putByApp(key, value);
-            } else if (value instanceof Long) {
-                PrefsBridge.putByApp(key, value);
-            }
-        }
-        bufferedReader.close();
+        return PrefsBridge.restoreByApp(values);
     }
 
     private static boolean shouldSkipKey(String key) {

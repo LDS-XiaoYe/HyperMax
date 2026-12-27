@@ -32,7 +32,7 @@ public class PrefsBridge {
     private static SharedPreferences mPhysicalPrefs;
     private static Context mAppContext;
     // Hook 进程远程存储句柄（来自 LSPosed service）
-    private static SharedPreferences mRemotePrefs;
+    private static volatile SharedPreferences mRemotePrefs;
     private static boolean isHookProcess = false;
 
     /**
@@ -163,6 +163,43 @@ public class PrefsBridge {
 
     public static void putStringSet(String key, Set<String> vals) {
         putByApp(key, vals);
+    }
+
+    /** Merge a backup without clearing settings that were not exported. */
+    public static boolean restoreByApp(Map<String, Object> entries) {
+        if (warnAndSkipIfHookWrite("restore", "*") || mPhysicalPrefs == null) {
+            throw new IllegalStateException("Local preferences unavailable");
+        }
+        Map<String, Object> values = new HashMap<>();
+        entries.forEach((key, value) -> values.put(wrap(key), value));
+        Set<String> changed = new LinkedHashSet<>();
+        if (!mergePreferences(mPhysicalPrefs, values, changed, "physical")) {
+            throw new IllegalStateException("Local preferences write failed");
+        }
+        try {
+            SharedPreferences remote = mRemotePrefs;
+            return remote == null || mergePreferences(remote, values, changed, "remote");
+        } catch (RuntimeException e) {
+            AndroidLog.w(TAG, "Remote preference restore failed", e);
+            return false;
+        } finally {
+            for (String key : changed) notifyPrefChanged(key, resolvePrefType(values.get(key)));
+        }
+    }
+
+    private static boolean mergePreferences(SharedPreferences prefs, Map<String, Object> values,
+                                            Set<String> changed, String source) {
+        Map<String, ?> current = prefs.getAll();
+        Set<String> keys = new LinkedHashSet<>();
+        values.forEach((key, value) -> {
+            if (!Objects.equals(current.get(key), value)) keys.add(key);
+        });
+        if (keys.isEmpty()) return true;
+        SharedPreferences.Editor editor = prefs.edit();
+        for (String key : keys) performPut(editor, key, values.get(key));
+        if (!commitEditor(editor, source, "restore")) return false;
+        changed.addAll(keys);
+        return true;
     }
 
     /**
