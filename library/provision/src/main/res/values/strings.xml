@@ -3,20 +3,20 @@
     <string name="provision_back_description">Back</string>
     <string name="provision_start_content_description">Start</string>
     <string name="provision_back">Back</string>
-    <string name="provision_next">Next</string>
+    <string name="provision_next">Continue</string>
     <string name="provision_skip_underline">Skip</string>
     <string name="provision_permission_settings_title">Permission settings</string>
     <string name="provision_basic_settings_title">Basic settings</string>
     <string name="provision_congratulation_title">Setup complete</string>
     <string name="provision_congratulation_label">Welcome to HyperMax</string>
-    <string name="provision_complete_text">Enter HyperMax</string>
+    <string name="provision_complete_text">Get started</string>
 
     <string name="provision_set_permission_later">You can set these necessary permissions later</string>
-    <string name="provision_permission_internet">Allow connect to Internet</string>
+    <string name="provision_permission_internet">Allow internet access</string>
     <string name="provision_permission_root">Allow operations as Root</string>
     <string name="provision_permission_installed_apps">Allow reading installed app list</string>
     <string name="provision_permission_lsp">Activate in Xposed Manager</string>
-    <string name="provision_basic_settings_hide_app_icon">Icon in Home screen</string>
+    <string name="provision_basic_settings_hide_app_icon">Home screen icon</string>
     <string name="provision_basic_settings_category_app">App</string>
     <string name="provision_basic_settings_category_scope">Scope</string>
     <string name="provision_basic_settings_language">Language</string>
@@ -24,7 +24,7 @@
     <string name="provision_basic_settings_scope_sync_desc">Keep homepage selections in sync with scope</string>
     <string name="provision_basic_settings_scope">Scope</string>
     <string name="provision_basic_settings_icon">Icon in Settings</string>
-    <string name="provision_basic_settings_icon_desc">Specify where the module icon will appear in Settings</string>
+    <string name="provision_basic_settings_icon_desc">Set where the module entry appears in system settings</string>
     <string name="provision_basic_settings_icon_mode">Icon style</string>
     <string name="provision_basic_settings_icon_disable">Disable</string>
     <string name="provision_basic_settings_icon_top">Top</string>
