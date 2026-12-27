@@ -471,6 +471,14 @@ public class VersionCard extends FrameLayout implements View.OnClickListener {
         }
     }
 
+    public void updateHeaderOffset(int scrollY, int statusInset) {
+        setTranslationY(-scrollY);
+        float space = Math.max(1f, mIconView.getY() - statusInset);
+        float alpha = Math.max(0f, Math.min(1f, 1f - scrollY / space));
+        mIconImageView.setAlpha(alpha);
+        mIconImageView.setVisibility(alpha == 0f ? INVISIBLE : VISIBLE);
+    }
+
     public void setScrollValue(int value) {
         mScrollValue = value;
     }

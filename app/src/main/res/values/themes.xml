@@ -2,6 +2,10 @@
 <resources>
     <style name="AppTheme" parent="Base.Theme.HyperMax.DayNight" />
 
+    <style name="AppTheme.SubSettings">
+        <item name="windowActionBarOverlay">true</item>
+    </style>
+
     <style name="SplashTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/white</item>
         <item name="android:statusBarColor">@android:color/transparent</item>

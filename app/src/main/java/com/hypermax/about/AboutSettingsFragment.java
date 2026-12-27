@@ -308,6 +308,8 @@ public class AboutSettingsFragment extends BasePreferenceFragment
         if (!(header.getParent() instanceof ActionBarContainer container)) return;
         int barHeight = Math.max(1, header.getHeight());
         int heroHeight = mVersionCardView.getHeight();
+        // The logo is a sibling of the scroll view. Follow its placeholder as the header collapses.
+        mVersionCardView.updateHeaderOffset(scrollY, header.getTop());
         float alpha = heroHeight == 0 ? 0f : Math.max(0f, Math.min(1f,
             (scrollY - heroHeight + 2f * barHeight) / barHeight));
         container.setAlpha(alpha);
