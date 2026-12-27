@@ -161,6 +161,13 @@
 
 
         <activity
+            android:name=".home.ShareApkActivity"
+            android:permission="android.permission.START_TASKS_FROM_RECENTS"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.HyperMax.Translucent.NoActionBar" />
+
+        <activity
             android:name=".home.safemode.CrashActivity"
             android:configChanges="keyboardHidden|orientation|screenSize"
             android:excludeFromRecents="true"
@@ -189,6 +196,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <provider
+            android:name=".home.ShareApkProvider"
+            android:authorities="${applicationId}.sharedapk"
+            android:exported="false"
+            android:grantUriPermissions="true" />
 
         <provider
             android:name="androidx.core.content.FileProvider"
