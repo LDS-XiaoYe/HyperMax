@@ -37,6 +37,7 @@ public final class Telemetry {
     );
     private record Attempt(long minute, long retryAt) {}
     private static final Map<String, Attempt> attempts = new HashMap<>();
+    private static final ZoneOffset STATS_ZONE = ZoneOffset.ofHours(8);
     private static long dayEnd;
     private static volatile int generation;
     private static Boolean enabled;
@@ -131,14 +132,14 @@ public final class Telemetry {
             long now = System.currentTimeMillis();
             if (now >= dayEnd) {
                 attempts.clear();
-                dayEnd = LocalDate.now(ZoneOffset.UTC).plusDays(1)
-                    .atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli();
+                dayEnd = LocalDate.now(STATS_ZONE).plusDays(1)
+                    .atStartOfDay(STATS_ZONE).toInstant().toEpochMilli();
             }
             Attempt previous = attempts.get(feature);
             if (previous == null || now >= previous.retryAt()) {
                 send(app, feature, consent, previous == null ? minute : previous.minute());
             }
-            // Retry failed categories on return to the home page, only within the same UTC day.
+            // Retry failed categories on return to the home page, only within the same UTC+8 day.
             if ("active".equals(feature)) {
                 for (var entry : attempts.entrySet()) {
                     if (System.currentTimeMillis() >= dayEnd || consent != generation) break;
