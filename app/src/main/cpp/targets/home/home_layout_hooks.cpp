@@ -2546,7 +2546,9 @@ using Start = Result(*)(void*,void*,uint64_t,uintptr_t,uintptr_t,uintptr_t,int32
 struct Api {
     Start start;
     Action (*action)(void*);
-    void* (*chooser)(void*,const void*);
+    void* (*clone)(void*);
+    void* (*component)(const char*,size_t,const char*,size_t);
+    void (*set_component)(void*,void*);
     void (*drop)(void*);
 };
 Api api{};
@@ -2561,13 +2563,14 @@ Result start(void* scene,void* intent,uint64_t mode,uintptr_t a,uintptr_t b,uint
     if (action.absent || !action.text || std::string_view(action.text,action.length)!="android.intent.action.SEND"
         || !pending_until.compare_exchange_strong(until,0))
         return launch(intent);
-    // A bare SEND from the Rust launcher can fail with START_INTENT_NOT_RESOLVED.
-    // Preserve the original stream, URI grants and Android's recipient choice.
-    auto* chooser=api.chooser(intent,nullptr);
-    if (!chooser) return launch(intent);
-    auto result=launch(chooser);
-    api.drop(chooser);
-    __android_log_print(ANDROID_LOG_INFO,kTag,"share APK chooser dispatched");
+    constexpr std::string_view package=HYPERMAX_PACKAGE_ID;
+    // The launcher sends only a package name. Let Android attach a grantable APK URI.
+    constexpr std::string_view activity="com.hypermax.home.ShareApkActivity";
+    auto* target=api.clone(intent);
+    if (!target) return launch(intent);
+    api.set_component(target,api.component(package.data(),package.size(),activity.data(),activity.size()));
+    auto result=launch(target);
+    api.drop(target);
     return result;
 }
 
@@ -2589,7 +2592,8 @@ void bind(const Library& rust) {
         return true;
     };
     if (!imported("Scene_start_activity",api.start) || !imported("Intent_get_action",api.action)
-        || !imported("intent_create_chooser",api.chooser) || !imported("Intent_drop",api.drop)) return;
+        || !imported("Intent_clone",api.clone) || !imported("ComponentName_new",api.component)
+        || !imported("Intent_set_component",api.set_component) || !imported("Intent_drop",api.drop)) return;
     const nhk::GotHookRequest request{"Scene_start_activity",reinterpret_cast<void*>(start)};
     const bool ready=nhk::install_got_hooks(elf,std::span(&request,1),hooks,read);
     __android_log_print(ANDROID_LOG_INFO,kTag,"share APK chooser ready=%d",ready);
