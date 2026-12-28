@@ -5749,6 +5749,23 @@ void bind_icon_bloom() {
           hide?&hc_bloom_gate_original:&hc_bloom_update_original,source,words};
 }
 
+// Custom columns may be live before the first maintenance pass. Install the
+// validated folder hooks before that first SliverGrid can cache its geometry.
+void install_folder_animation(const std::vector<size_t>& order) {
+    if (!g_folder_preview_bound ||
+        !folder_preview_requested(__atomic_load_n(&hc_folder_layout_requested, __ATOMIC_ACQUIRE))) return;
+    std::vector<size_t> folder;
+    for (size_t slot : order) {
+        if ((slot >= kFolderPreviewSlotBase && slot < kFolderPreviewSlotBase + 7)
+            || (slot >= kFolderLayoutSlotBase && slot < kFolderLayoutSlotBase + 8)
+            || (slot >= kFolderPreviewReturnSlotBase && slot < kFolderPreviewReturnSlotBase + 3)
+            || slot == kFolderLandingSlot)
+            folder.push_back(slot);
+    }
+    // Normal publication checks slot readiness and maintenance retries failures.
+    if (!folder.empty()) (void)nhk::ensure_slots_live(g_slots, slot_host(), folder);
+}
+
 size_t arm_hooks(std::vector<size_t> &order) {
     if(hc_recents_haptic_changed())g_aux_bind_retry.reset();
     if(g_aux_bind_retry.due(monotonic_ms())) {
@@ -6578,6 +6595,7 @@ void *worker(void *) {
     maintain_share_apk(monotonic_ms());
     maintain_freeform_shortcut(monotonic_ms(), false);
     arm_hooks(order);
+    install_folder_animation(order);
     maintain_back_regions(monotonic_ms());
     publish_hooks();
     (void) sync_hotseat_capacity(config.tweaks.hotseat_unlimited);
@@ -6969,6 +6987,8 @@ void *worker(void *) {
         }
         // Collect once after all producers have run. Publication checks actual slot readiness.
         const size_t added = arm_hooks(order);
+        if (added && !__atomic_load_n(&hc_folder_preview_enabled, __ATOMIC_ACQUIRE))
+            install_folder_animation(order);
         if (refresh_hooks || added) {
             const size_t live_hooks = publish_hooks();
             if (added || live_hooks) g_dart_ready.store(true, std::memory_order_release);

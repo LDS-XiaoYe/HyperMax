@@ -2157,4 +2157,10 @@
     <string name="monopan_render_desc">First use downloads algorithms. Saves a local SDR JPEG copy up to 13 MP in Pictures/HyperMax</string>
     <string name="monopan_saved">M3 copy saved in Pictures/HyperMax</string>
     <string name="monopan_progress">Rendering M3…</string>
+    <string name="douyin">Douyin</string>
+    <string name="douyin_navigation">Gesture bar</string>
+    <string name="douyin_match">Show gesture bar with matching background</string>
+    <string name="douyin_restore">Swipe up to restore</string>
+    <string name="douyin_auto_hide">Auto-hide after swiping up</string>
+    <string name="douyin_hide_live_bar">Hide gesture bar in live rooms</string>
 </resources>

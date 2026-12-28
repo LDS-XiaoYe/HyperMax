@@ -24,6 +24,7 @@
         <item>com.android.systemui</item>
         <item>com.android.camera</item>
         <item>com.miui.mediaeditor</item>
+        <item>com.ss.android.ugc.aweme</item>
         <item>com.miui.personalassistant</item>
     </string-array>
 

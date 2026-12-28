@@ -2113,4 +2113,10 @@
     <string name="monopan_render_desc">首次需下载算法包。本地另存至 Pictures/HyperMax（最高 1300 万像素 SDR JPEG）</string>
     <string name="monopan_saved">M3 黑白副本已保存到 Pictures/HyperMax</string>
     <string name="monopan_progress">正在渲染 M3…</string>
+    <string name="douyin">抖音</string>
+    <string name="douyin_navigation">底部手势条</string>
+    <string name="douyin_match">显示小白条，背景跟随底栏</string>
+    <string name="douyin_restore">上滑后恢复显示</string>
+    <string name="douyin_auto_hide">进入后自动隐藏</string>
+    <string name="douyin_hide_live_bar">进入直播间隐藏小白条</string>
 </resources>

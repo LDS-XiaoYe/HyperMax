@@ -30,4 +30,11 @@
         android:id="@+id/palette_editor"
         android:summary="com.miui.mediaeditor"
         android:title="@string/palette_editor" />
+
+    <header
+        android:fragment="com.hypermax.hooker.DouyinFragment"
+        android:icon="@drawable/ic_default"
+        android:id="@+id/douyin"
+        android:summary="com.ss.android.ugc.aweme"
+        android:title="@string/douyin" />
 </preference-headers>

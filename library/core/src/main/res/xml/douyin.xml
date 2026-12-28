@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    app:myLocation="@string/douyin"
+    app:quick_restart="com.ss.android.ugc.aweme">
+    <com.hypermax.common.preference.HyperMaxDropDownPreference
+        android:key="prefs_key_douyin_navigation"
+        android:title="@string/douyin_navigation"
+        android:defaultValue="0"
+        app:entries="@array/douyin_navigation_modes"
+        app:entryValues="@array/douyin_navigation_values" />
+    <SwitchPreference
+        android:key="prefs_key_douyin_hide_live_bar"
+        android:title="@string/douyin_hide_live_bar"
+        android:defaultValue="false" />
+</PreferenceScreen>
