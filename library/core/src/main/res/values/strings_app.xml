@@ -2158,9 +2158,15 @@
     <string name="monopan_saved">M3 copy saved in Pictures/HyperMax</string>
     <string name="monopan_progress">Rendering M3…</string>
     <string name="douyin">Douyin</string>
+    <string name="douyin_immersive_bar">Immersive gesture bar</string>
+    <string name="douyin_reveal_duration">Gesture bar fade-in duration on exit</string>
     <string name="douyin_navigation">Gesture bar</string>
-    <string name="douyin_match">Show gesture bar with matching background</string>
-    <string name="douyin_restore">Swipe up to restore</string>
-    <string name="douyin_auto_hide">Auto-hide after swiping up</string>
+    <string name="douyin_match">Adaptive gesture bar background</string>
+    <string name="douyin_restore">Swipe up to show the gesture bar</string>
+    <string name="douyin_auto_hide">Automatically hide the gesture bar</string>
+    <string name="douyin_single_swipe_home">Swipe up once from the bottom to go home</string>
+    <string name="douyin_single_swipe_home_desc">Requires restarting System UI</string>
+    <string name="douyin_restart_app">Restart Douyin</string>
+    <string name="douyin_restart_system_ui">Restart System UI</string>
     <string name="douyin_hide_live_bar">Hide gesture bar in live rooms</string>
 </resources>

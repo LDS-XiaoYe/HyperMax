@@ -209,19 +209,24 @@ public class DialogHelper {
     }
 
     public static void showHomeRestartActions(Activity activity) {
-        String[] choices = {activity.getString(R.string.home_restart_launcher), activity.getString(R.string.home_restart_zygote)};
+        showRestartActions(activity, R.string.home_restart_launcher, R.string.home_restart_zygote,
+            () -> showRestartDialog(activity, "com.miui.home"), () -> showRestartZygoteDialog(activity));
+    }
+
+    public static void showDouyinRestartActions(Activity activity) {
+        showRestartActions(activity, R.string.douyin_restart_app, R.string.douyin_restart_system_ui,
+            () -> showRestartDialog(activity, activity.getString(R.string.douyin), "com.ss.android.ugc.aweme"),
+            () -> showRestartDialog(activity, activity.getString(R.string.system_ui), "com.android.systemui"));
+    }
+
+    private static void showRestartActions(Activity activity, int first, int second, Runnable onFirst, Runnable onSecond) {
+        String[] choices = {activity.getString(first), activity.getString(second)};
+        Runnable[] actions = {onFirst, onSecond};
         if (GlassPopupBridge.showDialog(activity, activity.getString(R.string.hyperceiler_restart_quick),
-            null, choices, false, "", indices -> {
-                if (indices[0] == 0) showRestartDialog(activity, "com.miui.home");
-                else showRestartZygoteDialog(activity);
-            })) return;
+            null, choices, false, "", indices -> actions[indices[0]].run())) return;
         new AlertDialog.Builder(activity)
             .setTitle(R.string.hyperceiler_restart_quick)
-            .setItems(new CharSequence[]{activity.getString(R.string.home_restart_launcher),
-                activity.getString(R.string.home_restart_zygote)}, (dialog, which) -> {
-                    if (which == 0) showRestartDialog(activity, "com.miui.home");
-                    else if (which == 1) showRestartZygoteDialog(activity);
-                })
+            .setItems(choices, (dialog, which) -> actions[which].run())
             .setNegativeButton(android.R.string.cancel, null)
             .show();
     }

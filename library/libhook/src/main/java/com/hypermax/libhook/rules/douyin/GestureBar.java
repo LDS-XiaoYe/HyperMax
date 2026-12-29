@@ -1,21 +1,30 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package com.hypermax.libhook.rules.douyin;
 
+import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.app.BroadcastOptions;
 import android.content.Context;
 import android.content.ContextWrapper;
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.provider.Settings;
+import android.view.MotionEvent;
 import android.view.PixelCopy;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowInsets;
+import android.view.WindowInsetsAnimationControlListener;
+import android.view.WindowInsetsAnimationController;
 import android.view.WindowInsetsController;
+
+import java.util.Arrays;
 
 import com.hypermax.common.utils.PrefsBridge;
 import com.hypermax.libhook.base.BaseHook;
@@ -48,7 +57,7 @@ public final class GestureBar extends BaseHook {
                         if (!usesGestures(activity)) return;
                         Window window = activity.getWindow();
                         if (hideLiveBar) {
-                            hideBar(window, true);
+                            hideBar(window, true, false);
                         } else {
                             window.setDecorFitsSystemWindows(false);
                             window.setNavigationBarContrastEnforced(false);
@@ -59,13 +68,105 @@ public final class GestureBar extends BaseHook {
             });
             return;
         }
+        boolean swipeHome = mode == 2 && PrefsBridge.getBoolean("douyin_single_swipe_home");
+        if (mode == 2) {
+            if (swipeHome) {
+                SwipeHome swipe = new SwipeHome();
+                findAndHookMethod(Activity.class, "dispatchTouchEvent", MotionEvent.class, swipe);
+                // Keep the handle hidden until the home transition begins.
+                hookAllMethods("android.view.InsetsController", "show", new IMethodHook() {
+                    @Override public void before(HookParam param) {
+                        if (swipe.window == null || param.getThisObject() != swipe.window
+                                || !(param.getArgs()[0] instanceof Integer types)
+                                || (types & WindowInsets.Type.navigationBars()) == 0) return;
+                        if (types == WindowInsets.Type.navigationBars()) param.setResult(null);
+                        else param.getArgs()[0] = types & ~WindowInsets.Type.navigationBars();
+                    }
+                });
+            }
+            hookAllConstructors("com.ss.android.ugc.aweme.im.business.chat.feature.input.panel.SoftInputResizeFuncLayoutView",
+                    new IMethodHook() {
+                        @Override public void after(HookParam param) {
+                            ((View) param.getThisObject()).addOnLayoutChangeListener(CHAT_PANEL);
+                        }
+                    });
+        }
         findAndHookMethod(Activity.class, "onWindowFocusChanged", boolean.class, new IMethodHook() {
             @Override public void after(HookParam param) {
                 Activity activity = (Activity) param.getThisObject();
-                if (Boolean.TRUE.equals(param.getArgs()[0]) && usesGestures(activity))
-                    hideBar(activity.getWindow(), mode == 2);
+                if (Boolean.TRUE.equals(param.getArgs()[0]) && usesGestures(activity)) {
+                    Window window = activity.getWindow();
+                    if (swipeHome) {
+                        // Keep navigation insets from resizing the feed as the handle is revealed.
+                        View decor = window.getDecorView();
+                        decor.setSystemUiVisibility(decor.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+                    }
+                    hideBar(window, mode == 2 && !swipeHome, mode == 2);
+                }
             }
         });
+    }
+
+    // HyperOS sends the first swipe to the foreground app while the handle is hidden.
+    private static final class SwipeHome implements IMethodHook {
+        private long downTime = -1;
+        private float startX, startY;
+        private int distance;
+        private WindowInsetsController window;
+        private final int revealMs = PrefsBridge.getInt("douyin_reveal_duration", 410);
+
+        private void reset() {
+            window = null;
+            downTime = -1;
+        }
+
+        @Override public void before(HookParam param) {
+            MotionEvent event = (MotionEvent) param.getArgs()[0];
+            Activity activity = (Activity) param.getThisObject();
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                reset();
+                View decor = activity.getWindow().getDecorView();
+                WindowInsets insets = decor.getRootWindowInsets();
+                if (insets == null || insets.isVisible(WindowInsets.Type.ime())
+                        || insets.isVisible(WindowInsets.Type.navigationBars())) return;
+                int edge = insets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom;
+                if (edge <= 0 || event.getY() < decor.getHeight() - edge || !usesGestures(activity)) return;
+                window = decor.getWindowInsetsController();
+                downTime = event.getDownTime();
+                startX = event.getX();
+                startY = event.getY();
+                distance = Math.max(edge * 2, ViewConfiguration.get(activity).getScaledTouchSlop() * 4);
+                return;
+            }
+            if (event.getDownTime() != downTime) return;
+            if (action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_POINTER_DOWN) {
+                reset();
+                return;
+            }
+            if (action != MotionEvent.ACTION_UP) return;
+            float up = startY - event.getY();
+            if (up < distance || up < Math.abs(event.getX() - startX) * 1.5f
+                    || event.getEventTime() - event.getDownTime() > ViewConfiguration.getLongPressTimeout()
+                    || !activity.hasWindowFocus()) {
+                reset();
+                return;
+            }
+            // End the app's touch sequence without clicking the tab under the finger.
+            MotionEvent cancel = MotionEvent.obtain(event);
+            cancel.setAction(MotionEvent.ACTION_CANCEL);
+            activity.getWindow().superDispatchTouchEvent(cancel);
+            cancel.recycle();
+            param.setResult(true);
+            reset();
+            // The launcher owns the navigation surface as soon as the home transition starts.
+            Intent reveal = new Intent(GestureBarSystemUI.ACTION).setPackage("com.android.systemui")
+                    .addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY | Intent.FLAG_RECEIVER_FOREGROUND)
+                    .putExtra("duration", revealMs).putExtra("start", android.os.SystemClock.uptimeMillis());
+            activity.sendBroadcast(reveal, null, BroadcastOptions.makeBasic().setShareIdentityEnabled(true).toBundle());
+            activity.startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        }
     }
 
     private static boolean usesGestures(Activity activity) {
@@ -73,24 +174,122 @@ public final class GestureBar extends BaseHook {
                 Settings.Secure.getInt(activity.getContentResolver(), "navigation_mode", -1) == 2;
     }
 
-    private static void hideBar(Window window, boolean transientBars) {
+    private static Activity activityOf(View view) {
+        Context context = view.getContext();
+        while (context instanceof ContextWrapper wrapper && !(context instanceof Activity)) {
+            context = wrapper.getBaseContext();
+        }
+        return context instanceof Activity activity ? activity : null;
+    }
+
+    private static void hideBar(Window window, boolean transientBars, boolean fast) {
         WindowInsetsController controller = window.getInsetsController();
         if (controller == null) return;
         controller.setSystemBarsBehavior(transientBars
                 ? WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                 : WindowInsetsController.BEHAVIOR_DEFAULT);
-        controller.hide(WindowInsets.Type.navigationBars());
+        int bars = WindowInsets.Type.navigationBars();
+        WindowInsets insets = window.getDecorView().getRootWindowInsets();
+        // A resumed window can already report hidden while the launcher handle is still fading out.
+        if (!fast || insets == null || insets.isVisible(WindowInsets.Type.ime())) {
+            controller.hide(bars);
+            return;
+        }
+        // HyperOS's default navigation bar fade out lasts most of a second.
+        controller.controlWindowInsetsAnimation(bars, 110, null, null, new WindowInsetsAnimationControlListener() {
+            @Override public void onReady(WindowInsetsAnimationController animation, int types) {
+                ValueAnimator fade = ValueAnimator.ofFloat(animation.getCurrentAlpha(), 0f);
+                fade.setDuration(110);
+                fade.addUpdateListener(frame -> {
+                    if (!animation.isReady()) {
+                        frame.cancel();
+                    } else if (frame.getAnimatedFraction() >= 1f) {
+                        animation.finish(false);
+                    } else {
+                        animation.setInsetsAndAlpha(null, (float) frame.getAnimatedValue(), frame.getAnimatedFraction());
+                    }
+                });
+                fade.start();
+            }
+
+            @Override public void onCancelled(WindowInsetsAnimationController animation) {
+                if (animation == null) controller.hide(bars);
+            }
+
+            @Override public void onFinished(WindowInsetsAnimationController animation) {}
+        });
+    }
+
+    // A full-screen chat lives in the same activity as the feed. Resize only its
+    // content child, keeping the message list, composer and touch bounds together.
+    private static final View.OnLayoutChangeListener CHAT_PANEL = (panel, l, t, r, b, ol, ot, or, ob) -> {
+        Activity activity = activityOf(panel);
+        if (activity == null || !usesGestures(activity)) return;
+        View chat = panel;
+        while (chat.getParent() instanceof View parent && parent.getId() != android.R.id.content) {
+            chat = parent;
+        }
+        if (chat.getParent() != activity.findViewById(android.R.id.content)
+                || !(chat.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) return;
+        panel.removeOnLayoutChangeListener(GestureBar.CHAT_PANEL);
+        var listener = new ChatInsets(panel, chat);
+        panel.addOnAttachStateChangeListener(listener);
+        listener.onViewAttachedToWindow(panel);
+    };
+
+    private static final class ChatInsets implements View.OnAttachStateChangeListener,
+            ViewTreeObserver.OnGlobalLayoutListener {
+        private final View panel, chat;
+        private final int[] location = new int[2];
+        private int applied;
+
+        ChatInsets(View panel, View chat) {
+            this.panel = panel;
+            this.chat = chat;
+        }
+
+        @Override public void onViewAttachedToWindow(View view) {
+            view.getViewTreeObserver().addOnGlobalLayoutListener(this);
+        }
+
+        @Override public void onViewDetachedFromWindow(View view) {
+            view.getViewTreeObserver().removeOnGlobalLayoutListener(this);
+            setExtra(0);
+        }
+
+        @Override public void onGlobalLayout() {
+            WindowInsets insets = panel.getRootWindowInsets();
+            int extra = 0;
+            if (insets != null && insets.isVisible(WindowInsets.Type.ime()) && panel.isShown()) {
+                int ime = insets.getInsets(WindowInsets.Type.ime()).bottom;
+                int bar = insets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom;
+                panel.getLocationInWindow(location);
+                int windowHeight = panel.getRootView().getHeight();
+                // Douyin sometimes subtracts the gesture inset even though the
+                // hidden bar no longer reserves space below the keyboard panel.
+                if (panel.getHeight() > 0 && ime - panel.getHeight() == bar &&
+                        location[1] + panel.getHeight() + applied == windowHeight) {
+                    extra = bar;
+                }
+            }
+            setExtra(extra);
+        }
+
+        private void setExtra(int extra) {
+            if (applied == extra) return;
+            var params = (ViewGroup.MarginLayoutParams) chat.getLayoutParams();
+            params.bottomMargin += extra - applied;
+            applied = extra;
+            chat.setLayoutParams(params);
+        }
     }
 
     // The full-width layer behind the buttons changes color when switching tabs.
     // Leave the tab bounds and the system gesture area untouched.
     private static final View.OnLayoutChangeListener MATCH_BACKGROUND = (view, l, t, r, b, ol, ot, or, ob) -> {
         if (!(view instanceof ViewGroup tabs) || !tabs.isShown()) return;
-        Context context = tabs.getContext();
-        while (context instanceof ContextWrapper wrapper && !(context instanceof Activity)) {
-            context = wrapper.getBaseContext();
-        }
-        if (!(context instanceof Activity activity) ||
+        Activity activity = activityOf(tabs);
+        if (activity == null ||
                 Settings.Secure.getInt(activity.getContentResolver(), "navigation_mode", -1) != 2) return;
         tabs.removeOnLayoutChangeListener(GestureBar.MATCH_BACKGROUND);
         var matcher = new BarMatcher(tabs, activity);
@@ -100,11 +299,21 @@ public final class GestureBar extends BaseHook {
 
     private static final class BarMatcher implements ViewTreeObserver.OnPreDrawListener,
             View.OnAttachStateChangeListener {
+        private static final int WIDTH = 31, HEIGHT = 3;
+        private static final int JUMP = 24;
         private final ViewGroup tabs;
         private final Activity activity;
         private final Window window;
         private final int[] position = new int[2];
+        private final int[] pixels = new int[WIDTH * HEIGHT];
+        private final int[] channel = new int[WIDTH * HEIGHT];
+        private final Rect row = new Rect();
         private Bitmap strip;
+        private final Runnable afterFrame = this::scheduleSample;
+        private final Runnable readStrip = this::sample;
+        private int matched;
+        private boolean confirming;
+        private int revision;
         private boolean pending;
         private long lastSample;
 
@@ -119,7 +328,15 @@ public final class GestureBar extends BaseHook {
         }
 
         @Override public void onViewDetachedFromWindow(View v) {
-            v.getViewTreeObserver().removeOnPreDrawListener(this);
+            var observer = v.getViewTreeObserver();
+            observer.removeOnPreDrawListener(this);
+            observer.unregisterFrameCommitCallback(afterFrame);
+            v.removeCallbacks(readStrip);
+            revision++;
+            pending = false;
+            strip = null;
+            matched = Color.TRANSPARENT;
+            confirming = false;
         }
 
         private int solidColor() {
@@ -135,7 +352,7 @@ public final class GestureBar extends BaseHook {
         }
 
         private boolean visible() {
-            if (!tabs.isShown() || !tabs.hasWindowFocus() || activity.isInMultiWindowMode()) return false;
+            if (!tabs.isShown() || tabs.getAlpha() == 0f || !tabs.hasWindowFocus() || activity.isInMultiWindowMode()) return false;
             WindowInsets insets = tabs.getRootWindowInsets();
             if (insets == null || insets.isVisible(WindowInsets.Type.ime())) return false;
             tabs.getLocationInWindow(position);
@@ -144,48 +361,89 @@ public final class GestureBar extends BaseHook {
         }
 
         @Override public boolean onPreDraw() {
+            if (!visible()) {
+                confirming = false;
+                if (pending) revision++;
+                return true;
+            }
             int color = solidColor();
             if (color != Color.TRANSPARENT) {
-                if ((window.getNavigationBarColor() != color || window.isNavigationBarContrastEnforced())
-                        && visible()) apply(color);
-            } else if (!pending && tabs.isHardwareAccelerated() && visible()) {
-                // Coalesce redraws, including the last frame of a short transition.
-                // Never request a draw just to sample an idle tab bar.
+                if (pending) revision++;
+                // A solid layer already describes this draw. Waiting here would leave
+                // the previous tab's color visible for one frame.
+                matched = color;
+                confirming = false;
+            } else if (!pending && tabs.isHardwareAccelerated()) {
                 pending = true;
-                tabs.getViewTreeObserver().registerFrameCommitCallback(() -> {
-                    long delay = 100 - (android.os.SystemClock.uptimeMillis() - lastSample);
-                    if (delay > 0 && tabs.isAttachedToWindow()) tabs.postDelayed(this::sample, delay);
-                    else sample();
-                });
+                tabs.getViewTreeObserver().registerFrameCommitCallback(afterFrame);
             }
+            // Keep the last stable color if the app resets the bar between videos.
+            if (matched != Color.TRANSPARENT && (window.getNavigationBarColor() != matched
+                    || window.isNavigationBarContrastEnforced())) apply(matched);
             return true;
         }
 
+        // Recheck a large jump on the next frame, ignoring isolated transition colors.
+        private boolean acceptSample(int color) {
+            int delta = distance(color, matched);
+            if (!confirming && matched != Color.TRANSPARENT && delta > JUMP) {
+                confirming = true;
+                return false;
+            }
+            confirming = false;
+            if (matched == Color.TRANSPARENT || delta > 2) matched = color;
+            return true;
+        }
+
+        private void scheduleSample() {
+            long delay = (confirming ? 32 : 100) - (android.os.SystemClock.uptimeMillis() - lastSample);
+            if (delay > 0 && tabs.isAttachedToWindow()) tabs.postDelayed(readStrip, delay);
+            else sample();
+        }
+
         private void sample() {
-            pending = false;
-            if (!visible() || solidColor() != Color.TRANSPARENT) return;
-            if (strip == null) strip = Bitmap.createBitmap(9, 1, Bitmap.Config.ARGB_8888);
-            int bottom = position[1] + tabs.getHeight();
-            Rect row = new Rect(position[0], bottom - 1, position[0] + tabs.getWidth(), bottom);
+            if (!visible() || solidColor() != Color.TRANSPARENT) {
+                pending = false;
+                return;
+            }
+            if (strip == null) strip = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888);
+            // Stay above the seam and below tab labels. A channel median ignores
+            // isolated icons, badges and highlights instead of tinting the whole bar.
+            int height = Math.min(tabs.getHeight() - 1, Math.round(5 * tabs.getResources().getDisplayMetrics().density));
+            int bottom = position[1] + tabs.getHeight() - 1;
+            row.set(position[0], bottom - height, position[0] + tabs.getWidth(), bottom);
             lastSample = android.os.SystemClock.uptimeMillis();
-            pending = true;
+            int requestRevision = revision;
+            Bitmap target = strip;
             try {
-                PixelCopy.request(window, row, strip, result -> {
+                PixelCopy.request(window, row, target, result -> {
+                    if (target != strip) return;
                     pending = false;
-                    if (result != PixelCopy.SUCCESS || !visible() || solidColor() != Color.TRANSPARENT) return;
-                    int red = 0, green = 0, blue = 0;
-                    for (int i = 0; i < strip.getWidth(); i++) {
-                        int pixel = strip.getPixel(i, 0);
-                        red += Color.red(pixel);
-                        green += Color.green(pixel);
-                        blue += Color.blue(pixel);
+                    if (requestRevision != revision || result != PixelCopy.SUCCESS ||
+                            !visible() || solidColor() != Color.TRANSPARENT) return;
+                    strip.getPixels(pixels, 0, WIDTH, 0, 0, WIDTH, HEIGHT);
+                    int color = Color.rgb(median(16), median(8), median(0));
+                    if (!acceptSample(color)) {
+                        pending = true;
+                        scheduleSample();
+                    } else {
+                        apply(matched);
                     }
-                    int n = strip.getWidth();
-                    apply(Color.rgb(red / n, green / n, blue / n));
                 }, tabs.getHandler());
             } catch (IllegalArgumentException detachedSurface) {
                 pending = false;
             }
+        }
+
+        private int median(int shift) {
+            for (int i = 0; i < pixels.length; i++) channel[i] = (pixels[i] >>> shift) & 255;
+            Arrays.sort(channel);
+            return channel[channel.length / 2];
+        }
+
+        private static int distance(int a, int b) {
+            return Math.max(Math.abs(Color.red(a) - Color.red(b)),
+                    Math.max(Math.abs(Color.green(a) - Color.green(b)), Math.abs(Color.blue(a) - Color.blue(b))));
         }
 
         private void apply(int color) {
@@ -193,9 +451,11 @@ public final class GestureBar extends BaseHook {
             if (window.getNavigationBarColor() != color) window.setNavigationBarColor(color);
             WindowInsetsController bars = window.getInsetsController();
             int mask = WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-            int appearance = Color.luminance(color) > 0.5f ? mask : 0;
-            if (bars != null && (bars.getSystemBarsAppearance() & mask) != appearance)
-                bars.setSystemBarsAppearance(appearance, mask);
+            if (bars == null) return;
+            int current = bars.getSystemBarsAppearance() & mask;
+            // Keep the handle from flipping between black and white near the threshold.
+            int appearance = Color.luminance(color) > (current == 0 ? 0.55f : 0.45f) ? mask : 0;
+            if (current != appearance) bars.setSystemBarsAppearance(appearance, mask);
         }
     }
 }

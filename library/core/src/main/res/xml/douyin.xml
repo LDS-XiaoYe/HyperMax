@@ -3,14 +3,30 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     app:myLocation="@string/douyin"
     app:quick_restart="com.ss.android.ugc.aweme">
-    <com.hypermax.common.preference.HyperMaxDropDownPreference
-        android:key="prefs_key_douyin_navigation"
-        android:title="@string/douyin_navigation"
-        android:defaultValue="0"
-        app:entries="@array/douyin_navigation_modes"
-        app:entryValues="@array/douyin_navigation_values" />
-    <SwitchPreference
-        android:key="prefs_key_douyin_hide_live_bar"
-        android:title="@string/douyin_hide_live_bar"
-        android:defaultValue="false" />
+    <PreferenceCategory android:title="@string/douyin_immersive_bar">
+        <com.hypermax.common.preference.HyperMaxDropDownPreference
+            android:key="prefs_key_douyin_navigation"
+            android:title="@string/douyin_navigation"
+            android:defaultValue="0"
+            app:entries="@array/douyin_navigation_modes"
+            app:entryValues="@array/douyin_navigation_values" />
+        <SwitchPreference
+            android:key="prefs_key_douyin_single_swipe_home"
+            android:title="@string/douyin_single_swipe_home"
+            android:summary="@string/douyin_single_swipe_home_desc"
+            android:defaultValue="false" />
+        <SeekBarPreferenceCompat
+            android:key="prefs_key_douyin_reveal_duration"
+            android:title="@string/douyin_reveal_duration"
+            app:defaultValue="410"
+            app:format="%s ms"
+            app:maxValue="1000"
+            app:minValue="100"
+            app:showSeekBarValue="true"
+            app:stepValue="10" />
+        <SwitchPreference
+            android:key="prefs_key_douyin_hide_live_bar"
+            android:title="@string/douyin_hide_live_bar"
+            android:defaultValue="false" />
+    </PreferenceCategory>
 </PreferenceScreen>

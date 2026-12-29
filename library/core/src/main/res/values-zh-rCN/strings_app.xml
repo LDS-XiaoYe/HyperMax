@@ -2114,9 +2114,15 @@
     <string name="monopan_saved">M3 黑白副本已保存到 Pictures/HyperMax</string>
     <string name="monopan_progress">正在渲染 M3…</string>
     <string name="douyin">抖音</string>
+    <string name="douyin_immersive_bar">小白条沉浸</string>
+    <string name="douyin_reveal_duration">退出时小白条渐显时长</string>
     <string name="douyin_navigation">底部手势条</string>
-    <string name="douyin_match">显示小白条，背景跟随底栏</string>
-    <string name="douyin_restore">上滑后恢复显示</string>
-    <string name="douyin_auto_hide">进入后自动隐藏</string>
+    <string name="douyin_match">小白条背景自适应</string>
+    <string name="douyin_restore">上滑显示小白条</string>
+    <string name="douyin_auto_hide">自动隐藏小白条</string>
+    <string name="douyin_single_swipe_home">底部上滑一次返回桌面</string>
+    <string name="douyin_single_swipe_home_desc">需要重启系统界面</string>
+    <string name="douyin_restart_app">重启抖音</string>
+    <string name="douyin_restart_system_ui">重启系统界面</string>
     <string name="douyin_hide_live_bar">进入直播间隐藏小白条</string>
 </resources>

@@ -32,6 +32,7 @@ import androidx.core.content.ContextCompat;
 
 import com.hypermax.common.log.XposedLog;
 import com.hypermax.libhook.base.BaseHook;
+import com.hypermax.libhook.rules.douyin.GestureBarSystemUI;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -125,6 +126,7 @@ public class StatusBarActionBootstrap extends BaseHook {
         filter.addAction(StatusBarActionBridge.ACTION_OPEN_VOLUME_DIALOG);
         filter.addAction(StatusBarActionBridge.ACTION_CLEAR_MEMORY);
         filter.addAction(StatusBarActionBridge.ACTION_RESTART_SYSTEM_UI);
+        filter.addAction(GestureBarSystemUI.ACTION);
         return filter;
     }
 
@@ -136,7 +138,9 @@ public class StatusBarActionBootstrap extends BaseHook {
                 return;
             }
 
-            if (StatusBarActionBridge.ACTION_CLEAR_MEMORY.equals(action)) {
+            if (GestureBarSystemUI.ACTION.equals(action)) {
+                if ("com.ss.android.ugc.aweme".equals(getSentFromPackage())) GestureBarSystemUI.reveal(context, intent);
+            } else if (StatusBarActionBridge.ACTION_CLEAR_MEMORY.equals(action)) {
                 handleClearMemory(context);
             } else if (StatusBarActionBridge.ACTION_OPEN_CONTROL_CENTER.equals(action)) {
                 handleOpenControlCenter(context);

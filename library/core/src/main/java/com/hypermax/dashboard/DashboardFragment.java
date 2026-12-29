@@ -195,6 +195,8 @@ public class DashboardFragment extends SettingsPreferenceFragment {
                     // 功能页的“重启生效”固定使用硬重启；热重载保留在设置页。
                     if ("system".equals(mQuickRestartPackageName)) {
                         DialogHelper.showRestartSystemDialog(activity);
+                    } else if ("com.ss.android.ugc.aweme".equals(mQuickRestartPackageName)) {
+                        DialogHelper.showDouyinRestartActions(activity);
                     } else {
                         // AppsTool 会按包前缀结束该应用的全部进程。
                         DialogHelper.showRestartDialog(activity, mQuickRestartPackageName);
