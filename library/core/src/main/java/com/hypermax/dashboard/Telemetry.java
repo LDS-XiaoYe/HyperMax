@@ -1,38 +1,42 @@
 package com.hypermax.dashboard;
 
+import android.app.BroadcastOptions;
 import android.content.Context;
-import android.net.TrafficStats;
+import android.content.Intent;
+import android.net.ConnectivityManager;
+import android.os.Bundle;
 import android.os.Build;
 
 import com.hypermax.core.R;
+import com.hypermax.libhook.ITelemetryRequest;
+import com.hypermax.libhook.TelemetryHttp;
 import com.hypermax.libhook.utils.api.DeviceHelper;
 
 import org.json.JSONObject;
 
 import java.io.File;
-import java.io.IOException;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.file.Files;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 /** Only UI actions enter here. Never store consent or the ID in hook/backup preferences. */
 public final class Telemetry {
     private static final ExecutorService worker = Executors.newSingleThreadExecutor();
-    private static final String PAGES = "https://hypermax-telemetry-admin.pages.dev/v1/events";
-    private static final String WORKER = "https://hypermax-telemetry.xiaoyecreate.workers.dev/v1/events";
     private static final Map<Integer, String> screens = Map.ofEntries(
         Map.entry(R.xml.home_layout, "layout"), Map.entry(R.xml.home_dock, "dock"),
         Map.entry(R.xml.home_animation, "animation"), Map.entry(R.xml.home_folder, "folder"),
         Map.entry(R.xml.home_drawer, "drawer"), Map.entry(R.xml.home_widget, "widget"),
         Map.entry(R.xml.home_gesture, "gesture"), Map.entry(R.xml.home_recent, "recent"),
         Map.entry(R.xml.home_title_new, "icons"), Map.entry(R.xml.home_other_new, "other"),
+        Map.entry(R.xml.douyin, "douyin"),
         Map.entry(R.xml.palette_camera, "camera"), Map.entry(R.xml.palette_editor, "editor")
     );
     private record Attempt(long minute, long retryAt) {}
@@ -170,42 +174,58 @@ public final class Telemetry {
                     event.put("model", Build.MODEL).put("system", system);
             }
             byte[] payload = event.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
-            TrafficStats.setThreadStatsTag(0x484D);
-            int status;
-            try {
-                status = post(PAGES, payload, consent);
-            } catch (IOException unreachable) {
-                status = 0;
-            }
-            if (!"sharing_off".equals(feature) && (status == 0 || status == 500 || status == 502 || status == 503 || status == 504)) {
-                status = post(WORKER, payload, consent);
+            boolean closing = "sharing_off".equals(feature);
+            int status = viaFramework(app, payload, consent, closing);
+            if (consent == generation && (status == -1 || TelemetryHttp.retryable(status))) {
+                status = TelemetryHttp.send(new Request(payload, consent), closing);
             }
             if (status == 204) attempts.put(feature, new Attempt(minute, dayEnd));
         } catch (Exception ignored) {
             // Best effort. Retry only on a later interaction, never persist a queue.
-        } finally {
-            TrafficStats.clearThreadStatsTag();
         }
     }
 
-    private static int post(String endpoint, byte[] payload, int consent) throws IOException {
-        if (consent != generation) return -1;
-        HttpURLConnection connection = (HttpURLConnection) new URL(endpoint).openConnection();
+    private static final class Request extends ITelemetryRequest.Stub {
+        final byte[] data;
+        final int consent;
+        final CountDownLatch started = new CountDownLatch(1);
+        final CompletableFuture<Integer> result = new CompletableFuture<>();
+
+        Request(byte[] data, int consent) {
+            this.data = data;
+            this.consent = consent;
+        }
+
+        @Override public boolean isCurrent() {
+            started.countDown();
+            return consent == generation && !result.isDone();
+        }
+
+        @Override public byte[] payload() {
+            return isCurrent() ? data : null;
+        }
+
+        @Override public void complete(int status) {
+            result.complete(status);
+        }
+    }
+
+    private static int viaFramework(Context app, byte[] payload, int consent, boolean closing) throws InterruptedException {
+        Request request = new Request(payload, consent);
+        Bundle extras = new Bundle();
+        extras.putBinder("request", request);
+        Intent intent = new Intent(ITelemetryRequest.ACTION).setPackage("android")
+            .putExtras(extras).putExtra("closing", closing);
         try {
-            connection.setConnectTimeout(6000);
-            connection.setReadTimeout(4000);
-            connection.setInstanceFollowRedirects(false);
-            connection.setRequestProperty("User-Agent", "HyperMax");
-            connection.setRequestProperty("Content-Type", "application/json");
-            connection.setDoOutput(true);
-            connection.setFixedLengthStreamingMode(payload.length);
-            try (var out = connection.getOutputStream()) {
-                if (consent != generation) return -1;
-                out.write(payload);
-            }
-            return connection.getResponseCode();
+            if (consent != generation || app.getSystemService(ConnectivityManager.class).getActiveNetwork() == null) return -1;
+            app.sendBroadcast(intent, null, BroadcastOptions.makeBasic().setShareIdentityEnabled(true).toBundle());
+            // Don't wait for HTTP timeouts when the framework scope isn't loaded.
+            if (!request.started.await(2, TimeUnit.SECONDS)) return -1;
+            return request.result.completeOnTimeout(-1, closing ? 12 : 24, TimeUnit.SECONDS).join();
+        } catch (RuntimeException unavailable) {
+            return -1;
         } finally {
-            connection.disconnect();
+            request.complete(-1);
         }
     }
 }
