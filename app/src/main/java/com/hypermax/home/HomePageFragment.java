@@ -418,7 +418,8 @@ public class HomePageFragment extends BasePreferenceFragment implements OnComple
         Context context = getSafeContext();
         boolean effectEnabled = context != null && MiuiBlurUtils.isEffectEnable(context);
         mNestedHeaderLayout.setOverlayMode(effectEnabled);
-        mNestedHeaderLayout.setEnableBlur(effectEnabled);
+        // GlassTopAppBar samples the list directly. Keep the search header unblurred.
+        mNestedHeaderLayout.setEnableBlur(false);
     }
 
     @Override

@@ -19,7 +19,6 @@
 package com.hypermax.sub;
 
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Rect;
@@ -28,11 +27,9 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.ActionMode;
-import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
-import android.widget.EditText;
 import android.widget.ProgressBar;
 import android.widget.SearchView;
 import android.widget.TextView;
@@ -47,6 +44,7 @@ import com.hypermax.common.log.AndroidLog;
 import com.hypermax.common.utils.PermissionUtils;
 import com.hypermax.common.utils.PrefsBridge;
 import com.hypermax.core.R;
+import com.hypermax.utils.DialogHelper;
 import com.hypermax.libhook.utils.api.BitmapUtils;
 import com.hypermax.model.adapter.AppDataAdapter;
 import com.hypermax.model.data.AppData;
@@ -63,7 +61,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-import fan.appcompat.app.AlertDialog;
 import fan.appcompat.app.AppCompatActivity;
 import fan.nestedheader.widget.NestedHeaderLayout;
 import fan.recyclerview.card.CardDefaultItemAnimator;
@@ -224,28 +221,11 @@ public class SubPickerActivity extends AppCompatActivity
     }
 
     private void showEditDialog(AppData data) {
-        try {
-            View view = LayoutInflater.from(this).inflate(R.layout.edit_dialog, null);
-            EditText input = view.findViewById(R.id.title);
-            input.setText(data.label);
-
-            new AlertDialog.Builder(this)
-                .setTitle(R.string.edit)
-                .setView(view)
-                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
-                    String userInput = input.getText().toString().trim();
-                    if (!userInput.isEmpty()) {
-                        mAppListAdapter.editCallback(data.label, data.packageName, userInput);
-                        data.label = userInput;
-                    }
-                    dialog.dismiss();
-                })
-                .setNegativeButton(android.R.string.cancel, (dialog, which) -> dialog.dismiss())
-                .setOnCancelListener(DialogInterface::dismiss)
-                .show();
-        } catch (Exception e) {
-            AndroidLog.e(TAG, "showEditDialog failed", e);
-        }
+        DialogHelper.showInput(this, getString(R.string.edit), data.label, true, text -> {
+            String label = text.trim();
+            mAppListAdapter.editCallback(data.label, data.packageName, label);
+            data.label = label;
+        });
     }
 
     private void initializeData() {

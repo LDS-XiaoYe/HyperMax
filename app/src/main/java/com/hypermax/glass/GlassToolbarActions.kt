@@ -116,8 +116,11 @@ private fun buildGlassActionView(
     enabledState: MutableState<Boolean>,
 ): View {
     val density = activity.resources.displayMetrics.density
-    // The home sliders occupy 18.3 units of their 40-unit vector canvas.
-    val iconSize = if (item.itemId == com.hypermax.R.id.function_setting) 40.dp else 24.dp
+    // The sliders occupy 18.3 units of their 40-unit vector canvas.
+    val iconSize = when (item.itemId) {
+        com.hypermax.R.id.function_setting, com.hypermax.R.id.menu_filter -> 40.dp
+        else -> 24.dp
+    }
     val cellWidth = (52 * density).toInt()
     val cellHeight = (48 * density).toInt()
     return ComposeView(activity).apply {
@@ -166,7 +169,7 @@ internal fun allowGlassShadow(view: View) {
     }
 }
 
-private class DrawablePainter(private val drawable: Drawable) : Painter() {
+internal class DrawablePainter(private val drawable: Drawable) : Painter() {
     override val intrinsicSize: Size
         get() = Size(
             drawable.intrinsicWidth.coerceAtLeast(1).toFloat(),

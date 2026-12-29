@@ -64,18 +64,10 @@ public class DevelopmentDebugModeFragment extends SettingsPreferenceFragment {
         mEditHomeVersion = findPreference("prefs_key_debug_mode_home_edit");
 
         mDebugMode.setOnPreferenceChangeListener((preference, newValue) -> {
-            boolean isDebug = (boolean) newValue;
-            if (isDebug) {
-                DialogHelper.showDialog(getActivity(), R.string.debug_mode, R.string.open_debug_mode_tips, (dialog, which) -> {
-                    /*Toast.makeText(getActivity(), com.hypermax.core.R.string.feature_doing_func, Toast.LENGTH_LONG).show();
-                    mDebugMode.setChecked(false);*/
-                    dialog.dismiss();
-                }, (dialog, which) -> {
-                    mDebugMode.setChecked(false);
-                    dialog.dismiss();
-                });
-            }
-            return true;
+            if (!(boolean) newValue) return true;
+            DialogHelper.showConfirm(requireContext(), R.string.debug_mode, R.string.open_debug_mode_tips,
+                () -> mDebugMode.setChecked(true));
+            return false;
         });
 
         int currentHomeValue = parseIntSafe(getSharedPreferences().getString("prefs_key_debug_mode_home", "0"));

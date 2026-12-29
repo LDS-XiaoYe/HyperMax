@@ -18,21 +18,17 @@
  */
 package com.hypermax.settings.development;
 
-import android.view.LayoutInflater;
-import android.view.View;
-import android.widget.EditText;
 
 import androidx.preference.Preference;
 
 import com.hypermax.core.R;
+import com.hypermax.utils.DialogHelper;
 import com.hypermax.dashboard.SettingsPreferenceFragment;
 import com.hypermax.common.utils.PrefsBridge;
 
 import java.util.Arrays;
 import java.util.HashSet;
 
-import com.hypermax.common.utils.GlassPopupBridge;
-import fan.appcompat.app.AlertDialog;
 
 public class DevelopmentPrefsFragment extends SettingsPreferenceFragment {
     Preference mType;
@@ -129,33 +125,10 @@ public class DevelopmentPrefsFragment extends SettingsPreferenceFragment {
     }
 
     private void showInDialog(EditDialogCallback callback) {
-        View view = LayoutInflater.from(getActivity()).inflate(R.layout.edit_dialog, null);
-        EditText input = view.findViewById(R.id.title);
-        new AlertDialog.Builder(getActivity())
-            .setTitle(R.string.edit_key)
-            .setView(view)
-            .setCancelable(false)
-            .setPositiveButton(android.R.string.ok, (dialog, which) -> {
-                String userInput = input.getText().toString();
-                if (userInput.isEmpty()) {
-                    dialog.dismiss();
-                    showInDialog(callback);
-                    return;
-                }
-                callback.onInputReceived(userInput);
-                dialog.dismiss();
-            })
-            .setNegativeButton(android.R.string.cancel, (dialog, which) -> dialog.dismiss())
-            .show();
+        DialogHelper.showInput(requireActivity(), getString(R.string.edit_key), "", false, callback::onInputReceived);
     }
 
     private void showOutDialog(String show) {
-        if (GlassPopupBridge.showNotice(requireContext(), getString(R.string.edit_out), show, () -> {})) return;
-        new AlertDialog.Builder(getActivity())
-            .setCancelable(false)
-            .setTitle(R.string.edit_out)
-            .setMessage(show)
-            .setPositiveButton(android.R.string.ok, null)
-            .show();
+        DialogHelper.showMessage(requireContext(), getString(R.string.edit_out), show);
     }
 }

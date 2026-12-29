@@ -27,6 +27,9 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.view.View;
+import android.widget.EditText;
+
+import java.util.function.Consumer;
 
 import com.hypermax.common.utils.GlassPopupBridge;
 import com.hypermax.common.utils.PrefsBridge;
@@ -40,35 +43,51 @@ import fan.appcompat.app.AlertDialog;
 
 public class DialogHelper {
 
-    public static void showDialog(Activity activity, String title, String message) {
-        showDialog(activity, title, message, null);
-    }
+    public static void showInput(Activity activity, String title, String initial, boolean cancelable, Consumer<String> confirm) {
+        if (GlassPopupBridge.showInput(activity, title, initial, cancelable, confirm)) return;
 
-    public static void showDialog(Activity activity, String title, String message, DialogInterface.OnClickListener onClickListener) {
-        new AlertDialog.Builder(activity)
-                .setTitle(title)
-                .setMessage(message)
-                .setPositiveButton(android.R.string.ok, onClickListener)
-                .setNegativeButton(android.R.string.cancel, (dialog, which) -> dialog.dismiss())
-                .show();
-    }
-
-    public static void showDialog(Activity activity, int title, int message, DialogInterface.OnClickListener onClickListener) {
-        new AlertDialog.Builder(activity)
-                .setTitle(title)
-                .setMessage(message)
-                .setPositiveButton(android.R.string.ok, onClickListener)
-                .setNegativeButton(android.R.string.cancel, (dialog, which) -> dialog.dismiss())
-                .show();
-    }
-
-    public static void showDialog(Activity activity, int title, int message, DialogInterface.OnClickListener onClickListener, DialogInterface.OnClickListener onClickListener2) {
-        new AlertDialog.Builder(activity)
+        View view = activity.getLayoutInflater().inflate(R.layout.edit_dialog, null);
+        EditText input = view.findViewById(R.id.title);
+        input.setText(initial);
+        AlertDialog dialog = new AlertDialog.Builder(activity)
             .setTitle(title)
-            .setMessage(message)
-            .setPositiveButton(android.R.string.ok, onClickListener)
-            .setNegativeButton(android.R.string.cancel, onClickListener2)
-            .show();
+            .setView(view)
+            .setCancelable(cancelable)
+            .setPositiveButton(android.R.string.ok, null)
+            .setNegativeButton(android.R.string.cancel, null)
+            .create();
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String text = input.getText().toString();
+            if (text.isBlank()) return;
+            dialog.dismiss();
+            confirm.accept(text);
+        }));
+        dialog.show();
+    }
+
+    public static void showConfirm(Context context, int title, int message, Runnable confirm) {
+        if (GlassPopupBridge.showDialog(context, context.getString(title), context.getString(message),
+                new String[0], false, context.getString(android.R.string.ok), ignored -> confirm.run())) return;
+        new AlertDialog.Builder(context)
+                .setTitle(title)
+                .setMessage(message)
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> confirm.run())
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    public static void showMessage(Context context, String title, String message) {
+        showMessage(context, title, message, false);
+    }
+
+    public static void showMessage(Context context, String title, String message, boolean dismissible) {
+        if (GlassPopupBridge.showNotice(context, title, message, dismissible, () -> {})) return;
+        new AlertDialog.Builder(context)
+                .setTitle(title)
+                .setMessage(message)
+                .setCancelable(dismissible)
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
     }
 
 
@@ -133,14 +152,8 @@ public class DialogHelper {
 
 
     public static void showLogServiceWarnDialog(Context context) {
-        new AlertDialog.Builder(context)
-                .setCancelable(false)
-                .setTitle(R.string.warn)
-                .setMessage(context.getResources().getString(R.string.headtip_notice_dead_logger_errcode,
-                    formatLoggerStatus()))
-                .setHapticFeedbackEnabled(true)
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
+        showMessage(context, context.getString(R.string.warn),
+                context.getString(R.string.headtip_notice_dead_logger_errcode, formatLoggerStatus()));
     }
 
     public static void showSafeModeDialog(Context context, String msg) {

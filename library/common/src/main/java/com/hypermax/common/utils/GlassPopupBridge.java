@@ -40,7 +40,9 @@ public final class GlassPopupBridge {
         void bindToolbarActions(Activity activity);
 
         boolean showDialog(Context context, String title, @Nullable String message, String[] choices,
-                           boolean[] initialSelection, boolean multiSelect, boolean showCancel, String confirmLabel, Consumer<int[]> onConfirm);
+                           boolean[] initialSelection, boolean multiSelect, boolean showCancel, boolean dismissible, String confirmLabel, Consumer<int[]> onConfirm);
+
+        boolean showInput(Activity activity, String title, String initial, boolean cancelable, Consumer<String> confirm);
 
         boolean showDropdown(View anchor, CharSequence[] entries, int selectedIndex, IntConsumer onSelected);
 
@@ -74,19 +76,28 @@ public final class GlassPopupBridge {
                                      String[] choices, boolean multiSelect, String confirmLabel,
                                      Consumer<int[]> onConfirm) {
         Host host = sHost;
-        return host != null && host.showDialog(context, title, message, choices, new boolean[0], multiSelect, true, confirmLabel, onConfirm);
+        return host != null && host.showDialog(context, title, message, choices, new boolean[0], multiSelect, true, true, confirmLabel, onConfirm);
     }
 
     public static boolean showMultiChoice(Context context, String title, String message, String[] labels,
                                           boolean[] selected, String confirmLabel, Consumer<int[]> onConfirm) {
         Host host = sHost;
-        return host != null && host.showDialog(context, title, message, labels, selected, true, true, confirmLabel, onConfirm);
+        return host != null && host.showDialog(context, title, message, labels, selected, true, true, true, confirmLabel, onConfirm);
     }
 
     public static boolean showNotice(Context context, String title, @Nullable String message, Runnable onConfirm) {
+        return showNotice(context, title, message, false, onConfirm);
+    }
+
+    public static boolean showNotice(Context context, String title, @Nullable String message, boolean dismissible, Runnable onConfirm) {
         Host host = sHost;
-        return host != null && host.showDialog(context, title, message, new String[0], new boolean[0], false, false,
+        return host != null && host.showDialog(context, title, message, new String[0], new boolean[0], false, false, dismissible,
             context.getString(android.R.string.ok), ignored -> onConfirm.run());
+    }
+
+    public static boolean showInput(Activity activity, String title, String initial, boolean cancelable, Consumer<String> confirm) {
+        Host host = sHost;
+        return host != null && host.showInput(activity, title, initial, cancelable, confirm);
     }
 
     public static boolean showDropdown(View anchor, CharSequence[] entries, int selectedIndex,

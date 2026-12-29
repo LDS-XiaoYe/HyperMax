@@ -22,9 +22,6 @@ import static com.hypermax.common.log.LogStatusManager.fixLSPosedLogService;
 import static com.hypermax.common.utils.ShellUtils.rootExecCmd;
 
 import android.content.Intent;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.widget.EditText;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -37,7 +34,6 @@ import com.hypermax.ui.SplashActivity;
 import com.hypermax.utils.DialogHelper;
 import com.hypermax.utils.ScopeManager;
 
-import fan.appcompat.app.AlertDialog;
 import fan.provision.OobeUtils;
 
 public class DevelopmentFragment extends SettingsPreferenceFragment implements Preference.OnPreferenceClickListener {
@@ -74,7 +70,7 @@ public class DevelopmentFragment extends SettingsPreferenceFragment implements P
             case "prefs_key_development_cmd_r" ->
                     showInDialog(command -> showOutDialog(rootExecCmd(command)));
             case "prefs_key_development_delete_all_dexkit_cache" ->
-                    DialogHelper.showDialog(getActivity(), com.hypermax.core.R.string.warn, R.string.delete_all_dexkit_cache_desc, (dialog, which) -> {
+                    DialogHelper.showConfirm(requireContext(), com.hypermax.core.R.string.warn, R.string.delete_all_dexkit_cache_desc, () -> {
                         DexKit.deleteAllCache(requireActivity(), ScopeManager.getScopeSync());
                         Toast.makeText(getActivity(), R.string.delete_all_dexkit_cache_success, Toast.LENGTH_LONG).show();
                     });
@@ -87,7 +83,7 @@ public class DevelopmentFragment extends SettingsPreferenceFragment implements P
                 }
             }
             case "prefs_key_development_clear_app_properties" -> {
-                DialogHelper.showDialog(getActivity(), com.hypermax.core.R.string.warn, R.string.clear_app_properties_desc, (dialog, which) -> {
+                DialogHelper.showConfirm(requireContext(), com.hypermax.core.R.string.warn, R.string.clear_app_properties_desc, () -> {
                     rootExecCmd("resetprop -p --delete persist.hyperceiler.log.level");
                     rootExecCmd("resetprop -p --delete persist.service.hyperceiler.crash.report");
                     rootExecCmd("resetprop -p --delete persist.hyperceiler.crash.report");
@@ -104,37 +100,10 @@ public class DevelopmentFragment extends SettingsPreferenceFragment implements P
     }
 
     private void showInDialog(DevelopmentKillFragment.EditDialogCallback callback) {
-        View view = LayoutInflater.from(getActivity()).inflate(R.layout.edit_dialog, null);
-        EditText input = view.findViewById(R.id.title);
-
-        AlertDialog dialog = new AlertDialog.Builder(requireActivity())
-                .setTitle("# root@HyperCeiler > Input")
-                .setView(view)
-                .setCancelable(false)
-                .setPositiveButton(android.R.string.ok, null)
-                .setNegativeButton(android.R.string.cancel, (d, w) -> d.dismiss())
-                .create();
-
-        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            String userInput = input.getText().toString().trim();
-            if (userInput.isEmpty()) {
-                dialog.dismiss();
-                showInDialog(callback);
-            } else {
-                callback.onInputReceived(userInput);
-                dialog.dismiss();
-            }
-        }));
-
-        dialog.show();
+        DialogHelper.showInput(requireActivity(), "# root@HyperCeiler > Input", "", false, text -> callback.onInputReceived(text.trim()));
     }
 
     private void showOutDialog(String show) {
-        new AlertDialog.Builder(requireActivity())
-                .setCancelable(false)
-                .setTitle("# root@HyperCeiler > Output")
-                .setMessage(show)
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
+        DialogHelper.showMessage(requireContext(), "# root@HyperCeiler > Output", show);
     }
 }

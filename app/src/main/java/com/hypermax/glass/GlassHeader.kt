@@ -9,13 +9,14 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.dp
 import androidx.core.graphics.withSave
 import androidx.core.view.children
 import fan.appcompat.internal.app.widget.ActionBarContainer
@@ -34,9 +35,12 @@ internal fun installGlassHeader(bar: ActionBarView) {
     if (!overlay.isInOverlayMode || !MiuiBlurUtils.isEffectEnable(bar.context)) return
     val content = overlay.children.firstOrNull { it.id == android.R.id.content } ?: return
     val header = ComposeView(bar.context).apply {
+        // The progressive blur fades out below the collapsed bar.
+        clipChildren = false
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         setContent {
-            val source = remember { HeaderBackdrop(content, this) }
+            val pageColor = colorResource(com.hypermax.common.R.color.hc_os4_page)
+            val source = remember(pageColor) { HeaderBackdrop(content, this, pageColor) }
             DisposableEffect(source) {
                 val observer = content.viewTreeObserver
                 observer.addOnScrollChangedListener(source)
@@ -55,7 +59,6 @@ internal fun installGlassHeader(bar: ActionBarView) {
                     expandable = false,
                     progressiveBlur = true,
                     backdrop = source,
-                    bandOverhang = 0.dp,
                 )
             }
         }
@@ -73,8 +76,11 @@ internal fun installGlassHeader(bar: ActionBarView) {
 }
 
 // Only sample the sibling content. Drawing the entire overlay would include this bar.
-private class HeaderBackdrop(private val content: View, private val header: View) :
-    Backdrop, ViewTreeObserver.OnScrollChangedListener, ViewTreeObserver.OnGlobalLayoutListener {
+private class HeaderBackdrop(
+    private val content: View,
+    private val header: View,
+    private val pageColor: Color,
+) : Backdrop, ViewTreeObserver.OnScrollChangedListener, ViewTreeObserver.OnGlobalLayoutListener {
     private val revision = mutableIntStateOf(0)
     private val visible = Rect()
     private val location = IntArray(2)
@@ -93,6 +99,8 @@ private class HeaderBackdrop(private val content: View, private val header: View
         downscaleFactor: Float,
     ) {
         revision.intValue
+        // The window background is outside content. Include it behind translucent scrollbars.
+        drawRect(pageColor)
         header.getLocationInWindow(location)
         val x = location[0]
         val y = location[1]

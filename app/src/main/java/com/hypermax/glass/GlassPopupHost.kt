@@ -114,9 +114,15 @@ class GlassPopupHost private constructor(private val activity: Activity) {
 
     private class MenuPopup(
         val anchor: Rect,
-        val value: Rect,
         val items: List<GlassMenuItem>,
     ) : HostPopup()
+
+    private class InputPopup(val title: String, val initial: String, val cancelable: Boolean, val confirm: Consumer<String>) : HostPopup()
+
+    fun showInput(title: String, initial: String, cancelable: Boolean, confirm: Consumer<String>): Boolean {
+        if (activity.isFinishing || activity.isDestroyed || !canHost(activity.window.decorView) || !attach()) return false
+        return present(InputPopup(title, initial, cancelable, confirm))
+    }
 
     private class SheetPopup(val content: View, val dismissible: Boolean, val onClosed: Runnable) : HostPopup()
 
@@ -129,13 +135,13 @@ class GlassPopupHost private constructor(private val activity: Activity) {
     }
 
     private class DialogPopup(val title: String, val message: String?, val choices: Array<out String>,
-                              val initialSelection: BooleanArray, val multiSelect: Boolean, val showCancel: Boolean, val confirmLabel: String,
+                              val initialSelection: BooleanArray, val multiSelect: Boolean, val showCancel: Boolean, val dismissible: Boolean, val confirmLabel: String,
                               val onConfirm: Consumer<IntArray>) : HostPopup()
 
-    fun showDialog(title: String, message: String?, choices: Array<out String>, initialSelection: BooleanArray, multiSelect: Boolean, showCancel: Boolean,
+    fun showDialog(title: String, message: String?, choices: Array<out String>, initialSelection: BooleanArray, multiSelect: Boolean, showCancel: Boolean, dismissible: Boolean,
                    confirmLabel: String, onConfirm: Consumer<IntArray>): Boolean {
         if (activity.isFinishing || activity.isDestroyed || !canHost(activity.window.decorView) || !attach()) return false
-        return present(DialogPopup(title, message, choices, initialSelection, multiSelect, showCancel, confirmLabel, onConfirm))
+        return present(DialogPopup(title, message, choices, initialSelection, multiSelect, showCancel, dismissible, confirmLabel, onConfirm))
     }
 
     private val state = HostState()
@@ -157,7 +163,9 @@ class GlassPopupHost private constructor(private val activity: Activity) {
 
     fun showMenu(anchor: View, items: List<GlassMenuItem>): Boolean {
         if (items.isEmpty() || !canHost(anchor) || !attach()) return false
-        return present(MenuPopup(windowBounds(anchor), iconBounds(anchor), items))
+        // GlassPopup aligns its top edge to the anchor. Start below the toolbar button.
+        val bounds = windowBounds(anchor)
+        return present(MenuPopup(bounds.copy(top = bounds.bottom), items))
     }
 
     private fun present(popup: HostPopup): Boolean {
@@ -171,7 +179,7 @@ class GlassPopupHost private constructor(private val activity: Activity) {
         val popup = state.popup ?: return
         if (!popup.show) return
         popup.show = false
-        if (popup is SheetPopup || popup is DialogPopup) return
+        if (popup is SheetPopup || popup is DialogPopup || popup is InputPopup) return
         overlayView.postDelayed({
             if (state.popup === popup && !popup.show) state.popup = null
         }, POPUP_EXIT_MS)
@@ -224,8 +232,14 @@ class GlassPopupHost private constructor(private val activity: Activity) {
                     }
             )
             when (popup) {
-                is SheetPopup, is DialogPopup -> key(popup) {
-                    if (popup.show) BackHandlerEffect(activity) { if (popup !is DialogPopup || popup.showCancel) dismiss() }
+                is SheetPopup, is DialogPopup, is InputPopup -> key(popup) {
+                    if (popup.show) BackHandlerEffect(activity) {
+                        when (popup) {
+                            is InputPopup -> if (popup.cancelable) dismiss()
+                            is DialogPopup -> if (popup.dismissible) dismiss()
+                            else -> dismiss()
+                        }
+                    }
                     val dispatcher = remember { NavigationEventDispatcher() }
                     val owner = remember { NavigationEventDispatcherOwner(dispatcher) }
                     DisposableEffect(dispatcher) {
@@ -243,8 +257,15 @@ class GlassPopupHost private constructor(private val activity: Activity) {
                                     AndroidView(factory = { popup.content }, modifier = Modifier.fillMaxWidth())
                                 }
                             }
+                        } else if (popup is InputPopup) {
+                            GlassInputDialog(popup.show, backdrop, popup.title, popup.initial, popup.cancelable, ::dismiss, finish) { value ->
+                                if (state.popup === popup && popup.show) {
+                                    dismiss()
+                                    popup.confirm.accept(value)
+                                }
+                            }
                         } else if (popup is DialogPopup) RestartGlassDialog(popup.show, backdrop, popup.title, popup.message,
-                            popup.choices, popup.initialSelection, popup.multiSelect, popup.showCancel, popup.confirmLabel, ::dismiss, finish) { indices ->
+                            popup.choices, popup.initialSelection, popup.multiSelect, popup.showCancel, popup.dismissible, popup.confirmLabel, ::dismiss, finish) { indices ->
                             if (state.popup === popup && popup.show) {
                                 dismiss()
                                 popup.onConfirm.accept(indices)
@@ -303,41 +324,35 @@ class GlassPopupHost private constructor(private val activity: Activity) {
         night: Boolean,
     ) {
         var path by remember(popup) { mutableStateOf<List<GlassMenuItem>>(emptyList()) }
-        val anchor = remember(popup) { GlassPopupAnchor() }
-        val visuals = popupVisuals(night)
-        Box(Modifier.fillMaxSize()) {
-            ValueAnchorProbe(popup.value, anchor)
-            GlassDropdownPopup(
-                show = popup.show,
-                onDismissRequest = ::dismiss,
-                anchorBounds = popup.anchor,
-                backdrop = backdrop,
-                anchor = anchor,
-                visuals = visuals,
-            ) {
-                if (path.isNotEmpty()) {
-                    GlassPopupItem(
-                        text = "‹ " + path.last().title,
-                        onClick = { path = path.dropLast(1) },
-                    )
-                }
-                val items = path.lastOrNull()?.children ?: popup.items
-                items.forEach { item ->
-                    GlassPopupItem(
-                        text = item.title,
-                        enabled = item.enabled,
-                        selected = item.selected,
-                        showArrow = item.children != null,
-                        onClick = {
-                            if (item.children != null) {
-                                path = path + item
-                            } else {
-                                dismiss()
-                                item.onClick?.run()
-                            }
-                        },
-                    )
-                }
+        GlassPopup(
+            show = popup.show,
+            onDismissRequest = ::dismiss,
+            anchorBounds = popup.anchor,
+            backdrop = backdrop,
+            visuals = popupVisuals(night),
+        ) {
+            if (path.isNotEmpty()) {
+                GlassPopupItem(
+                    text = "‹ " + path.last().title,
+                    onClick = { path = path.dropLast(1) },
+                )
+            }
+            val items = path.lastOrNull()?.children ?: popup.items
+            items.forEach { item ->
+                GlassPopupItem(
+                    text = item.title,
+                    enabled = item.enabled,
+                    selected = item.selected,
+                    showArrow = item.children != null,
+                    onClick = {
+                        if (item.children != null) {
+                            path = path + item
+                        } else {
+                            dismiss()
+                            item.onClick?.run()
+                        }
+                    },
+                )
             }
         }
     }
@@ -434,18 +449,6 @@ class GlassPopupHost private constructor(private val activity: Activity) {
         return windowBounds(anchor)
     }
 
-    private fun iconBounds(anchor: View): Rect {
-        val icon = findView(anchor) { it is android.widget.ImageView }
-        if (icon != null && icon.isShown && icon.width > 0 && icon.height > 0) {
-            return windowBounds(icon)
-        }
-        val rect = windowBounds(anchor)
-        val side = minOf(rect.width, rect.height)
-        val cx = rect.center.x
-        val cy = rect.center.y
-        return Rect(cx - side / 2, cy - side / 2, cx + side / 2, cy + side / 2)
-    }
-
     private fun findView(view: View, predicate: (View) -> Boolean): View? {
         if (predicate(view)) return view
         if (view is ViewGroup) {
@@ -478,10 +481,13 @@ class GlassPopupBridgeImpl : GlassPopupBridge.Host {
     override fun bindToolbarActions(activity: Activity) = installGlassToolbarActions(activity)
 
     override fun showDialog(context: Context, title: String, message: String?, choices: Array<out String>,
-                            initialSelection: BooleanArray, multiSelect: Boolean, showCancel: Boolean, confirmLabel: String, onConfirm: Consumer<IntArray>): Boolean {
+                            initialSelection: BooleanArray, multiSelect: Boolean, showCancel: Boolean, dismissible: Boolean, confirmLabel: String, onConfirm: Consumer<IntArray>): Boolean {
         val activity = context.findActivity() ?: return false
-        return GlassPopupHost.of(activity)?.showDialog(title, message, choices, initialSelection, multiSelect, showCancel, confirmLabel, onConfirm) == true
+        return GlassPopupHost.of(activity)?.showDialog(title, message, choices, initialSelection, multiSelect, showCancel, dismissible, confirmLabel, onConfirm) == true
     }
+
+    override fun showInput(activity: Activity, title: String, initial: String, cancelable: Boolean, confirm: Consumer<String>) =
+        GlassPopupHost.of(activity)?.showInput(title, initial, cancelable, confirm) == true
 
     override fun showDropdown(anchor: View, entries: Array<out CharSequence>,
                               selectedIndex: Int, onSelected: IntConsumer): Boolean {

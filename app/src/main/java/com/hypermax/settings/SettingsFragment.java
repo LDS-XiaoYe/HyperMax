@@ -261,11 +261,8 @@ public class SettingsFragment extends BasePreferenceFragment
             case "prefs_key_back" -> mBackupLauncher.launch(BackupUtils.getCreateDocumentIntent());
             case "prefs_key_rest" -> mRestoreLauncher.launch(BackupUtils.getOpenDocumentIntent());
             case "prefs_key_reset" -> {
-                DialogHelper.showDialog(
-                    requireActivity(),
-                    getString(com.hypermax.core.R.string.reset_title),
-                    getString(com.hypermax.core.R.string.reset_desc),
-                    (dialog, which) -> {
+                DialogHelper.showConfirm(requireContext(), com.hypermax.core.R.string.reset_title,
+                    com.hypermax.core.R.string.reset_desc, () -> {
                         PrefsBridge.clearAllByApp();
                         if (!Telemetry.setEnabled(requireContext(), false)) Toast.makeText(requireContext(), R.string.usage_error, Toast.LENGTH_SHORT).show();
                         AppSettingsStore.resetGlobalToDefaults(requireContext());
@@ -367,6 +364,8 @@ public class SettingsFragment extends BasePreferenceFragment
     public void onContentInsetChanged(Rect rect) {
         super.onContentInsetChanged(rect);
         if (getListView() != null) {
+            // Match the home list so the fading thumb isn't sampled into the glass header.
+            getListView().setVerticalScrollBarEnabled(false);
             ViewUtils.RelativePadding relativePadding = new ViewUtils.RelativePadding(getListView());
             boolean isLayoutRtl = ViewUtils.isLayoutRtl(getListView());
             relativePadding.start += isLayoutRtl ? rect.right : rect.left;

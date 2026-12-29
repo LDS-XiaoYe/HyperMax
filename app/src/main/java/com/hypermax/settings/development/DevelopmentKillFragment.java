@@ -19,9 +19,6 @@
 package com.hypermax.settings.development;
 
 import android.os.Handler;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.widget.EditText;
 
 import androidx.annotation.NonNull;
 import androidx.preference.Preference;
@@ -30,6 +27,7 @@ import com.hypermax.common.utils.PermissionUtils;
 import com.hypermax.common.utils.shell.ShellExec;
 import com.hypermax.common.utils.shell.ShellInit;
 import com.hypermax.core.R;
+import com.hypermax.utils.DialogHelper;
 import com.hypermax.dashboard.SettingsPreferenceFragment;
 import com.hypermax.libhook.utils.api.ContextUtils;
 import com.hypermax.libhook.utils.api.ThreadPoolManager;
@@ -42,7 +40,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 
-import fan.appcompat.app.AlertDialog;
 
 public class DevelopmentKillFragment extends SettingsPreferenceFragment implements Preference.OnPreferenceClickListener {
     private static final int REQUEST_GET_INSTALLED_APPS = 1203;
@@ -209,33 +206,11 @@ public class DevelopmentKillFragment extends SettingsPreferenceFragment implemen
     }
 
     private void showInDialog(EditDialogCallback callback) {
-        View view = LayoutInflater.from(getActivity()).inflate(R.layout.edit_dialog, null);
-        EditText input = view.findViewById(R.id.title);
-        new AlertDialog.Builder(getActivity())
-            .setTitle(R.string.kill_1)
-            .setView(view)
-            .setCancelable(false)
-            .setPositiveButton(android.R.string.ok, (dialog, which) -> {
-                String userInput = input.getText().toString();
-                if (userInput.isEmpty()) {
-                    dialog.dismiss();
-                    showInDialog(callback);
-                    return;
-                }
-                callback.onInputReceived(userInput);
-                dialog.dismiss();
-            })
-            .setNegativeButton(android.R.string.cancel, (dialog, which) -> dialog.dismiss())
-            .show();
+        DialogHelper.showInput(requireActivity(), getString(R.string.kill_1), "", false, callback::onInputReceived);
     }
 
     private void showOutDialog(String show) {
-        new AlertDialog.Builder(getActivity())
-            .setCancelable(false)
-            .setTitle(R.string.edit_out)
-            .setMessage(show)
-            .setPositiveButton(android.R.string.ok, null)
-            .show();
+        DialogHelper.showMessage(requireContext(), getString(R.string.edit_out), show);
     }
 
     private boolean ensureInstalledAppsPermission() {

@@ -5,6 +5,7 @@ import android.widget.Toast;
 import androidx.preference.SwitchPreference;
 
 import com.hypermax.R;
+import com.hypermax.utils.DialogHelper;
 import com.hypermax.common.base.BasePreferenceFragment;
 import com.hypermax.dashboard.Telemetry;
 
@@ -23,11 +24,8 @@ public class PrivacyFragment extends BasePreferenceFragment {
     @Override
     public void initPrefs() {
         findPreference("privacy_policy").setOnPreferenceClickListener(pref -> {
-            new fan.appcompat.app.AlertDialog.Builder(requireContext())
-                .setTitle(R.string.privacy_policy_title)
-                .setMessage(getString(R.string.privacy_policy_body))
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
+            DialogHelper.showMessage(requireContext(), getString(R.string.privacy_policy_title),
+                getString(R.string.privacy_policy_body), true);
             return true;
         });
         SwitchPreference usage = findPreference("usage_consent");

@@ -234,7 +234,7 @@ kotlin.jvmToolchain(25)
 
 dependencies {
     implementation("androidx.navigationevent:navigationevent-compose-android:1.2.0")
-    implementation("top.yukonga.miuix.kmp:miuix-glass-android:0.9.5-rc06")
+    implementation("top.yukonga.miuix.kmp:miuix-glass-android:0.9.5-rc07")
     implementation("com.github.topjohnwu.libsu:service:6.0.0")
     implementation(libs.viewpager2)
     implementation(projects.library.core)

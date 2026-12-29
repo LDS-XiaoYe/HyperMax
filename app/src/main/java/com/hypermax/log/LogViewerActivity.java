@@ -22,26 +22,22 @@ import android.app.Activity;
 import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.ResolveInfo;
-import android.content.res.ColorStateList;
 import android.net.Uri;
 import android.os.Bundle;
-import android.text.TextUtils;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.SubMenu;
 import android.view.View;
-import android.view.ViewGroup;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.content.FileProvider;
-import androidx.core.graphics.drawable.DrawableCompat;
 
 import com.hypermax.R;
+import com.hypermax.utils.DialogHelper;
 import com.hypermax.common.base.BaseActivity;
 import com.hypermax.common.log.AndroidLog;
 import com.hypermax.common.utils.GlassMenuItem;
-import com.hypermax.common.widget.SearchEditText;
 import com.hypermax.core.versionguard.VersionGate;
 import com.hypermax.glass.GlassPopupHost;
 import com.hypermax.log.db.LogRepository;
@@ -67,13 +63,12 @@ public class LogViewerActivity extends BaseActivity {
     private LogPagerAdapter mPagerAdapter;
 
     private NestedHeaderLayout mNestedHeaderLayout;
-    private SearchEditText mSearchEditText;
+    private GlassLogSearch mSearch;
     private GlassLogTabs mGlassTabs;
 
     private int mCurrentType = 0;
 
     // 筛选状态记录
-    private String mKeyword = "";
     private int mSelectedLevelPos = 0;
 
     private int mSelectedTagPos = 0; // 当前选中的 Tag 索引
@@ -124,7 +119,6 @@ public class LogViewerActivity extends BaseActivity {
         initViews();
         setupTab();
         setupViewPager();
-        setupSearch();
     }
 
     @Override
@@ -132,22 +126,15 @@ public class LogViewerActivity extends BaseActivity {
         return R.menu.menu_log_actions;
     }
 
-    @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
-        boolean created = super.onCreateOptionsMenu(menu);
-        return created;
-    }
-
     private void initViews() {
         mNestedHeaderLayout = findViewById(R.id.nested_header_layout);
         mViewPager = findViewById(R.id.view_pager);
 
-        mSearchEditText = findViewById(android.R.id.input);
+        mSearch = new GlassLogSearch(this, this::dispatchFilter);
+        ((android.widget.FrameLayout) findViewById(R.id.search_bar)).addView(mSearch);
 
         mNestedHeaderLayout.setEnableBlur(false);
         registerCoordinateScrollView(mNestedHeaderLayout);
-
-        mSearchEditText.setHint(R.string.log_search_hint);
     }
 
     private void setupTab() {
@@ -170,14 +157,6 @@ public class LogViewerActivity extends BaseActivity {
         });
     }
 
-    private void setupSearch() {
-        mSearchEditText.addTextChangedListener((SimpleTextWatcher) s -> {
-            mKeyword = s.toString();
-            // 搜索框一动，立即同步给当前可见的 Fragment
-            dispatchFilter();
-        });
-    }
-
     private void handleTabClick(int position) {
         if (mViewPager.getCurrentItem() == position) {
             boolean hadActiveFilters = hasActiveFilters();
@@ -192,7 +171,7 @@ public class LogViewerActivity extends BaseActivity {
     }
 
     private boolean hasActiveFilters() {
-        return !mKeyword.isEmpty() || mSelectedLevelPos != 0 || mSelectedTagPos != 0;
+        return !mSearch.getQuery().isEmpty() || mSelectedLevelPos != 0 || mSelectedTagPos != 0;
     }
 
     /**
@@ -252,7 +231,7 @@ public class LogViewerActivity extends BaseActivity {
 
             // 4. 下发给 Fragment 执行真正的数据库查询
             // 这里会触发 Fragment 内部的“加载态 -> 成功/空态”切换
-            currentFragment.applyFilter(mKeyword, levelValue, tagValue);
+            currentFragment.applyFilter(mSearch.getQuery(), levelValue, tagValue);
         }
     }
 
@@ -273,38 +252,30 @@ public class LogViewerActivity extends BaseActivity {
     }
 
     private void resetFilters() {
-        mKeyword = "";
+        mSearch.clear();
         mSelectedLevelPos = 0;
         mSelectedTagPos = 0;
         mCurrentAvailableTags = new ArrayList<>(List.of(ALL_TAG_VALUE));
         mPopupCheckedState.clear();
-        if (mSearchEditText != null) {
-            mSearchEditText.setText("");
-        }
     }
 
     // ===== 清空日志 =====
     private void clearCurrentLogs() {
-        new fan.appcompat.app.AlertDialog.Builder(this)
-            .setTitle(R.string.log_clear_title)
-            .setMessage(R.string.log_clear_all_message)
-            .setPositiveButton(android.R.string.ok, (dialog, which) -> {
-                new Thread(() -> {
-                    try {
-                        LogManager.getInstance().clearAllLogs();
-                        runOnUiThread(() -> {
-                            resetFilters();
-                            updateTagsForModule(mCurrentType == 0 ? "App" : "Xposed");
-                            refreshAllFragments();
-                            showToast(getString(R.string.log_clear_success));
-                        });
-                    } catch (Exception e) {
-                        runOnUiThread(() -> showToast(getString(R.string.log_clear_failed)));
-                    }
-                }).start();
-            })
-            .setNegativeButton(android.R.string.cancel, null)
-            .show();
+        DialogHelper.showConfirm(this, R.string.log_clear_title, R.string.log_clear_all_message, () -> {
+            new Thread(() -> {
+                try {
+                    LogManager.getInstance().clearAllLogs();
+                    runOnUiThread(() -> {
+                        resetFilters();
+                        updateTagsForModule(mCurrentType == 0 ? "App" : "Xposed");
+                        refreshAllFragments();
+                        showToast(getString(R.string.log_clear_success));
+                    });
+                } catch (Exception e) {
+                    runOnUiThread(() -> showToast(getString(R.string.log_clear_failed)));
+                }
+            }).start();
+        });
     }
 
     // ===== 导出日志压缩包 =====
@@ -419,14 +390,6 @@ public class LogViewerActivity extends BaseActivity {
         }
     }
 
-    private void tintMenuItemIcon(MenuItem item, ColorStateList tint) {
-        if (item == null || item.getIcon() == null) {
-            return;
-        }
-        item.setIcon(DrawableCompat.wrap(item.getIcon().mutate()));
-        DrawableCompat.setTintList(item.getIcon(), tint);
-    }
-
     @Override
     protected boolean onMenuItemClick(MenuItem item) {
         int itemId = item.getItemId();
@@ -439,13 +402,16 @@ public class LogViewerActivity extends BaseActivity {
             return true;
         }
         if (itemId == R.id.menu_filter) {
-            showFilterMenu(resolveFilterMenuAnchor());
+            View anchor = item.getActionView();
+            if (anchor == null) anchor = findViewById(itemId);
+            if (anchor == null) return super.onMenuItemClick(item);
+            showFilterMenu(anchor);
             return true;
         }
         return super.onMenuItemClick(item);
     }
 
-    public void showFilterMenu(View view) {
+    private void showFilterMenu(View view) {
         try {
             GlassPopupHost glassHost = GlassPopupHost.of(this);
             if (glassHost != null && glassHost.showMenu(view, buildGlassFilterMenu())) {
@@ -556,80 +522,5 @@ public class LogViewerActivity extends BaseActivity {
 
         Arrays.fill(status, Boolean.FALSE);
         status[index] = Boolean.TRUE;
-    }
-
-    private View resolveFilterMenuAnchor() {
-        View decorView = getWindow().getDecorView();
-        View actionView = findViewByContentDescription(decorView, getString(R.string.log_menu_filter));
-        if (actionView != null) {
-            return actionView;
-        }
-
-        View topRightView = findTopRightClickableView(decorView);
-        return topRightView != null ? topRightView : mNestedHeaderLayout;
-    }
-
-    private View findViewByContentDescription(View root, CharSequence contentDescription) {
-        if (root == null || TextUtils.isEmpty(contentDescription)) {
-            return null;
-        }
-        if (TextUtils.equals(contentDescription, root.getContentDescription())) {
-            return root;
-        }
-        if (!(root instanceof ViewGroup viewGroup)) {
-            return null;
-        }
-        for (int i = 0; i < viewGroup.getChildCount(); i++) {
-            View child = findViewByContentDescription(viewGroup.getChildAt(i), contentDescription);
-            if (child != null) {
-                return child;
-            }
-        }
-        return null;
-    }
-
-    private View findTopRightClickableView(View root) {
-        if (root == null || !root.isShown() || root.getWidth() == 0 || root.getHeight() == 0) {
-            return null;
-        }
-        View best = null;
-        int[] location = new int[2];
-        int minLeft = getResources().getDisplayMetrics().widthPixels / 2;
-
-        if (root.isClickable()) {
-            root.getLocationOnScreen(location);
-            if (location[1] <= dpToPx(96) && location[0] >= minLeft) {
-                best = root;
-            }
-        }
-
-        if (!(root instanceof ViewGroup viewGroup)) {
-            return best;
-        }
-        for (int i = 0; i < viewGroup.getChildCount(); i++) {
-            View candidate = findTopRightClickableView(viewGroup.getChildAt(i));
-            if (candidate == null) {
-                continue;
-            }
-            if (best == null || isFurtherTopRight(candidate, best)) {
-                best = candidate;
-            }
-        }
-        return best;
-    }
-
-    private boolean isFurtherTopRight(View candidate, View current) {
-        int[] candidateLocation = new int[2];
-        int[] currentLocation = new int[2];
-        candidate.getLocationOnScreen(candidateLocation);
-        current.getLocationOnScreen(currentLocation);
-        if (candidateLocation[1] != currentLocation[1]) {
-            return candidateLocation[1] < currentLocation[1];
-        }
-        return candidateLocation[0] > currentLocation[0];
-    }
-
-    private int dpToPx(int dp) {
-        return Math.round(dp * getResources().getDisplayMetrics().density);
     }
 }

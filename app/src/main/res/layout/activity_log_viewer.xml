@@ -16,9 +16,10 @@
         android:layout_height="match_parent" />
 
     <!-- 搜索行 -->
-    <include
+    <FrameLayout
         android:id="@+id/search_bar"
-        layout="@layout/search_stub" />
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
 
     <LinearLayout
         android:id="@id/sticky_view"

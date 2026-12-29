@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -20,17 +22,18 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun RestartGlassDialog(show: Boolean, backdrop: Backdrop, title: String, message: String?,
-                               choices: Array<out String>, initialSelection: BooleanArray, multiSelect: Boolean, showCancel: Boolean, confirmLabel: String,
+                               choices: Array<out String>, initialSelection: BooleanArray, multiSelect: Boolean, showCancel: Boolean, dismissible: Boolean, confirmLabel: String,
                                dismiss: () -> Unit, onDismissFinished: () -> Unit, confirm: (IntArray) -> Unit) {
     var selected by remember { mutableStateOf(initialSelection.indices.filter { initialSelection[it] }.toSet()) }
     Scaffold(containerColor = Color.Transparent) {
-        GlassDialog(show = show, onDismissRequest = { if (showCancel) dismiss() }, backdrop = backdrop,
+        GlassDialog(show = show, onDismissRequest = { if (dismissible) dismiss() }, backdrop = backdrop,
             onDismissFinished = onDismissFinished, title = title, summary = if (showCancel) message else null) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!showCancel && !message.isNullOrEmpty()) {
@@ -80,5 +83,26 @@ private fun ChoiceRow(label: String, checked: Boolean, toggle: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), color = MiuixTheme.colorScheme.onSurface)
         Checkbox(ToggleableState(checked), onClick = null)
+    }
+}
+
+@Composable
+internal fun GlassInputDialog(show: Boolean, backdrop: Backdrop, title: String, initial: String, cancelable: Boolean,
+                              dismiss: () -> Unit, finish: () -> Unit, confirm: (String) -> Unit) {
+    val input = rememberTextFieldState(initial)
+    Scaffold(containerColor = Color.Transparent) {
+        GlassDialog(show = show, onDismissRequest = { if (cancelable) dismiss() }, backdrop = backdrop,
+            onDismissFinished = finish, title = title) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                GlassTextField(state = input, modifier = Modifier.fillMaxWidth(), lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 4))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GlassDialogButton(dismiss, Modifier.weight(1f)) { Text(stringResource(android.R.string.cancel)) }
+                    GlassDialogButton({ confirm(input.text.toString()) }, Modifier.weight(1f),
+                        enabled = input.text.isNotBlank(), role = GlassDialogButtonRole.Primary) {
+                        Text(stringResource(android.R.string.ok))
+                    }
+                }
+            }
+        }
     }
 }
