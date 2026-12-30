@@ -26,6 +26,7 @@ import android.view.WindowInsetsAnimationControlListener;
 import android.view.WindowInsetsAnimationController;
 import android.view.WindowInsetsController;
 
+import java.lang.ref.WeakReference;
 import java.util.Arrays;
 
 import com.hypermax.common.log.LogStatusManager;
@@ -90,10 +91,11 @@ public final class GestureBar extends BaseHook {
             return;
         }
         boolean swipeHome = mode == 2 && PrefsBridge.getBoolean("douyin_single_swipe_home");
+        SwipeHome swipe = swipeHome ? new SwipeHome() : null;
         if (mode == 2) {
-            if (swipeHome) {
-                SwipeHome swipe = new SwipeHome();
-                findAndHookMethod(Activity.class, "dispatchTouchEvent", MotionEvent.class, swipe);
+            if (swipe != null) {
+                // Observe the window before Douyin dispatches or consumes the touch.
+                findAndHookMethod("com.android.internal.policy.DecorView", "dispatchTouchEvent", MotionEvent.class, swipe);
                 // Keep the handle hidden until the home transition begins.
                 hookAllMethods("android.view.InsetsController", "show", new IMethodHook() {
                     @Override public void before(HookParam param) {
@@ -115,11 +117,18 @@ public final class GestureBar extends BaseHook {
         findAndHookMethod(Activity.class, "onWindowFocusChanged", boolean.class, new IMethodHook() {
             @Override public void after(HookParam param) {
                 Activity activity = (Activity) param.getThisObject();
-                if (!Boolean.TRUE.equals(param.getArgs()[0])) return;
+                if (!Boolean.TRUE.equals(param.getArgs()[0])) {
+                    if (swipe != null && swipe.owner.get() == activity) {
+                        swipe.owner.clear();
+                        swipe.reset();
+                    }
+                    return;
+                }
                 scheduleLogObserver(activity);
                 if (usesGestures(activity)) {
                     Window window = activity.getWindow();
-                    if (swipeHome) {
+                    if (swipe != null) {
+                        swipe.owner = new WeakReference<>(activity);
                         // Keep navigation insets from resizing the feed as the handle is revealed.
                         View decor = window.getDecorView();
                         decor.setSystemUiVisibility(decor.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
@@ -132,6 +141,7 @@ public final class GestureBar extends BaseHook {
 
     // HyperOS sends the first swipe to the foreground app while the handle is hidden.
     private static final class SwipeHome implements IMethodHook {
+        private WeakReference<Activity> owner = new WeakReference<>(null);
         private long downTime = -1;
         private float startX, startY;
         private int distance;
@@ -154,10 +164,11 @@ public final class GestureBar extends BaseHook {
                 }
                 if (action != MotionEvent.ACTION_UP) return;
             }
-            Activity activity = (Activity) param.getThisObject();
+            Activity activity = owner.get();
+            View decor = (View) param.getThisObject();
+            if (activity == null || activity.getWindow().peekDecorView() != decor) return;
             if (action == MotionEvent.ACTION_DOWN) {
                 reset();
-                View decor = activity.getWindow().getDecorView();
                 WindowInsets insets = decor.getRootWindowInsets();
                 if (insets == null || insets.isVisible(WindowInsets.Type.ime())
                         || insets.isVisible(WindowInsets.Type.navigationBars())) return;
