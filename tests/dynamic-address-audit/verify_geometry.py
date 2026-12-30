@@ -1,6 +1,6 @@
 from pathlib import Path
 import subprocess,os,json
-D=Path('tests/dynamic-address-audit').resolve();ROOT=D.parents[1];out=D/'geometry';out.mkdir(exist_ok=True)
+D=Path(__file__).resolve().parent;ROOT=D.parents[1];out=D/'geometry';out.mkdir(exist_ok=True)
 os.environ['ZIG_GLOBAL_CACHE_DIR']=str(D/'runtime/cache');os.environ['ZIG_LOCAL_CACHE_DIR']=str(out/'cache')
 # Audit gate, not a re-shaper. It used to declare its own `contract` and call the helper with
 # it, which silently re-inserted a field at whatever position the OLD signature wanted. The

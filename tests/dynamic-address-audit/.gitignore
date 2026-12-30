@@ -6,9 +6,7 @@ bindings-HyperCeiler/
 geometry/
 device-*/
 
-# Transaction snapshots, refreshed in place by transaction.py. Git already holds
-# both endpoints of the change, so a second copy of the same bytes only lets the
-# two drift apart - which is exactly what happened once already.
+# Local archives from historical audit runs.
 BASELINE.zip
 MODIFIED_FILE.zip
 DIFF_FILE.patch
@@ -33,3 +31,7 @@ geometry-results.json
 # is expected; the per-build hashes are not worth carrying.
 apk-verification.json
 apk-signature.txt
+
+# Offline disassembly and run receipts
+/*.asm
+/*VERIFICATION.txt

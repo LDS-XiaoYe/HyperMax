@@ -45,3 +45,7 @@ restart.txt
 baseline-tree/
 rollback-tree/
 pull-merge/
+
+# Offline disassembly and run receipts
+/*.asm
+/*VERIFICATION.txt
