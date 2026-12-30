@@ -30,6 +30,7 @@ import androidx.annotation.Nullable;
 import com.hypermax.common.log.LogStatusManager;
 import com.hypermax.common.log.XposedLog;
 import com.hypermax.common.utils.PrefsBridge;
+import com.hypermax.libhook.app.DouyinApp;
 import com.hypermax.libhook.rules.home.other.NativeHomeHooksOS4;
 import com.hypermax.libhook.rules.home.dock.HomeLayoutNativeEndpointOS4;
 import com.hypermax.libhook.safecrash.CrashMonitor;
@@ -309,7 +310,11 @@ public class XposedInitEntry extends XposedModule {
         if (retryLauncherPrefs) initPrefs();
         if (!prepareHookLoad(target.getPackageName())) {
             if (retryLauncherPrefs) NativeHomeHooksOS4.INSTANCE.onPreferencesReadyAfterRetry();
-            attachHookLogLevelObserver(target.isSystemServer());
+            // Douyin already receives an Activity in its UI hooks. Avoid polling
+            // ActivityThread for a Context while the application is starting.
+            if (!DouyinApp.PACKAGE.equals(target.getPackageName())) {
+                attachHookLogLevelObserver(target.isSystemServer());
+            }
             if (target.isSystemServer()) {
                 loadSystemEntryHooks(target);
             }

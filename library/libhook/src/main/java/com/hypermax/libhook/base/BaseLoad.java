@@ -191,8 +191,12 @@ public abstract class BaseLoad {
             mPendingDexKitHooks.clear();
         }
 
-        loadModuleResources();
+        if (needsModuleResources()) loadModuleResources();
         executeHook();
+    }
+
+    protected boolean needsModuleResources() {
+        return true;
     }
 
     private void loadModuleResources() {

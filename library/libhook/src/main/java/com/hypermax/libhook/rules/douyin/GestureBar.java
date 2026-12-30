@@ -11,6 +11,8 @@ import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
+import android.os.Looper;
+import android.os.MessageQueue;
 import android.provider.Settings;
 import android.view.MotionEvent;
 import android.view.PixelCopy;
@@ -26,13 +28,31 @@ import android.view.WindowInsetsController;
 
 import java.util.Arrays;
 
+import com.hypermax.common.log.LogStatusManager;
 import com.hypermax.common.utils.PrefsBridge;
 import com.hypermax.libhook.base.BaseHook;
+import com.hypermax.libhook.utils.api.ThreadPoolManager;
 import io.github.lingqiqi5211.ezhooktool.xposed.common.HookParam;
 import io.github.lingqiqi5211.ezhooktool.xposed.java.IMethodHook;
 
 public final class GestureBar extends BaseHook {
     private final int mode;
+    private boolean logObserverScheduled;
+
+    // Called on the UI thread. Keep the observer's Binder work off the
+    // startup path and never retain the Activity in the queued callback.
+    private void scheduleLogObserver(Activity activity) {
+        if (logObserverScheduled) return;
+        logObserverScheduled = true;
+        Context app = activity.getApplication();
+        MessageQueue queue = Looper.myQueue();
+        MessageQueue.IdleHandler idle = () -> {
+            ThreadPoolManager.submit(() -> LogStatusManager.attachHookLogLevelObserver(app));
+            return false;
+        };
+        queue.addIdleHandler(idle);
+        registerHotReloadCleanup(() -> queue.removeIdleHandler(idle));
+    }
 
     public GestureBar(int mode) {
         this.mode = mode;
@@ -50,6 +70,7 @@ public final class GestureBar extends BaseHook {
             findAndHookMethod(Activity.class, "onResume", new IMethodHook() {
                 @Override public void after(HookParam param) {
                     Activity activity = (Activity) param.getThisObject();
+                    scheduleLogObserver(activity);
                     if (!"com.ss.android.ugc.aweme.live.LivePlayActivity".equals(
                             activity.getComponentName().getClassName())) return;
                     // Apply after the player has configured its own window.
@@ -94,7 +115,9 @@ public final class GestureBar extends BaseHook {
         findAndHookMethod(Activity.class, "onWindowFocusChanged", boolean.class, new IMethodHook() {
             @Override public void after(HookParam param) {
                 Activity activity = (Activity) param.getThisObject();
-                if (Boolean.TRUE.equals(param.getArgs()[0]) && usesGestures(activity)) {
+                if (!Boolean.TRUE.equals(param.getArgs()[0])) return;
+                scheduleLogObserver(activity);
+                if (usesGestures(activity)) {
                     Window window = activity.getWindow();
                     if (swipeHome) {
                         // Keep navigation insets from resizing the feed as the handle is revealed.
