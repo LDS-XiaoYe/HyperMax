@@ -10,10 +10,20 @@ import com.hypermax.libhook.rules.douyin.GestureBar;
 public class DouyinApp extends BaseLoad {
     public static final String PACKAGE = "com.ss.android.ugc.aweme";
 
-    private final int mode = PrefsBridge.getStringAsInt("douyin_navigation", 0);
+    private final int mode;
 
-    public boolean isEnabled() {
-        return mode >= 1 && mode <= 3;
+    public static int readMode() {
+        int mode = PrefsBridge.getStringAsInt("douyin_navigation", 0);
+        return mode >= 1 && mode <= 3 ? mode : 0;
+    }
+
+    // Keep the no-argument constructor for the generic module loader.
+    public DouyinApp() {
+        this(readMode());
+    }
+
+    public DouyinApp(int mode) {
+        this.mode = mode;
     }
 
     // GestureBar only uses the host window and Android resources.
@@ -22,6 +32,6 @@ public class DouyinApp extends BaseLoad {
     }
 
     @Override public void onPackageLoaded() {
-        if (isEnabled()) initHook(new GestureBar(mode));
+        if (mode != 0) initHook(new GestureBar(mode));
     }
 }

@@ -398,7 +398,19 @@ public class XposedInitEntry extends XposedModule {
     }
 
     protected void invokeInit(PackageTarget target) {
-        invokeInitInternal(target.getPackageName(), module -> module.onLoad(target));
+        String packageName = target.getPackageName();
+        if (DouyinApp.PACKAGE.equals(packageName)) {
+            // The only Douyin rule uses host resources and has no debug-mode override.
+            int mode = DouyinApp.readMode();
+            if (mode == 0) return;
+            DataBase rule = DataBase.forModule(DouyinApp.class.getName());
+            if (rule != null) {
+                var matcher = new ModuleMatcher(ModuleMatcher.MatchContext.builder().exactMatch(true).build());
+                if (matcher.shouldLoad(rule, packageName)) new DouyinApp(mode).onLoad(target);
+                return;
+            }
+        }
+        invokeInitInternal(packageName, module -> module.onLoad(target));
     }
 
     private void loadSystemEntryHooks(PackageTarget target) {
@@ -415,10 +427,6 @@ public class XposedInitEntry extends XposedModule {
     }
 
     private void invokeInitInternal(String packageName, ModuleLoader loader) {
-        // GestureBar is the only Douyin rule. Read the mode once per load,
-        // including hot reload, before constructing the generated registry.
-        DouyinApp douyin = DouyinApp.PACKAGE.equals(packageName) ? new DouyinApp() : null;
-        if (douyin != null && !douyin.isEnabled()) return;
         HashMap<String, DataBase> dataMap = DataBase.get();
 
         ClassLoader classLoader = getClass().getClassLoader();
@@ -432,10 +440,6 @@ public class XposedInitEntry extends XposedModule {
 
         dataMap.forEach((className, data) -> {
             if (!matcher.shouldLoad(data, packageName)) return;
-            if (douyin != null && DouyinApp.class.getName().equals(className)) {
-                loader.load(douyin);
-                return;
-            }
             try {
                 Class<?> clazz = classLoader.loadClass(className);
                 BaseLoad module = (BaseLoad) clazz.getDeclaredConstructor().newInstance();
