@@ -415,6 +415,10 @@ public class XposedInitEntry extends XposedModule {
     }
 
     private void invokeInitInternal(String packageName, ModuleLoader loader) {
+        // GestureBar is the only Douyin rule. Read the mode once per load,
+        // including hot reload, before constructing the generated registry.
+        DouyinApp douyin = DouyinApp.PACKAGE.equals(packageName) ? new DouyinApp() : null;
+        if (douyin != null && !douyin.isEnabled()) return;
         HashMap<String, DataBase> dataMap = DataBase.get();
 
         ClassLoader classLoader = getClass().getClassLoader();
@@ -428,6 +432,10 @@ public class XposedInitEntry extends XposedModule {
 
         dataMap.forEach((className, data) -> {
             if (!matcher.shouldLoad(data, packageName)) return;
+            if (douyin != null && DouyinApp.class.getName().equals(className)) {
+                loader.load(douyin);
+                return;
+            }
             try {
                 Class<?> clazz = classLoader.loadClass(className);
                 BaseLoad module = (BaseLoad) clazz.getDeclaredConstructor().newInstance();
