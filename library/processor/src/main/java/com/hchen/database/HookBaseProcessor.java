@@ -52,7 +52,6 @@ public class HookBaseProcessor extends AbstractProcessor {
 
             writeHeader(writer);
             writeDataEntries(writer, roundEnv);
-            writeFooter(writer);
 
         } catch (IOException e) {
             e.printStackTrace();
@@ -113,6 +112,7 @@ public class HookBaseProcessor extends AbstractProcessor {
     }
 
     private void writeDataEntries(Writer writer, RoundEnvironment roundEnv) throws IOException {
+        StringBuilder cases = new StringBuilder();
         for (Element element : roundEnv.getElementsAnnotatedWith(HookBase.class)) {
             if (!(element instanceof TypeElement typeElement)) {
                 System.out.println("W: Element is not TypeElement!");
@@ -122,21 +122,28 @@ public class HookBaseProcessor extends AbstractProcessor {
             String fullClassName = typeElement.getQualifiedName().toString();
             HookBase hookBase = element.getAnnotation(HookBase.class);
 
-            writer.write(String.format(
-                "        dataMap.put(\"%s\", new DataBase(\"%s\", %d, %d, %sF, %sF, %d));\n",
-                fullClassName,
+            String rule = String.format(java.util.Locale.ROOT,
+                "new DataBase(\"%s\", %d, %d, %sF, %sF, %d)",
                 hookBase.targetPackage(),
                 hookBase.minSdk(),
                 hookBase.maxSdk(),
                 hookBase.minOSVersion(),
                 hookBase.maxOSVersion(),
-                hookBase.deviceType()));
+                hookBase.deviceType());
+            writer.write("        dataMap.put(\"" + fullClassName + "\", " + rule + ");\n");
+            cases.append("            case \"").append(fullClassName).append("\" -> ").append(rule).append(";\n");
         }
-    }
-
-    private void writeFooter(Writer writer) throws IOException {
         writer.write("""
                         return dataMap;
+                    }
+
+                    public static DataBase forModule(String className) {
+                        return switch (className) {
+                """);
+        writer.write(cases.toString());
+        writer.write("""
+                            default -> null;
+                        };
                     }
                 }""");
     }

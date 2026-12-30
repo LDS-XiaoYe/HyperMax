@@ -11,6 +11,8 @@ import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
+import android.os.Looper;
+import android.os.MessageQueue;
 import android.provider.Settings;
 import android.view.MotionEvent;
 import android.view.PixelCopy;
@@ -26,13 +28,31 @@ import android.view.WindowInsetsController;
 
 import java.util.Arrays;
 
+import com.hypermax.common.log.LogStatusManager;
 import com.hypermax.common.utils.PrefsBridge;
 import com.hypermax.libhook.base.BaseHook;
+import com.hypermax.libhook.utils.api.ThreadPoolManager;
 import io.github.lingqiqi5211.ezhooktool.xposed.common.HookParam;
 import io.github.lingqiqi5211.ezhooktool.xposed.java.IMethodHook;
 
 public final class GestureBar extends BaseHook {
     private final int mode;
+    private boolean logObserverScheduled;
+
+    // Called on the UI thread. Keep the observer's Binder work off the
+    // startup path and never retain the Activity in the queued callback.
+    private void scheduleLogObserver(Activity activity) {
+        if (logObserverScheduled) return;
+        logObserverScheduled = true;
+        Context app = activity.getApplication();
+        MessageQueue queue = Looper.myQueue();
+        MessageQueue.IdleHandler idle = () -> {
+            ThreadPoolManager.submit(() -> LogStatusManager.attachHookLogLevelObserver(app));
+            return false;
+        };
+        queue.addIdleHandler(idle);
+        registerHotReloadCleanup(() -> queue.removeIdleHandler(idle));
+    }
 
     public GestureBar(int mode) {
         this.mode = mode;
@@ -43,13 +63,14 @@ public final class GestureBar extends BaseHook {
             hookAllConstructors("com.ss.android.ugc.aweme.homepage.tab.bottom.ui.tabbar.container.MainBottomTabContainer", new IMethodHook() {
                 @Override public void after(HookParam param) {
                     View tabs = (View) param.getThisObject();
-                    tabs.addOnLayoutChangeListener(MATCH_BACKGROUND);
+                    tabs.addOnLayoutChangeListener(BarMatcher.MATCH_BACKGROUND);
                 }
             });
             boolean hideLiveBar = PrefsBridge.getBoolean("douyin_hide_live_bar");
             findAndHookMethod(Activity.class, "onResume", new IMethodHook() {
                 @Override public void after(HookParam param) {
                     Activity activity = (Activity) param.getThisObject();
+                    scheduleLogObserver(activity);
                     if (!"com.ss.android.ugc.aweme.live.LivePlayActivity".equals(
                             activity.getComponentName().getClassName())) return;
                     // Apply after the player has configured its own window.
@@ -87,14 +108,16 @@ public final class GestureBar extends BaseHook {
             hookAllConstructors("com.ss.android.ugc.aweme.im.business.chat.feature.input.panel.SoftInputResizeFuncLayoutView",
                     new IMethodHook() {
                         @Override public void after(HookParam param) {
-                            ((View) param.getThisObject()).addOnLayoutChangeListener(CHAT_PANEL);
+                            ((View) param.getThisObject()).addOnLayoutChangeListener(ChatInsets.CHAT_PANEL);
                         }
                     });
         }
         findAndHookMethod(Activity.class, "onWindowFocusChanged", boolean.class, new IMethodHook() {
             @Override public void after(HookParam param) {
                 Activity activity = (Activity) param.getThisObject();
-                if (Boolean.TRUE.equals(param.getArgs()[0]) && usesGestures(activity)) {
+                if (!Boolean.TRUE.equals(param.getArgs()[0])) return;
+                scheduleLogObserver(activity);
+                if (usesGestures(activity)) {
                     Window window = activity.getWindow();
                     if (swipeHome) {
                         // Keep navigation insets from resizing the feed as the handle is revealed.
@@ -122,8 +145,16 @@ public final class GestureBar extends BaseHook {
 
         @Override public void before(HookParam param) {
             MotionEvent event = (MotionEvent) param.getArgs()[0];
-            Activity activity = (Activity) param.getThisObject();
             int action = event.getActionMasked();
+            if (action != MotionEvent.ACTION_DOWN) {
+                if (downTime == -1 || action == MotionEvent.ACTION_MOVE || event.getDownTime() != downTime) return;
+                if (action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_POINTER_DOWN) {
+                    reset();
+                    return;
+                }
+                if (action != MotionEvent.ACTION_UP) return;
+            }
+            Activity activity = (Activity) param.getThisObject();
             if (action == MotionEvent.ACTION_DOWN) {
                 reset();
                 View decor = activity.getWindow().getDecorView();
@@ -139,12 +170,6 @@ public final class GestureBar extends BaseHook {
                 distance = Math.max(edge * 2, ViewConfiguration.get(activity).getScaledTouchSlop() * 4);
                 return;
             }
-            if (event.getDownTime() != downTime) return;
-            if (action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_POINTER_DOWN) {
-                reset();
-                return;
-            }
-            if (action != MotionEvent.ACTION_UP) return;
             float up = startY - event.getY();
             if (up < distance || up < Math.abs(event.getX() - startX) * 1.5f
                     || event.getEventTime() - event.getDownTime() > ViewConfiguration.getLongPressTimeout()
@@ -220,25 +245,25 @@ public final class GestureBar extends BaseHook {
         });
     }
 
-    // A full-screen chat lives in the same activity as the feed. Resize only its
-    // content child, keeping the message list, composer and touch bounds together.
-    private static final View.OnLayoutChangeListener CHAT_PANEL = (panel, l, t, r, b, ol, ot, or, ob) -> {
-        Activity activity = activityOf(panel);
-        if (activity == null || !usesGestures(activity)) return;
-        View chat = panel;
-        while (chat.getParent() instanceof View parent && parent.getId() != android.R.id.content) {
-            chat = parent;
-        }
-        if (chat.getParent() != activity.findViewById(android.R.id.content)
-                || !(chat.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) return;
-        panel.removeOnLayoutChangeListener(GestureBar.CHAT_PANEL);
-        var listener = new ChatInsets(panel, chat);
-        panel.addOnAttachStateChangeListener(listener);
-        listener.onViewAttachedToWindow(panel);
-    };
-
     private static final class ChatInsets implements View.OnAttachStateChangeListener,
             ViewTreeObserver.OnGlobalLayoutListener {
+        // A full-screen chat lives in the same activity as the feed. Resize only its
+        // content child, keeping the message list, composer and touch bounds together.
+        private static final View.OnLayoutChangeListener CHAT_PANEL = (panel, l, t, r, b, ol, ot, or, ob) -> {
+            Activity activity = activityOf(panel);
+            if (activity == null || !usesGestures(activity)) return;
+            View chat = panel;
+            while (chat.getParent() instanceof View parent && parent.getId() != android.R.id.content) {
+                chat = parent;
+            }
+            if (chat.getParent() != activity.findViewById(android.R.id.content)
+                    || !(chat.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) return;
+            panel.removeOnLayoutChangeListener(ChatInsets.CHAT_PANEL);
+            var listener = new ChatInsets(panel, chat);
+            panel.addOnAttachStateChangeListener(listener);
+            listener.onViewAttachedToWindow(panel);
+        };
+
         private final View panel, chat;
         private final int[] location = new int[2];
         private int applied;
@@ -263,13 +288,12 @@ public final class GestureBar extends BaseHook {
             if (insets != null && insets.isVisible(WindowInsets.Type.ime()) && panel.isShown()) {
                 int ime = insets.getInsets(WindowInsets.Type.ime()).bottom;
                 int bar = insets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom;
-                panel.getLocationInWindow(location);
-                int windowHeight = panel.getRootView().getHeight();
                 // Douyin sometimes subtracts the gesture inset even though the
                 // hidden bar no longer reserves space below the keyboard panel.
-                if (panel.getHeight() > 0 && ime - panel.getHeight() == bar &&
-                        location[1] + panel.getHeight() + applied == windowHeight) {
-                    extra = bar;
+                int height = panel.getHeight();
+                if (height > 0 && ime - height == bar) {
+                    panel.getLocationInWindow(location);
+                    if (location[1] + height + applied == panel.getRootView().getHeight()) extra = bar;
                 }
             }
             setExtra(extra);
@@ -284,30 +308,30 @@ public final class GestureBar extends BaseHook {
         }
     }
 
-    // The full-width layer behind the buttons changes color when switching tabs.
-    // Leave the tab bounds and the system gesture area untouched.
-    private static final View.OnLayoutChangeListener MATCH_BACKGROUND = (view, l, t, r, b, ol, ot, or, ob) -> {
-        if (!(view instanceof ViewGroup tabs) || !tabs.isShown()) return;
-        Activity activity = activityOf(tabs);
-        if (activity == null ||
-                Settings.Secure.getInt(activity.getContentResolver(), "navigation_mode", -1) != 2) return;
-        tabs.removeOnLayoutChangeListener(GestureBar.MATCH_BACKGROUND);
-        var matcher = new BarMatcher(tabs, activity);
-        tabs.addOnAttachStateChangeListener(matcher);
-        tabs.getViewTreeObserver().addOnPreDrawListener(matcher);
-    };
-
     private static final class BarMatcher implements ViewTreeObserver.OnPreDrawListener,
             View.OnAttachStateChangeListener {
+        // The full-width layer behind the buttons changes color when switching tabs.
+        // Leave the tab bounds and the system gesture area untouched.
+        private static final View.OnLayoutChangeListener MATCH_BACKGROUND = (view, l, t, r, b, ol, ot, or, ob) -> {
+            if (!(view instanceof ViewGroup tabs) || !tabs.isShown()) return;
+            Activity activity = activityOf(tabs);
+            if (activity == null ||
+                    Settings.Secure.getInt(activity.getContentResolver(), "navigation_mode", -1) != 2) return;
+            tabs.removeOnLayoutChangeListener(BarMatcher.MATCH_BACKGROUND);
+            var matcher = new BarMatcher(tabs, activity);
+            tabs.addOnAttachStateChangeListener(matcher);
+            tabs.getViewTreeObserver().addOnPreDrawListener(matcher);
+        };
+
         private static final int WIDTH = 31, HEIGHT = 3;
         private static final int JUMP = 24;
         private final ViewGroup tabs;
         private final Activity activity;
         private final Window window;
         private final int[] position = new int[2];
-        private final int[] pixels = new int[WIDTH * HEIGHT];
-        private final int[] channel = new int[WIDTH * HEIGHT];
-        private final Rect row = new Rect();
+        private int[] pixels;
+        private int[] channel;
+        private Rect row;
         private Bitmap strip;
         private final Runnable afterFrame = this::scheduleSample;
         private final Runnable readStrip = this::sample;
@@ -335,6 +359,8 @@ public final class GestureBar extends BaseHook {
             revision++;
             pending = false;
             strip = null;
+            pixels = channel = null;
+            row = null;
             matched = Color.TRANSPARENT;
             confirming = false;
         }
@@ -406,7 +432,11 @@ public final class GestureBar extends BaseHook {
                 pending = false;
                 return;
             }
-            if (strip == null) strip = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888);
+            if (strip == null) {
+                strip = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888);
+                pixels = new int[WIDTH * HEIGHT];
+                row = new Rect();
+            }
             // Stay above the seam and below tab labels. A channel median ignores
             // isolated icons, badges and highlights instead of tinting the whole bar.
             int height = Math.min(tabs.getHeight() - 1, Math.round(5 * tabs.getResources().getDisplayMetrics().density));
@@ -422,7 +452,7 @@ public final class GestureBar extends BaseHook {
                     if (requestRevision != revision || result != PixelCopy.SUCCESS ||
                             !visible() || solidColor() != Color.TRANSPARENT) return;
                     strip.getPixels(pixels, 0, WIDTH, 0, 0, WIDTH, HEIGHT);
-                    int color = Color.rgb(median(16), median(8), median(0));
+                    int color = sampleColor();
                     if (!acceptSample(color)) {
                         pending = true;
                         scheduleSample();
@@ -433,6 +463,17 @@ public final class GestureBar extends BaseHook {
             } catch (IllegalArgumentException detachedSurface) {
                 pending = false;
             }
+        }
+
+        private int sampleColor() {
+            // Uniform strips have the same RGB median regardless of alpha.
+            int first = pixels[0] | Color.BLACK;
+            for (int i = 1; i < pixels.length; i++) {
+                if ((pixels[i] | Color.BLACK) == first) continue;
+                if (channel == null) channel = new int[pixels.length];
+                return Color.rgb(median(16), median(8), median(0));
+            }
+            return first;
         }
 
         private int median(int shift) {
