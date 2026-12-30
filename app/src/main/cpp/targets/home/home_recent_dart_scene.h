@@ -139,13 +139,26 @@ inline bool transition_writer(const Code& code,Plan& p,uint32_t predicate,uint32
         }
         if(!parent||!overview||!default_state||!below||!old_compare)continue;
         for(size_t i=2;i+10<b.size();++i){uint32_t barrier=0;
-            if(!ldx(b[i-2],29,0)||imm9(b[i-2])!=arg||!ldx(b[i-1],29,1)||imm9(b[i-1])!=receiver
-                ||!mem(b[i],0xb8000000u,1,0)||imm9(b[i])!=p.state_field
+            if(!mem(b[i],0xb8000000u,1,0)||imm9(b[i])!=p.state_field
                 ||b[i+1]!=0x385ff030u||b[i+2]!=0x385ff011u||b[i+3]!=0x8a500a30u||b[i+4]!=0xea5c821fu
                 ||b[i+5]!=0x54000040u||!target(b[i+6],f.va+uint32_t((i+6)*4),barrier)
                 ||!ux(b[i+7],26,0)||uoff(b[i+7])!=p.static_table||!ux(b[i+8],0,0)
                 ||!ux(b[i+9],27,16)||uoff(b[i+9])!=p.sentinel_pool||b[i+10]!=0x6b10001fu
                 ||!dominates(b,i,i+7))continue;
+            const bool direct=ldx(b[i-2],29,0)&&imm9(b[i-2])==arg&&ldx(b[i-1],29,1)&&imm9(b[i-1])==receiver;
+            if(!direct) {
+                // Some builds save the previous state first and keep x1 live
+                // across the same Dart write barrier. Prove both stores.
+                uint32_t previous_barrier=0;
+                if(i<11||!ldx(b[i-11],29,1)||imm9(b[i-11])!=receiver
+                    ||!ldw(b[i-10],1,0)||imm9(b[i-10])!=p.state_field||b[i-9]!=0x8b1c8000u
+                    ||!mem(b[i-8],0xb8000000u,1,0)||!field(imm9(b[i-8]))
+                    ||imm9(b[i-8])==p.state_field||imm9(b[i-8])==p.below_field
+                    ||!std::equal(b.begin()+i-7,b.begin()+i-2,b.begin()+i+1)
+                    ||!target(b[i-2],f.va+uint32_t((i-2)*4),previous_barrier)||previous_barrier!=barrier
+                    ||!ldx(b[i-1],29,0)||imm9(b[i-1])!=arg
+                    ||!dominates(b,i-11,i)||!dominates(b,i-1,i))continue;
+            }
             p.transition=f.va;p.observe=f.va+uint32_t((i+7)*4);p.receiver_frame=receiver;++matches;
         }
     }
