@@ -130,7 +130,21 @@ inline std::optional<uint32_t> resolve_share_apk_click(const Code& code) {
             || !code.body(share, body) || body.size() != 47
             || !std::equal(std::begin(share_prefix), std::end(share_prefix), body.begin())
             || !home_dynamic::target(callback[38], callback_va + 38 * 4, confirm)
-            || !code.body(confirm, confirmation) || confirmation.size() != 151) continue;
+            || !code.body(confirm, confirmation)) continue;
+        // AOT can shorten the dialog builder. Verify its following accept
+        // closure loads the same package and calls the same share method.
+        if (confirmation.size() != 151) {
+            const uint32_t accept_va = confirm + uint32_t(confirmation.size() * 4);
+            home_dynamic::Body accept;
+            uint32_t accepted_share = 0;
+            if (confirm != callback_va + callback.size() * 4
+                || !code.body(accept_va, accept) || accept.size() != 28
+                || !std::equal(accept.begin() + 3, accept.begin() + 5, callback.begin() + 3)
+                || accept[5] != 0xb8413020 || accept[6] != 0x8b1c8000
+                || !std::equal(accept.begin() + 7, accept.begin() + 23, callback.begin() + 9)
+                || !home_dynamic::target(accept[23], accept_va + 23 * 4, accepted_share)
+                || accepted_share != share || accept[27] != 0xd65f03c0) continue;
+        }
         if (result) return {};
         result = function.va + result_site * 4;
     }

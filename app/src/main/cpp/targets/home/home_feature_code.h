@@ -8,6 +8,9 @@
 #include <span>
 
 namespace home_layout::features {
+// Bound the full stored ELF, including data outside the executable segments.
+inline constexpr uint64_t kMaxLauncherImageBytes = 64U << 20;
+
 // Reject a normal return reachable without any validated value/patch point.
 inline bool passes_return_points(const home_dynamic::Body& b,std::span<const size_t> points) {
     std::vector<bool> visited(b.size());std::vector<size_t> pending{0};bool reached=false;

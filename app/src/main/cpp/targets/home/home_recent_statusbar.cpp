@@ -174,7 +174,7 @@ bool discover_dart(){
         if(name.ends_with(".apk")){auto entry=nhk::zip_stored_entry(name,"libapp.so");if(!entry)continue;begin=entry->first;size=entry->second;}
         std::ifstream file(name,std::ios::binary|std::ios::ate);if(!file)continue;
         if(!size)size=uint64_t(file.tellg());
-        if(!size||size>64*1024*1024||begin>UINT64_MAX-size)continue;
+        if(!size||size>home_layout::features::kMaxLauncherImageBytes||begin>UINT64_MAX-size)continue;
         std::vector<std::byte> bytes(size);file.seekg(begin);file.read(reinterpret_cast<char*>(bytes.data()),bytes.size());
         if(size_t(file.gcount())!=bytes.size())continue;
         auto segments=nhk::elf::parse_program_segments(bytes);if(!segments)continue;
