@@ -100,10 +100,12 @@ public class DevelopmentFragment extends SettingsPreferenceFragment implements P
     }
 
     private void showInDialog(DevelopmentKillFragment.EditDialogCallback callback) {
-        DialogHelper.showInput(requireActivity(), "# root@HyperCeiler > Input", "", false, text -> callback.onInputReceived(text.trim()));
+        DialogHelper.showInput(requireActivity(),
+            "# root@" + getString(R.string.app_name) + " > Input", "", false, text -> callback.onInputReceived(text.trim()));
     }
 
     private void showOutDialog(String show) {
-        DialogHelper.showMessage(requireContext(), "# root@HyperCeiler > Output", show);
+        DialogHelper.showMessage(requireContext(),
+            "# root@" + getString(R.string.app_name) + " > Output", show);
     }
 }
