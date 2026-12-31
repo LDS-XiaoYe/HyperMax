@@ -1,10 +1,6 @@
 package com.hypermax.home.task;
 
-import static com.hypermax.utils.NoticeProcessor.isNeedShowTosDialog;
-
 import android.content.Context;
-import android.os.Handler;
-import android.os.Looper;
 
 import com.hypermax.common.utils.PrefsBridge;
 import com.hypermax.common.utils.shell.ShellInit;
@@ -16,7 +12,6 @@ import com.hypermax.ui.HomePageActivity;
 import com.hypermax.utils.LSPosedScopeHelper;
 import com.hypermax.utils.LanguageHelper;
 import com.hypermax.utils.LogServiceUtils;
-import com.hypermax.utils.NoticeProcessor;
 
 import java.util.List;
 
@@ -71,7 +66,7 @@ public class AppTaskManager {
     /**
      * 第二阶段任务定义：Activity 级别
      */
-    public static void setupActivityTasks(HomePageActivity activity, Context context) {
+    public static void setupActivityTasks(HomePageActivity activity) {
         TaskRunner runner = TaskRunner.getInstance();
 
         // UI 装饰任务：必须在主线程执行 (isAsync = false)
@@ -81,22 +76,6 @@ public class AppTaskManager {
                 // 调用装饰器：处理滤镜和节日特效
                 PageDecorator.decorate(activity);
                 LogServiceUtils.init(activity);
-
-                new Thread(() -> {
-                    NoticeProcessor.NoticeResult result = NoticeProcessor.process(context);
-                    if (result != null) {
-                        if (isNeedShowTosDialog(result)) {
-                            new Handler(Looper.getMainLooper()).post(() -> {
-                                NoticeProcessor.showTosDialog(context, result);
-                            });
-                        }
-                        if (result.id() != -100) {
-                            new Handler(Looper.getMainLooper()).post(() -> {
-                                NoticeProcessor.showNoticeDialog(context, result);
-                            });
-                        }
-                    }
-                }).start();
             }
         });
 

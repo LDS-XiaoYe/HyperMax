@@ -19,7 +19,6 @@
 package fan.provision;
 
 import android.app.Activity;
-import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -27,10 +26,8 @@ import android.content.res.Configuration;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.LayoutDirection;
-import com.hypermax.common.log.ModuleLog;
 import android.view.View;
 import android.view.Window;
-import android.widget.Toast;
 
 import com.hypermax.provision.R;
 
@@ -41,7 +38,6 @@ import fan.os.Build;
 
 public class OobeUtils {
 
-    private static final String TAG = "Provision_Utils";
     public static final String EXTRA_DEBUG_OOBE = "extra_debug_oobe";
     private static final String PREF_OOBE_STATE = "pref_oobe_state";
     private static final String PREF_OPERATOR_STATUS = "operator_status";
@@ -203,20 +199,5 @@ public class OobeUtils {
 
     public static boolean needFastAnimation() {
         return !isInternationalBuild();
-    }
-
-    public static Intent getLicenseIntent(String url) {
-        Intent intent = new Intent("fan.intent.action.WEBVIEW");
-        intent.putExtra("web_url", url);
-        return intent;
-    }
-
-    public static void startActivity(Context context, Intent intent) {
-        try {
-            context.startActivity(intent);
-        } catch (ActivityNotFoundException e) {
-            Toast.makeText(context, "ActivityNotFound", Toast.LENGTH_LONG).show();
-            ModuleLog.e(TAG, "startActivity ActivityNotFound:", e);
-        }
     }
 }

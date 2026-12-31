@@ -36,15 +36,10 @@ import com.hypermax.home.manager.PageDecorator;
 import com.hypermax.home.task.AppInitializer;
 import com.hypermax.home.widget.SwitchManager;
 import com.hypermax.home.widget.SwitchMediator;
-import com.hypermax.provision.utils.ProvisionManager;
 import com.hypermax.settings.SettingsFragment;
 import com.hypermax.settings.SettingsPageFragment;
-import com.hypermax.utils.NoticeProcessor;
 import com.hypermax.utils.PersistConfig;
 import com.hypermax.utils.XposedActivateHelper;
-
-import java.util.ArrayList;
-import java.util.List;
 
 import fan.appcompat.app.AlertDialog;
 import fan.appcompat.app.AppCompatActivity;
@@ -89,21 +84,11 @@ public class HomePageActivity extends AppCompatActivity
             finish();
             return;
         }
-        // Activity 启动阶段，绑定 UI 任务（如签名校验弹窗、公告展示）
-        AppInitializer.initOnActivityCreate(this, this);
+        // Activity 启动阶段，绑定 UI 任务
+        AppInitializer.initOnActivityCreate(this);
         setContentView(R.layout.activity_home);
         setupNavigation();
         restoreCurrentPage(savedInstanceState);
-
-        ProvisionManager.setProvider(context -> {
-            NoticeProcessor.NoticeResult result = NoticeProcessor.process(context);
-            List<Integer> list = new ArrayList<>();
-            if (result != null) {
-                list.add(result.protocolVersion());
-                list.add(result.privacyVersion());
-            }
-            return list;
-        });
     }
 
     private void setupNavigation() {
