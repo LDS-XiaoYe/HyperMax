@@ -1,7 +1,7 @@
 /*
  * This file is part of HyperMax.
  *
- * HyperCeiler is free software: you can redistribute it and/or modify
+ * HyperMax is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as
  * published by the Free Software Foundation, either version 3 of the
  * License.
@@ -72,8 +72,8 @@ public class LSPosedScopeHelper {
             return false;
         }
 
-        // 检查是否被HyperCeiler 隐藏
-        if (isHiddenByHyperceiler(key, sp)) {
+        // 检查是否被HyperMax 隐藏
+        if (isHiddenByHyperMax(key, sp)) {
             if (!mDisableOrHiddenApp.contains(entry)) {
                 mDisableOrHiddenApp.add(entry);
             }
@@ -185,7 +185,7 @@ public class LSPosedScopeHelper {
         return pkg != null && PackagesUtils.isHidden(context, pkg);
     }
 
-    private static boolean isHiddenByHyperceiler(String key, SharedPreferences sp) {
+    private static boolean isHiddenByHyperMax(String key, SharedPreferences sp) {
         return !sp.getBoolean(key + "_state", true);
     }
 

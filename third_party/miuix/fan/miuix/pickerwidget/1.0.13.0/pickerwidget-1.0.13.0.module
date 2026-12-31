@@ -1,0 +1,123 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "fan.miuix",
+    "module": "pickerwidget",
+    "version": "1.0.13.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.4.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "pickerwidget-1.0.13.0.aar",
+          "url": "pickerwidget-1.0.13.0.aar",
+          "size": 103668,
+          "sha512": "4e5d48d53971973ff84abae808281e9d7ae32dbc3c840a3428229ca89cd743575bd0d7a26696292f57305ad82fb9f6523982234dbaada80b0de07e2e4a316fca",
+          "sha256": "0934bcb1a2298d7c8dcb877b8c8ccbcdee05d72907ea225479b438cec0da97fd",
+          "sha1": "7f9b32d004a1b75a4f324f9e3ad37979cae88db2",
+          "md5": "4d36a70d10f79b1916c37e9bb244f6d0"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "fan.miuix",
+          "module": "appcompat",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "pickerwidget-1.0.13.0.aar",
+          "url": "pickerwidget-1.0.13.0.aar",
+          "size": 103668,
+          "sha512": "4e5d48d53971973ff84abae808281e9d7ae32dbc3c840a3428229ca89cd743575bd0d7a26696292f57305ad82fb9f6523982234dbaada80b0de07e2e4a316fca",
+          "sha256": "0934bcb1a2298d7c8dcb877b8c8ccbcdee05d72907ea225479b438cec0da97fd",
+          "sha1": "7f9b32d004a1b75a4f324f9e3ad37979cae88db2",
+          "md5": "4d36a70d10f79b1916c37e9bb244f6d0"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "pickerwidget-1.0.13.0-sources.jar",
+          "url": "pickerwidget-1.0.13.0-sources.jar",
+          "size": 36433,
+          "sha512": "309d26cd90f44aaa3ad4cf2f5e59a643e714fda264ae6b56e9b8fd020462b6274077431c9a5e8e53f194bcfb5ba18ef0f3131677f416187029bf7bcf79ae2e67",
+          "sha256": "97d899fc09ddc407c0a7042fc3a6c6af21915c415f2b950a2bcf3a8cda4264a0",
+          "sha1": "9a10fc1e03e38f851e26320ef0fc8ca69c590323",
+          "md5": "6c6179d660618cf1f2e221fd8ead9ee8"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseJavaDocPublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "javadoc",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "pickerwidget-1.0.13.0-javadoc.jar",
+          "url": "pickerwidget-1.0.13.0-javadoc.jar",
+          "size": 606839,
+          "sha512": "a810946534134ef9b7a71dc18d0f8b4715358c9a912e0ae8fd7dc738b4b09742a184cf3e12db57725b9720909d80778a5dc66b4b96e63ade7db1197c7e791a68",
+          "sha256": "742e89460ec5752310036f10c4179a77a56497d37352b6a4eef8f46d7d12a4bc",
+          "sha1": "d7c7e5e8053dc2651a7f6ad1ae552b94039b047c",
+          "md5": "108d8a58959f3a542aee8feaf5609579"
+        }
+      ]
+    }
+  ]
+}

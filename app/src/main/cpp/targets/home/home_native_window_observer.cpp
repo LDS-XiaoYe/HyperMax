@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 #include "home_native_window_observer.h"
-#if defined(__ANDROID__) && !defined(HYPERCEILER_HYOS_BACKEND)
+#if defined(__ANDROID__) && !defined(HYPERMAX_HYOS_BACKEND)
 #include "home_recent_cards_live_image.h"
 #include "nativehook/got_hook_backend.h"
 #include <android/binder_ibinder.h>
@@ -26,7 +26,7 @@ std::vector<sdk::LiveImage> images;
 bool blocked=false,installed=false;
 int64_t retry=0;unsigned failures=0;
 int64_t now(){timespec t{};clock_gettime(CLOCK_BOOTTIME,&t);return int64_t(t.tv_sec)*1000+t.tv_nsec/1000000;}
-bool requested(){char value[PROP_VALUE_MAX]={};__system_property_get("debug.hyperceiler.home_window_probe",value);return std::strcmp(value,"1")==0;}
+bool requested(){char value[PROP_VALUE_MAX]={};__system_property_get("debug.hypermax.home_window_probe",value);return std::strcmp(value,"1")==0;}
 bool read_pointer(uintptr_t address,const void*& value){return sdk::read_live(address,std::as_writable_bytes(std::span(&value,1)));}
 binder_status_t observed(AIBinder* binder,transaction_code_t code,const AParcel* input,AParcel* output) {
     const auto uid=AIBinder_getCallingUid();

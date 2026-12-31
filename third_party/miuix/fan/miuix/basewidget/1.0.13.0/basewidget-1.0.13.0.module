@@ -1,0 +1,144 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "fan.miuix",
+    "module": "basewidget",
+    "version": "1.0.13.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.4.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "fan.miuix",
+          "module": "viewpager",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "fan.miuix",
+          "module": "viewpager2",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "basewidget-1.0.13.0.aar",
+          "url": "basewidget-1.0.13.0.aar",
+          "size": 218236,
+          "sha512": "67d425a6ed313803c112a5d48fa59e3123d69605701f8167a4a84b25de809efa8b0ac5aaf9e91b8f16783bb924a0e0907c331e3d30f34c36d0675a1253f3f3bb",
+          "sha256": "e36e3ebc2ed746c5284bb09e2ba3bb0d24700c0addfdf957a334e6403d4bc169",
+          "sha1": "6333275a1aa0692d782453635034753c6ac72484",
+          "md5": "083bfba9c698330dcfa383a063ba0b02"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "fan.miuix",
+          "module": "viewpager",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "fan.miuix",
+          "module": "viewpager2",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "basewidget-1.0.13.0.aar",
+          "url": "basewidget-1.0.13.0.aar",
+          "size": 218236,
+          "sha512": "67d425a6ed313803c112a5d48fa59e3123d69605701f8167a4a84b25de809efa8b0ac5aaf9e91b8f16783bb924a0e0907c331e3d30f34c36d0675a1253f3f3bb",
+          "sha256": "e36e3ebc2ed746c5284bb09e2ba3bb0d24700c0addfdf957a334e6403d4bc169",
+          "sha1": "6333275a1aa0692d782453635034753c6ac72484",
+          "md5": "083bfba9c698330dcfa383a063ba0b02"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "basewidget-1.0.13.0-sources.jar",
+          "url": "basewidget-1.0.13.0-sources.jar",
+          "size": 61605,
+          "sha512": "eee7fd9b52df815f5bc2b0ea2139a69c3a38b6b5914676920fae3d7f5537dd9f33988baaa268c437810d254bf8a82e678a0993831e7102947cad5da1e2c6bb78",
+          "sha256": "075e35f488958fe5ac714b887185edccbe382a2726e2486fa99a5868a6d5aeb3",
+          "sha1": "3b2a03699a57bad30ed16e62c7b8d4bcb02ebd38",
+          "md5": "1dd4e40acab0b351ecd37b49fd6436d3"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseJavaDocPublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "javadoc",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "basewidget-1.0.13.0-javadoc.jar",
+          "url": "basewidget-1.0.13.0-javadoc.jar",
+          "size": 628366,
+          "sha512": "2962f8d6187cac2af3acc6a2ea26a894a2604e010d0d96cc436edd98303e5f19f670b2ef70b77ef1eefc7d7009edd72eed559ed39b86fff047b7af7360242aec",
+          "sha256": "381b6d680653c646ac2e01d46e8df4da76eae6fecb5625e59b64da51489a8e78",
+          "sha1": "9c5c75813ba989a0ac43d07d199dea93def5566b",
+          "md5": "883bc678696b15b2c7117dc9f95540aa"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,137 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "fan.miuix",
+    "module": "transition",
+    "version": "1.0.13.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.4.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "fan.miuix",
+          "module": "core",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "transition-1.0.13.0.aar",
+          "url": "transition-1.0.13.0.aar",
+          "size": 15111,
+          "sha512": "3649d536b40f0e39c8331b4ec501954378fc1f64daa3b06cd324ecd7fbe9573edef5119bf0e3b2ebf503f26f008b0fcecbc2b82a8afb02204660586d40735606",
+          "sha256": "98e4ad24ea07d815c4e58f76302d2f9e701ffcf5de2bbd833d723623231b831f",
+          "sha1": "b70988e04965bd7f23ea6dbe14248e56453728e9",
+          "md5": "4ac1a1006530ef5e7f37a0866f00b941"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "org.lsposed.hiddenapibypass",
+          "module": "hiddenapibypass",
+          "version": {
+            "requires": "6.1"
+          }
+        },
+        {
+          "group": "fan.miuix",
+          "module": "core",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "transition-1.0.13.0.aar",
+          "url": "transition-1.0.13.0.aar",
+          "size": 15111,
+          "sha512": "3649d536b40f0e39c8331b4ec501954378fc1f64daa3b06cd324ecd7fbe9573edef5119bf0e3b2ebf503f26f008b0fcecbc2b82a8afb02204660586d40735606",
+          "sha256": "98e4ad24ea07d815c4e58f76302d2f9e701ffcf5de2bbd833d723623231b831f",
+          "sha1": "b70988e04965bd7f23ea6dbe14248e56453728e9",
+          "md5": "4ac1a1006530ef5e7f37a0866f00b941"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "transition-1.0.13.0-sources.jar",
+          "url": "transition-1.0.13.0-sources.jar",
+          "size": 3646,
+          "sha512": "f805c96139b26ff96991226daf7808d42d774b0624d5e70a16ae37a6ef4eb694b7c0010469e175bb8a4db9a679ed9a87d4d6c0f912ab46a7a30b1b3196b0e3b0",
+          "sha256": "2ddcd3a2cb9487c128b5b1784894a0b8e1b78963f939aa7299decd415265fdf1",
+          "sha1": "350b9d991280af5540c9bf4a581109d446de9133",
+          "md5": "e94ff1e03ce8fd1e0dacfe01b1854bc1"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseJavaDocPublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "javadoc",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "transition-1.0.13.0-javadoc.jar",
+          "url": "transition-1.0.13.0-javadoc.jar",
+          "size": 273447,
+          "sha512": "8df07a7183ee9b644ce1b0ee89e9dd03a8aee48c6e254a35cf711a8784dd6c93c7858b58cccdd83d91ed1288cf6c214353424ca25b9f8010daa4c53a94c64471",
+          "sha256": "3b9bf4babb988b77f07a78359b1080278f56ef22857331d3ce85b8b6cbc09eb5",
+          "sha1": "723f9c79e2856868ff9da1e6a7063d68081d3d8e",
+          "md5": "24fc5c4acf8edec2286ca80538de316a"
+        }
+      ]
+    }
+  ]
+}

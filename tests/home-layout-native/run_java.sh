@@ -20,8 +20,8 @@ javac -d "$classes_dir" \
     "$stubs/android/content/ContentResolver.java" \
     "$stubs/android/net/Uri.java" \
     "$stubs/android/database/Cursor.java" \
-    "$stubs/com/sevtinge/hyperceiler/common/utils/PrefsBridge.java" \
-    "$stubs/com/sevtinge/hyperceiler/libhook/utils/api/ContextUtils.java" \
-    "$project_dir/library/libhook/src/main/java/com/sevtinge/hyperceiler/libhook/rules/home/dock/HomeLayoutNativeEndpointOS4.java" \
+    "$stubs/com/hypermax/common/utils/PrefsBridge.java" \
+    "$stubs/com/hypermax/libhook/utils/api/ContextUtils.java" \
+    "$project_dir/library/libhook/src/main/java/com/hypermax/libhook/rules/home/dock/HomeLayoutNativeEndpointOS4.java" \
     "$project_dir/tests/home-layout-native/HomeLayoutNativeEndpointOS4Test.java"
-java -cp "$classes_dir" com.sevtinge.hyperceiler.libhook.rules.home.dock.HomeLayoutNativeEndpointOS4Test
+java -cp "$classes_dir" com.hypermax.libhook.rules.home.dock.HomeLayoutNativeEndpointOS4Test

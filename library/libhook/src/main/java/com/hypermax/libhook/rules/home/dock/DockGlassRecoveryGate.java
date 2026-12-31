@@ -1,7 +1,7 @@
 /*
  * This file is part of HyperMax.
 
- * HyperCeiler is free software: you can redistribute it and/or modify
+ * HyperMax is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as
  * published by the Free Software Foundation, either version 3 of the
  * License, or (at your option) any later version.
@@ -171,7 +171,7 @@ public final class DockGlassRecoveryGate {
 
     /**
      * Claim the latch for an outage that is expected to heal on its own, such as the
-     * HyperCeiler package being replaced by an upgrade.
+     * HyperMax package being replaced by an upgrade.
      *
      * <p>This deliberately does <em>not</em> consume the compatibility budget: a slow
      * package replacement must not permanently spend a ticket that had never rendered.

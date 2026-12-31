@@ -57,10 +57,10 @@ final class HomeExtraGestureEndpointOS4 extends Binder {
         attachInterface(null,HomeExtraGestureWire.DESCRIPTOR);
     }
     static boolean residentSelected() {
-        return "1".equals(android.os.SystemProperties.get("debug.hyperceiler.home_extra_resident"));
+        return "1".equals(android.os.SystemProperties.get("debug.hypermax.home_extra_resident"));
     }
     static boolean handoffSelected() {
-        return residentSelected()||android.os.SystemProperties.getBoolean("debug.hyperceiler.home_extra_handoff",false);
+        return residentSelected()||android.os.SystemProperties.getBoolean("debug.hypermax.home_extra_handoff",false);
     }
     void request(boolean value) {
         if(requested==value)return;requested=value;if(!value)snapshot=null;

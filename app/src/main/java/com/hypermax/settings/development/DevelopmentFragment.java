@@ -1,7 +1,7 @@
 /*
  * This file is part of HyperMax.
 
- * HyperCeiler is free software: you can redistribute it and/or modify
+ * HyperMax is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as
  * published by the Free Software Foundation, either version 3 of the
  * License.
@@ -100,10 +100,12 @@ public class DevelopmentFragment extends SettingsPreferenceFragment implements P
     }
 
     private void showInDialog(DevelopmentKillFragment.EditDialogCallback callback) {
-        DialogHelper.showInput(requireActivity(), "# root@HyperCeiler > Input", "", false, text -> callback.onInputReceived(text.trim()));
+        DialogHelper.showInput(requireActivity(),
+            "# root@" + getString(R.string.app_name) + " > Input", "", false, text -> callback.onInputReceived(text.trim()));
     }
 
     private void showOutDialog(String show) {
-        DialogHelper.showMessage(requireContext(), "# root@HyperCeiler > Output", show);
+        DialogHelper.showMessage(requireContext(),
+            "# root@" + getString(R.string.app_name) + " > Output", show);
     }
 }

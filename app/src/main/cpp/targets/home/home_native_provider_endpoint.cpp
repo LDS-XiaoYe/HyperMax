@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 #include "home_native_provider_endpoint.h"
-#if defined(__ANDROID__) && !defined(HYPERCEILER_HYOS_BACKEND)
+#if defined(__ANDROID__) && !defined(HYPERMAX_HYOS_BACKEND)
 #include "home_native_bundle_contract.h"
 #include "home_native_binder_contract.h"
 #include "home_recent_cards_live_image.h"

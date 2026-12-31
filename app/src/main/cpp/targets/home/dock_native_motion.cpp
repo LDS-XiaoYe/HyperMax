@@ -15,7 +15,7 @@
 #include <poll.h>
 #include <sys/eventfd.h>
 #include <time.h>
-#ifdef HYPERCEILER_HYOS_BACKEND
+#ifdef HYPERMAX_HYOS_BACKEND
 #include "targets/hyos/hyos_control.h"
 #endif
 
@@ -276,11 +276,11 @@ void set_dock_motion_feature_enabled(bool enabled) {
 }
 
 bool dock_motion_feature_active() {
-#ifdef HYPERCEILER_HYOS_BACKEND
+#ifdef HYPERMAX_HYOS_BACKEND
     if (hyos_control::active() && !hyos_control::feature_enabled(hyos_control::kDock)) return false;
 #endif
-#ifndef HYPERCEILER_HYOS_BACKEND
-    char mode[PROP_VALUE_MAX]={};__system_property_get("debug.hyperceiler.home_glass_backend",mode);
+#ifndef HYPERMAX_HYOS_BACKEND
+    char mode[PROP_VALUE_MAX]={};__system_property_get("debug.hypermax.home_glass_backend",mode);
     if(home_local_config::requested()&&std::strcmp(mode,"app-visible-probe")==0)return true;
 #endif
     return dock_motion_feature_enabled.load(std::memory_order_acquire);

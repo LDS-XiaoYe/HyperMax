@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 #include "home_native_glass_probe.h"
-#if defined(__ANDROID__) && !defined(HYPERCEILER_HYOS_BACKEND)
+#if defined(__ANDROID__) && !defined(HYPERMAX_HYOS_BACKEND)
 #include "home_native_glass_client.h"
 #include "home_dock_config.h"
 #include <android/log.h>

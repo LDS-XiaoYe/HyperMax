@@ -2,7 +2,7 @@
 <!--
   ~ This file is part of HyperMax.
   ~
-  ~ HyperCeiler is free software: you can redistribute it and/or modify
+  ~ HyperMax is free software: you can redistribute it and/or modify
   ~ it under the terms of the GNU Affero General Public License as
   ~ published by the Free Software Foundation, either version 3 of the
   ~ License.
@@ -54,8 +54,8 @@
     <color name="update_text_border1">#29ffffff</color>
     <color name="update_text_border2">#ccffffff</color>
 
-    <color name="headtip_hyperceiler_color">#FFF7E4EC</color>
-    <color name="headtip_hyperceiler_text_color">#C2467A</color>
+    <color name="headtip_hypermax_color">#FFF7E4EC</color>
+    <color name="headtip_hypermax_text_color">#C2467A</color>
     <color name="headtip_notice_color">#FFF8EDC9</color>
     <color name="headtip_notice_text_color">#A76400</color>
     <color name="headtip_tip_color">#FFE8F1FD</color>

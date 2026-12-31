@@ -1,0 +1,137 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "fan.miuix",
+    "module": "navigator",
+    "version": "1.0.13.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.4.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "fan.miuix",
+          "module": "preference",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "navigator-1.0.13.0.aar",
+          "url": "navigator-1.0.13.0.aar",
+          "size": 394088,
+          "sha512": "855afb26734accad05b0e54010ad57bc55c3f1d6b3568b9a893a40053ebbf401eb931201aed636f44548c1ee0e67bd416ca15ce0a3fbfc7106e6805b0a6d2669",
+          "sha256": "802d9aaba6744684ddd9983b82103af06052d35da397133c073c4d74138659cd",
+          "sha1": "0cb57907bb9238560eb1a3a9d271b9fb5f4ad183",
+          "md5": "b86a2b4a527dabe378c6a63200513c6b"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "org.lsposed.hiddenapibypass",
+          "module": "hiddenapibypass",
+          "version": {
+            "requires": "6.1"
+          }
+        },
+        {
+          "group": "fan.miuix",
+          "module": "preference",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "navigator-1.0.13.0.aar",
+          "url": "navigator-1.0.13.0.aar",
+          "size": 394088,
+          "sha512": "855afb26734accad05b0e54010ad57bc55c3f1d6b3568b9a893a40053ebbf401eb931201aed636f44548c1ee0e67bd416ca15ce0a3fbfc7106e6805b0a6d2669",
+          "sha256": "802d9aaba6744684ddd9983b82103af06052d35da397133c073c4d74138659cd",
+          "sha1": "0cb57907bb9238560eb1a3a9d271b9fb5f4ad183",
+          "md5": "b86a2b4a527dabe378c6a63200513c6b"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "navigator-1.0.13.0-sources.jar",
+          "url": "navigator-1.0.13.0-sources.jar",
+          "size": 157753,
+          "sha512": "f9886b1f9e539261162e0c4e52c27e20b5eae0255c46096d16dfa89a9e27f1437d7b105e058051dd5d215e36cdce92d843b08129b11042661db5a42fbfe26579",
+          "sha256": "fb2dc04dac51b0e0cf7f5e0ef0ca019a594147f16080768742dd84539d8220d7",
+          "sha1": "17af142c6d669bd7a2908759e4a31d16c9ac0b00",
+          "md5": "742540cab95603246e33700084c1de74"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseJavaDocPublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "javadoc",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "navigator-1.0.13.0-javadoc.jar",
+          "url": "navigator-1.0.13.0-javadoc.jar",
+          "size": 1111380,
+          "sha512": "7ca12e292a8bc1b90a85229080f3cdc94fd12d71e980022de5e4ce3e66b7fc9809b75470d2cbd7a8373d8e095ce597d18c99562f25c28bff81d79678a4432af7",
+          "sha256": "bff1d419943d6ad9861ae0190220326460db85cb23bc14a6ca20214cf0311c10",
+          "sha1": "bcb92e21f36a0d71577664df34b02f11a102bd7a",
+          "md5": "105fa33580364cddc530d992723964b5"
+        }
+      ]
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 <!--
   ~ This file is part of HyperMax.
   ~
-  ~ HyperCeiler is free software: you can redistribute it and/or modify
+  ~ HyperMax is free software: you can redistribute it and/or modify
   ~ it under the terms of the GNU Affero General Public License as
   ~ published by the Free Software Foundation, either version 3 of the
   ~ License.
@@ -46,7 +46,7 @@
     </style>
 
 
-    <style name="Base.Theme.HyperMax.DayNight" parent="Base.Theme.HyperCeiler">
+    <style name="Base.Theme.HyperMax.DayNight" parent="Base.Theme.HyperMax">
         <item name="android:windowTranslucentNavigation">true</item>
         <item name="android:windowTranslucentStatus">true</item>
         <item name="endActionMenuEnabled">true</item>
@@ -66,7 +66,7 @@
         <item name="actionBarBackground">@color/black</item>
     </style>
 
-    <style name="Base.Theme.HyperCeiler" parent="Theme.AppCompat.DayNight">
+    <style name="Base.Theme.HyperMax" parent="Theme.AppCompat.DayNight">
         <item name="android:forceDarkAllowed">false</item>
         <item name="android:actionBarItemBackground">@android:color/transparent</item>
         <item name="rebootIconColor">@color/white</item>

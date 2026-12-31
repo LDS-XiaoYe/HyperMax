@@ -1,9 +1,9 @@
-package com.sevtinge.hyperceiler.libhook.rules.home.dock;
+package com.hypermax.libhook.rules.home.dock;
 import android.content.ContentResolver;
 import android.os.Binder;
 import android.os.Parcel;
 import java.util.*;
-import com.sevtinge.hyperceiler.libhook.provider.HomeLayoutPrefsSnapshot;
+import com.hypermax.libhook.provider.HomeLayoutPrefsSnapshot;
 public final class FolderLayoutEndpointTest {
  static int checks;
  static void check(boolean value) { checks++; if(!value) throw new AssertionError("check "+checks); }

@@ -6,7 +6,7 @@ production parser and the DAO's SQL, including repeated captures, identical even
 multiline exceptions, clear cutoff, reboot identity, LSPosed refresh and ZIP export grouping.
 
 The existing log refresh/export worker reads available logcat buffers using the
-app's existing root access. Only HyperCeiler-prefixed tags and `HomeTweaks` are
+app's existing root access. Only HyperMax-prefixed tags and `HomeTweaks` are
 persisted; unrelated records are discarded while streaming. Direct Java/Kotlin
 diagnostics use `ModuleLog` to identify previously generic tags. Native tags remain
 unchanged. `AndroidLog` records already delivered to the App database are excluded

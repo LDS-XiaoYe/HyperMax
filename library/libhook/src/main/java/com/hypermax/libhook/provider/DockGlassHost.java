@@ -1,7 +1,7 @@
 /*
  * This file is part of HyperMax.
 
- * HyperCeiler is free software: you can redistribute it and/or modify
+ * HyperMax is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as
  * published by the Free Software Foundation, either version 3 of the
  * License.
@@ -258,7 +258,7 @@ final class DockGlassHost {
                         | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                         | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
                 PixelFormat.TRANSLUCENT);
-        layout.setTitle("HyperCeiler Dock glass");
+        layout.setTitle("HyperMax Dock glass");
         HiddenApiBypass.invoke(SurfaceControlViewHost.class, host, "setView", backdrop, layout);
         // setView schedules attachment; configure only after the View has a ViewRootImpl.
         view.post(() -> configure(id, entry, result));
@@ -925,7 +925,7 @@ final class DockGlassHost {
         return false;
     }
 
-    // Vendor-only instance fields on HyperCeiler's own View/ViewRoot. Public API
+    // Vendor-only instance fields on HyperMax's own View/ViewRoot. Public API
     // has no texture-readiness/filter accessor; do not apply this to host windows.
     @SuppressWarnings("PMD.AvoidAccessibilityAlteration")
     private static Field ownField(Class<?> type, String name) {

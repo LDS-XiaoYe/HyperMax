@@ -17,7 +17,7 @@ import com.hypermax.core.R;
 
 import java.util.Set;
 
-/** Marks features whose default execution uses a HyperCeiler hook in system_server. */
+/** Marks features whose default execution uses a HyperMax hook in system_server. */
 final class HomeOS4FrameworkLabel extends ReplacementSpan {
     private static final Set<String> FRAMEWORK_FEATURES = Set.of(
         "prefs_key_home_dock_bg_custom_enable",

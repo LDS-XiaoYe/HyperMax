@@ -79,11 +79,11 @@ bool peer_connected(){return connected.load(std::memory_order_acquire);}
 void set_cards_ready(bool ready){cards_ready.store(ready,std::memory_order_release);}
 bool publication_current(uint64_t generation){return lease.current(generation,lease_time());}
 bool requested() {
-#ifdef HYPERCEILER_HYOS_BACKEND
+#ifdef HYPERMAX_HYOS_BACKEND
     return false; // The separate authenticated HCS backend does not use this APK experiment.
 #else
     char value[PROP_VALUE_MAX]={};
-    return __system_property_get("debug.hyperceiler.home_config_backend",value)>0
+    return __system_property_get("debug.hypermax.home_config_backend",value)>0
         &&std::strcmp(value,"root-socket")==0;
 #endif
 }

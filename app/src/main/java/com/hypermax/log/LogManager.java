@@ -1,7 +1,7 @@
 /*
  * This file is part of HyperMax.
  *
- * HyperCeiler is free software: you can redistribute it and/or modify
+ * HyperMax is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as
  * published by the Free Software Foundation, either version 3 of the
  * License.
@@ -62,18 +62,18 @@ public class LogManager {
     private static final String EXPORT_ROOT_DIR = "log";
     private static final String EXPORT_CACHE_DIR = "log_export";
     private static final String APP_EXPORT_DIR = "app";
-    private static final String FILTERED_EXPORT_DIR = "hyperceiler_filtered";
+    private static final String FILTERED_EXPORT_DIR = "hypermax_filtered";
     private static final String CURRENT_LOG_DIR = "log";
     private static final String OLD_LOG_DIR = "log.old";
     private static final String LSPD_EXPORT_DIR = "lspd";
     private static final String APP_EXPORT_FILE_NAME = "app_runtime.log";
-    private static final String FILTERED_EXPORT_FILE_NAME = "hyperceiler.log";
+    private static final String FILTERED_EXPORT_FILE_NAME = "hypermax.log";
     private static final String DEVICES_FILE_NAME = "devices.txt";
     private static final String SCOPES_FILE_NAME = "scopes.txt";
     private static final String LOG_CONFIG_FILE_NAME = "log_config_v2";
-    private static final String APP_LOGGER_NAME = "HyperCeilerApp";
+    private static final String APP_LOGGER_NAME = "HyperMaxApp";
     private static final String APP_EXPORT_MODULE_PREFIX = "[" + BuildConfig.APPLICATION_ID + ",App] ";
-    private static final String FILTERED_EXPORT_MODULE_PREFIX = "[" + BuildConfig.APPLICATION_ID + ",HyperCeiler] ";
+    private static final String FILTERED_EXPORT_MODULE_PREFIX = "[" + BuildConfig.APPLICATION_ID + ",HyperMax] ";
     private static final String PAGE_MARKER_PREFIX = "----part ";
     private static final String PAGE_MARKER_SUFFIX = " start----";
     private static final long EXPORT_PAGE_SIZE_BYTES = 4L * 1024 * 1024;
@@ -331,7 +331,7 @@ public class LogManager {
 
         try (BufferedWriter writer = new BufferedWriter(
             new OutputStreamWriter(new FileOutputStream(scopesFile, false), StandardCharsets.UTF_8))) {
-            writer.write("# HyperCeiler checked scope list");
+            writer.write("# HyperMax checked scope list");
             writer.newLine();
             if (scopes == null) {
                 writer.write("# unavailable: LSPosed service not connected");

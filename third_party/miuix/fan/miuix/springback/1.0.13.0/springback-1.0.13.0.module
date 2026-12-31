@@ -1,0 +1,130 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "fan.miuix",
+    "module": "springback",
+    "version": "1.0.13.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.4.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "fan.miuix",
+          "module": "smooth",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "springback-1.0.13.0.aar",
+          "url": "springback-1.0.13.0.aar",
+          "size": 80642,
+          "sha512": "39ed3dcae6fd5aecade1e5fa1a456c712126523e79e74552f25acf9602b367f2dac6bdb8a7aafb9ea4eb925450c304157c567fba4d1267de0048ed568b5974b3",
+          "sha256": "dfe96ae5ab38c9aaf337fc0573c8f7bc885c6caadc590756a446d1f94286e83c",
+          "sha1": "df821bf2fdd16e3fcdf963e90bcefd62486c90ec",
+          "md5": "3f7dca24e121746e0dd368d696b9cf32"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "fan.miuix",
+          "module": "smooth",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "springback-1.0.13.0.aar",
+          "url": "springback-1.0.13.0.aar",
+          "size": 80642,
+          "sha512": "39ed3dcae6fd5aecade1e5fa1a456c712126523e79e74552f25acf9602b367f2dac6bdb8a7aafb9ea4eb925450c304157c567fba4d1267de0048ed568b5974b3",
+          "sha256": "dfe96ae5ab38c9aaf337fc0573c8f7bc885c6caadc590756a446d1f94286e83c",
+          "sha1": "df821bf2fdd16e3fcdf963e90bcefd62486c90ec",
+          "md5": "3f7dca24e121746e0dd368d696b9cf32"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "springback-1.0.13.0-sources.jar",
+          "url": "springback-1.0.13.0-sources.jar",
+          "size": 24322,
+          "sha512": "52b472e67391f72d1f2c927d7ec2788a930ddd3c07f2a45fb0e07bc45eab94ada20a96e50d58c0dbee0c8187ec26810b1c3d68fb87206529ea3b238e1610ef3a",
+          "sha256": "0e42d49c659b04f0d09a25a54ae789a267a6e4daf565325d3a0af2ce1bf0f5e7",
+          "sha1": "493f6317c9c2d737883a6b1ae8b6c20d8042aaf5",
+          "md5": "0ede851596a639f6891631f8b6f6f1f7"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseJavaDocPublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "javadoc",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "springback-1.0.13.0-javadoc.jar",
+          "url": "springback-1.0.13.0-javadoc.jar",
+          "size": 397280,
+          "sha512": "3375a8e889dda5cd3eb4fa7da11df446cdf5e0e1e25eef3f8957824c7a1a0b843bec209109bbf65d125091ad5e6c641aa26d2d02fc636e4afbd8d3608d3dd71d",
+          "sha256": "d6784a03f8613368b697354c52d7d2b751657992dfc4dd7a8907c683690204f8",
+          "sha1": "af835c1cc6e8487e476263775b06fea1d4f22243",
+          "md5": "af666ce791da0cde24a9dae44e3d7d44"
+        }
+      ]
+    }
+  ]
+}

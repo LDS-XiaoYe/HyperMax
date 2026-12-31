@@ -1,9 +1,9 @@
 import android.app.Activity;
 import android.os.Handler;
 import android.os.Looper;
-import com.sevtinge.hyperceiler.Application;
-import com.sevtinge.hyperceiler.utils.XposedActivateHelper;
-import com.sevtinge.hyperceiler.utils.DialogHelper;
+import com.hypermax.Application;
+import com.hypermax.utils.XposedActivateHelper;
+import com.hypermax.utils.DialogHelper;
 import fan.appcompat.app.AlertDialog;
 public class ActivationDialogTest {
     static int passed,failed;

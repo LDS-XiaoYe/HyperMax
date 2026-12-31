@@ -5,7 +5,7 @@
 #include <cerrno>
 #include <time.h>
 
-#ifdef HYPERCEILER_HYOS_BACKEND
+#ifdef HYPERMAX_HYOS_BACKEND
 #include "targets/hyos/hyos_control.h"
 #else
 #include <android/binder_ibinder.h>
@@ -43,7 +43,7 @@
 
 namespace home_layout {
 
-#if defined(__ANDROID__) && !defined(HYPERCEILER_HYOS_BACKEND)
+#if defined(__ANDROID__) && !defined(HYPERMAX_HYOS_BACKEND)
 namespace {
 using home_native_glass::BinderWatch;
 using home_native_platform::Binder;
@@ -154,7 +154,7 @@ void refresh_config_observer() {}
 #endif
 
 bool wait_for_config_event(long milliseconds) {
-#if defined(__ANDROID__) && !defined(HYPERCEILER_HYOS_BACKEND)
+#if defined(__ANDROID__) && !defined(HYPERMAX_HYOS_BACKEND)
     const int fd = config_event();
     if (fd >= 0) {
         pollfd descriptor{fd, POLLIN, 0};
@@ -172,7 +172,7 @@ bool wait_for_config_event(long milliseconds) {
     return false;
 }
 
-#ifndef HYPERCEILER_HYOS_BACKEND
+#ifndef HYPERMAX_HYOS_BACKEND
 namespace {
 constexpr transaction_code_t kLayoutTransaction = 0x0048434C;
 constexpr int32_t kLayoutAck = 0x48434C34;
@@ -182,12 +182,12 @@ constexpr char kDescriptor[] = "android.view.IWindowManager";
  * Debug-only override of the preference snapshot, for calibrating the layout knobs from adb without
  * walking the settings page (which restarts the desktop on every change). All four properties are
  * plain values in the same units the Binder snapshot carries, and only exist while
- * `debug.hyperceiler.layout.override` is 1:
+ * `debug.hypermax.layout.override` is 1:
  *
- *   debug.hyperceiler.layout.override = 1
- *   debug.hyperceiler.layout.grid     = <enabled>,<cellX>,<cellY>
- *   debug.hyperceiler.layout.knobs    = <enabled>:<deltaPx>,...   (HC_LAYOUT_KNOBS order)
- *   debug.hyperceiler.layout.tweaks   = <17 ints, protocol order; legacy 16 keeps capacity locked>
+ *   debug.hypermax.layout.override = 1
+ *   debug.hypermax.layout.grid     = <enabled>,<cellX>,<cellY>
+ *   debug.hypermax.layout.knobs    = <enabled>:<deltaPx>,...   (HC_LAYOUT_KNOBS order)
+ *   debug.hypermax.layout.tweaks   = <17 ints, protocol order; legacy 16 keeps capacity locked>
  *
  * A malformed or missing property is ignored field by field, never fatal. This is a build-time
  * constant-free diagnostics path: it cannot change behaviour unless the property is set, so a
@@ -195,7 +195,7 @@ constexpr char kDescriptor[] = "android.view.IWindowManager";
  */
 bool debug_override_enabled() {
     char value[PROP_VALUE_MAX] = {};
-    return __system_property_get("debug.hyperceiler.layout.override", value) > 0
+    return __system_property_get("debug.hypermax.layout.override", value) > 0
         && value[0] == '1';
 }
 
@@ -207,7 +207,7 @@ std::string_view property_text(const char *name) {
 
 /* One `enabled:deltaPx` entry per geometry knob, in HC_LAYOUT_KNOBS order. */
 void apply_knob_override(Config &config) {
-    const std::string_view text = property_text("debug.hyperceiler.layout.knobs");
+    const std::string_view text = property_text("debug.hypermax.layout.knobs");
     if (text.empty()) return;
     size_t cursor = 0;
     for (size_t index = 0; index < config.knobs.size(); ++index) {
@@ -229,7 +229,7 @@ void apply_knob_override(Config &config) {
 }
 
 void apply_tweaks_override(Config &config) {
-    const std::string_view text = property_text("debug.hyperceiler.layout.tweaks");
+    const std::string_view text = property_text("debug.hypermax.layout.tweaks");
     if (text.empty()) return;
     int values[17] = {};
     size_t cursor = 0;
@@ -257,7 +257,7 @@ void apply_tweaks_override(Config &config) {
 
 void apply_debug_override(Config &config) {
     char grid[PROP_VALUE_MAX] = {};
-    if (__system_property_get("debug.hyperceiler.layout.grid", grid) > 0) {
+    if (__system_property_get("debug.hypermax.layout.grid", grid) > 0) {
         int values[3] = {-1, -1, -1};
         size_t cursor = 0;
         size_t count = 0;
@@ -895,7 +895,7 @@ bool query_bootstrap_config(Config &result) {
 }
 #endif
 
-#ifndef HYPERCEILER_HYOS_BACKEND
+#ifndef HYPERMAX_HYOS_BACKEND
 static bool publish_local_reply(const AParcel *parcel, int64_t revision, int source = 1,
     haptic::Profile profile = {}, cards::Snapshot selected = {},uint64_t generation=0,home_dock::Config dock={}) {
     if (revision <= 0 || parcel == nullptr) return false;
@@ -920,7 +920,7 @@ static bool publish_local_reply(const AParcel *parcel, int64_t revision, int sou
 
 #endif
 
-#if defined(__ANDROID__) && !defined(HYPERCEILER_HYOS_BACKEND)
+#if defined(__ANDROID__) && !defined(HYPERMAX_HYOS_BACKEND)
 static bool publish_root_packet(const unsigned char* bytes,size_t length,uint32_t version,
     std::shared_ptr<const home_local_config::HapticWavePack>& waves) {
     home_local_config::Snapshot snapshot;
@@ -944,7 +944,7 @@ static bool publish_root_packet(const unsigned char* bytes,size_t length,uint32_
 #endif
 
 bool local_haptic_profile(haptic::Profile& result) {
-#ifndef HYPERCEILER_HYOS_BACKEND
+#ifndef HYPERMAX_HYOS_BACKEND
     std::lock_guard<std::mutex> lock(g_process_config.mutex);
     if(g_process_config.local_owned&&g_process_config.local_source==2) {
         result=g_process_config.latest?g_process_config.latest->local_haptic:haptic::Profile{};
@@ -955,7 +955,7 @@ bool local_haptic_profile(haptic::Profile& result) {
 }
 
 bool inspect_local_recent_cards(cards::Snapshot& result) {
-#ifndef HYPERCEILER_HYOS_BACKEND
+#ifndef HYPERMAX_HYOS_BACKEND
     // Publication also persists a cache. A task-response callback must never
     // wait behind that I/O; a busy publication retains the original response.
     std::unique_lock<std::mutex> lock(g_process_config.mutex,std::try_to_lock);
@@ -970,7 +970,7 @@ bool inspect_local_recent_cards(cards::Snapshot& result) {
     return true;
 }
 bool local_dock_config(home_dock::Config& result) {
-#ifndef HYPERCEILER_HYOS_BACKEND
+#ifndef HYPERMAX_HYOS_BACKEND
     std::lock_guard<std::mutex> lock(g_process_config.mutex);
     if(g_process_config.local_owned&&g_process_config.local_source==2&&g_process_config.latest&&home_local_config::requested()) {
         result=g_process_config.latest->local_dock;return result.available;
@@ -984,7 +984,7 @@ cards::Snapshot local_recent_cards() {
 
 bool commit_local_recent_cards(std::span<void*> groups,const cards::Plan& plan,
     void (*drop)(void*),size_t& kept) {
-#ifndef HYPERCEILER_HYOS_BACKEND
+#ifndef HYPERMAX_HYOS_BACKEND
     std::unique_lock<std::mutex> lock(g_process_config.mutex,std::try_to_lock);
     if(!lock.owns_lock())return false;
     if(!g_process_config.local_owned||g_process_config.local_source!=2||!g_process_config.latest)return false;
@@ -998,7 +998,7 @@ bool commit_local_recent_cards(std::span<void*> groups,const cards::Plan& plan,
 }
 
 bool query_config(Config &result, bool on_change) {
-#ifdef HYPERCEILER_HYOS_BACKEND
+#ifdef HYPERMAX_HYOS_BACKEND
     (void)on_change;
     // Unavailable/expired authorization publishes neutral values, never an old
     // JNI/property/disk configuration or a second independent Binder revision.
@@ -1067,7 +1067,7 @@ bool query_config(Config &result, bool on_change) {
 }
 
 
-#if defined(__ANDROID__) && !defined(HYPERCEILER_HYOS_BACKEND)
+#if defined(__ANDROID__) && !defined(HYPERMAX_HYOS_BACKEND)
 extern "C" JNIEXPORT void JNICALL
 Java_com_hypermax_libhook_rules_home_other_HomeLayoutLocalRuntime_nativeBegin(
         JNIEnv *, jclass) {

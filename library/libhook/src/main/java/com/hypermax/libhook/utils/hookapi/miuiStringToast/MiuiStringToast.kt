@@ -1,7 +1,7 @@
 /*
   * This file is part of HyperMax.
 
-  * HyperCeiler is free software: you can redistribute it and/or modify
+  * HyperMax is free software: you can redistribute it and/or modify
   * it under the terms of the GNU Affero General Public License as
   * published by the Free Software Foundation, either version 3 of the
   * License.
@@ -57,7 +57,7 @@ object MiuiStringToast {
             val left = Left()
             left.setTextParams(textParams)
             val iconParams: IconParams =
-                newIconParams(Category.DRAWABLE, "ic_hyperceiler", 1, FileType.SVG)
+                newIconParams(Category.DRAWABLE, "ic_hypermax", 1, FileType.SVG)
             val right = Right()
             right.setIconParams(iconParams)
             val stringToastBean = StringToastBean()

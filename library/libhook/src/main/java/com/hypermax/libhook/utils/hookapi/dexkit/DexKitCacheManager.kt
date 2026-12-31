@@ -1,7 +1,7 @@
 /*
  * This file is part of HyperMax.
  *
- * HyperCeiler is free software: you can redistribute it and/or modify
+ * HyperMax is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as
  * published by the Free Software Foundation, either version 3 of the
  * License.
@@ -62,7 +62,7 @@ import java.io.File
 internal object DexKitCacheManager {
 
     private const val TAG_DEFAULT = "DexKit"
-    private const val DEXKIT_CACHE_DIR = "hyperceiler"
+    private const val DEXKIT_CACHE_DIR = "hypermax"
     private const val DEXKIT_CACHE_FILE = "dexkit_cache.json"
 
     private val lock = Any()

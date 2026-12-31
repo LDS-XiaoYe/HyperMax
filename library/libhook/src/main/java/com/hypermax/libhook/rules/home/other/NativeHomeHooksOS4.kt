@@ -1,7 +1,7 @@
 /*
   * This file is part of HyperMax.
 
-  * HyperCeiler is free software: you can redistribute it and/or modify
+  * HyperMax is free software: you can redistribute it and/or modify
   * it under the terms of the GNU Affero General Public License as
   * published by the Free Software Foundation, either version 3 of the
   * License.
@@ -44,7 +44,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * The two `external` functions below are resolved by their JNI symbol names, which encode this
  * class's fully qualified name. Renaming or moving this object therefore requires updating the
  * matching `Java_com_hypermax_libhook_rules_home_other_NativeHomeHooksOS4_native*`
- * definitions in `app/src/main/cpp/targets/home/hyperceiler_home.cpp`. There is no
+ * definitions in `app/src/main/cpp/targets/home/hypermax_home.cpp`. There is no
  * `RegisterNatives` table to keep the two in sync automatically.
  */
 @Keep
@@ -216,7 +216,7 @@ object NativeHomeHooksOS4 {
                 stage("configure done status=${hex(initialStatus)}${describeStatus(initialStatus)}")
                 // The actual HYOS renderer may have no ART VM. Never select an unverified
                 // Java transport merely because the module entry ran in another process.
-                if (android.os.SystemProperties.get("debug.hyperceiler.home_config_backend", "wms") == "java") {
+                if (android.os.SystemProperties.get("debug.hypermax.home_config_backend", "wms") == "java") {
                     HomeLayoutLocalRuntime.start()
                 }
                 // The Dock preference is what decides whether the launcher pays for the native

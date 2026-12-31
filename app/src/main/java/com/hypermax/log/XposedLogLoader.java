@@ -1,7 +1,7 @@
 /*
  * This file is part of HyperMax.
  *
- * HyperCeiler is free software: you can redistribute it and/or modify
+ * HyperMax is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as
  * published by the Free Software Foundation, either version 3 of the
  * License.
@@ -55,7 +55,7 @@ public class XposedLogLoader {
     private static final String MODULES_LOG_PREFIX = "modules_";
     private static final String VERBOSE_LOG_PREFIX = "verbose_";
 
-    private static final String HYPERCEILER_TAG = "HyperMax";
+    private static final String HYPERMAX_TAG = "HyperMax";
     private static final int MAX_ENTRY_MESSAGE_LENGTH = 32 * 1024;
     private static final int INSERT_BATCH_SIZE = 500;
 
@@ -276,7 +276,7 @@ public class XposedLogLoader {
                     if (isTarget && !currentEntry.isEmpty()) {
                         addFilteredEntry(dao, batch, currentEntry.toString(), sourceGroup);
                     }
-                    isTarget = (!frameworkOnly && line.contains(HYPERCEILER_TAG)) || LspdLoadFailure.matches(line);
+                    isTarget = (!frameworkOnly && line.contains(HYPERMAX_TAG)) || LspdLoadFailure.matches(line);
                     currentEntry = new StringBuilder(line);
                 } else if (!currentEntry.isEmpty()
                     && currentEntry.length() + line.length() + 1 <= MAX_ENTRY_MESSAGE_LENGTH) {
@@ -428,7 +428,7 @@ public class XposedLogLoader {
             }
             return start < line.length() ? line.substring(start) : line;
         }
-        int tagIndex = line.indexOf("[" + HYPERCEILER_TAG + "]");
+        int tagIndex = line.indexOf("[" + HYPERMAX_TAG + "]");
         return tagIndex != -1 ? line.substring(tagIndex) : line;
     }
 

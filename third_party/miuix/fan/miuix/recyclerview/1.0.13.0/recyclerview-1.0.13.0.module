@@ -1,0 +1,151 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "fan.miuix",
+    "module": "recyclerview",
+    "version": "1.0.13.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.4.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "androidx.recyclerview",
+          "module": "recyclerview",
+          "version": {
+            "requires": "1.4.0"
+          }
+        },
+        {
+          "group": "fan.miuix",
+          "module": "nestedheader",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "recyclerview-1.0.13.0.aar",
+          "url": "recyclerview-1.0.13.0.aar",
+          "size": 143051,
+          "sha512": "2e826a592c32ed92e6858f3b529c8d7ff3f8a675ddc290f7a2075ce54ccb7fab36283ad5176bb956091b60bfdd72cfac757c6462e57111b73bf82e213b41090a",
+          "sha256": "0fca235986501acd97c4afa45626978990f909a702bb80a35a1f6eeac4701897",
+          "sha1": "4379d302b24a0149ed414f2fe940f8fb95de48b3",
+          "md5": "6fee90b185cc739898a024c4181c952d"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "org.lsposed.hiddenapibypass",
+          "module": "hiddenapibypass",
+          "version": {
+            "requires": "6.1"
+          }
+        },
+        {
+          "group": "androidx.recyclerview",
+          "module": "recyclerview",
+          "version": {
+            "requires": "1.4.0"
+          }
+        },
+        {
+          "group": "fan.miuix",
+          "module": "nestedheader",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "recyclerview-1.0.13.0.aar",
+          "url": "recyclerview-1.0.13.0.aar",
+          "size": 143051,
+          "sha512": "2e826a592c32ed92e6858f3b529c8d7ff3f8a675ddc290f7a2075ce54ccb7fab36283ad5176bb956091b60bfdd72cfac757c6462e57111b73bf82e213b41090a",
+          "sha256": "0fca235986501acd97c4afa45626978990f909a702bb80a35a1f6eeac4701897",
+          "sha1": "4379d302b24a0149ed414f2fe940f8fb95de48b3",
+          "md5": "6fee90b185cc739898a024c4181c952d"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "recyclerview-1.0.13.0-sources.jar",
+          "url": "recyclerview-1.0.13.0-sources.jar",
+          "size": 28679,
+          "sha512": "21fc3c53cdc7fbfa7347adbd21616e39c4de86e239592a81fda6500ff1e9e37157ce8abc95dabe90524449f700a710a9ebd1fc52b1434253763e508cb5196d2d",
+          "sha256": "0d91b6f394eb6a54f52d93cd2f129b8895bf4bcb13ebe0b37df871716d7da998",
+          "sha1": "3f73c09f1775fe6a39c47c002a0884d43503904d",
+          "md5": "e763b19583127ea2594f6041668727b9"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseJavaDocPublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "javadoc",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "recyclerview-1.0.13.0-javadoc.jar",
+          "url": "recyclerview-1.0.13.0-javadoc.jar",
+          "size": 455721,
+          "sha512": "e14d88fe9d729b929cccb6c04e38d6421d14812e0a707e54918b222cdc46e76a3f56a77052fabddb24a4b9b8ec6db61d97294fa152101d2d0c96921037f4f88e",
+          "sha256": "035a1b699696b85cc5bc0e98426918d02052e15a8754135776c9caade1aa8ebb",
+          "sha1": "76d3db3c0d12290207ae8873c659d7de418c762e",
+          "md5": "060a142b105a86ee1b844764eb9aa784"
+        }
+      ]
+    }
+  ]
+}

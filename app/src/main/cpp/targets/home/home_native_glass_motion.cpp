@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 #include "home_native_glass_motion.h"
-#if defined(__ANDROID__) && !defined(HYPERCEILER_HYOS_BACKEND)
+#if defined(__ANDROID__) && !defined(HYPERMAX_HYOS_BACKEND)
 #include "home_dock_motion.h"
 #include "home_dock_reveal.h"
 #include "home_native_unlock_transition.h"
@@ -216,7 +216,7 @@ void* run(void*) {
 int hc_native_glass_motion_begin(int event) {
     if(event<0)return event;
     if(ipc_event>=0)return ipc_event;
-    char mode[PROP_VALUE_MAX]={};__system_property_get("debug.hyperceiler.home_glass_backend",mode);
+    char mode[PROP_VALUE_MAX]={};__system_property_get("debug.hypermax.home_glass_backend",mode);
     if(!home_local_config::requested()||(std::strcmp(mode,"app-hold-probe")!=0&&std::strcmp(mode,"app-visible-probe")!=0&&std::strcmp(mode,"app-native")!=0))return event;
     ipc_event=eventfd(0,EFD_CLOEXEC|EFD_NONBLOCK);if(ipc_event<0)return event;
     source_event=event;pthread_t thread{};

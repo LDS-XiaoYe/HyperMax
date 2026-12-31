@@ -1,0 +1,151 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "fan.miuix",
+    "module": "cardview",
+    "version": "1.0.13.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.4.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "androidx.cardview",
+          "module": "cardview",
+          "version": {
+            "requires": "1.0.0"
+          }
+        },
+        {
+          "group": "fan.miuix",
+          "module": "graphics",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "cardview-1.0.13.0.aar",
+          "url": "cardview-1.0.13.0.aar",
+          "size": 56790,
+          "sha512": "faa6a431e7d74b44830bb190e6462960310f1831843abc5d715c4b229b1176eacd28b7a36a305c41a30982a192a20d37628439aa66d7d17af1f228f18271f03d",
+          "sha256": "0826b6c87a1d60e29da3314f490701b7d430e6ec81067d1b36d131e47bd52d38",
+          "sha1": "00291e52be4c612a2eb20db05144a9be7fb5a682",
+          "md5": "16511f44c495496c6e63d9c061af5d53"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "org.lsposed.hiddenapibypass",
+          "module": "hiddenapibypass",
+          "version": {
+            "requires": "6.1"
+          }
+        },
+        {
+          "group": "androidx.cardview",
+          "module": "cardview",
+          "version": {
+            "requires": "1.0.0"
+          }
+        },
+        {
+          "group": "fan.miuix",
+          "module": "graphics",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "cardview-1.0.13.0.aar",
+          "url": "cardview-1.0.13.0.aar",
+          "size": 56790,
+          "sha512": "faa6a431e7d74b44830bb190e6462960310f1831843abc5d715c4b229b1176eacd28b7a36a305c41a30982a192a20d37628439aa66d7d17af1f228f18271f03d",
+          "sha256": "0826b6c87a1d60e29da3314f490701b7d430e6ec81067d1b36d131e47bd52d38",
+          "sha1": "00291e52be4c612a2eb20db05144a9be7fb5a682",
+          "md5": "16511f44c495496c6e63d9c061af5d53"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "cardview-1.0.13.0-sources.jar",
+          "url": "cardview-1.0.13.0-sources.jar",
+          "size": 19614,
+          "sha512": "f6111b09a8813820e05c0634e480d424363111082199cfeddfb9827bdb9d5e1933cd02b182ecedfcda9fae44948fb3b1d3fccda7906cd5cfb77cfe236088e0c6",
+          "sha256": "38fd0eadee8191bfee9698866b7c04fe4b92db58d82e876282f02004f874069a",
+          "sha1": "15484be304784bcc96a37ff44f22fe68d10673dd",
+          "md5": "8160540c7646827bc2228264c5cbee66"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseJavaDocPublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "javadoc",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "cardview-1.0.13.0-javadoc.jar",
+          "url": "cardview-1.0.13.0-javadoc.jar",
+          "size": 382518,
+          "sha512": "75176db6c8252671b569f22c99d3696fec2539962c4fc0debfd841fce7181a62fffc607df45221e8548f9993815536567abbf048ec0fdfef0a57f28c64423508",
+          "sha256": "6ee1850c0caeb6538ee24fe5f688999b108cc0646bff803531202b3b0650d37a",
+          "sha1": "668b2bdf618476693d4b3f8eef9ea4fe1e4d9bd8",
+          "md5": "54a48cad310209e5bef66781ebc9e80e"
+        }
+      ]
+    }
+  ]
+}

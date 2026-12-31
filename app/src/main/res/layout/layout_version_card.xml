@@ -2,7 +2,7 @@
 <!--
   ~ This file is part of HyperMax.
   ~
-  ~ HyperCeiler is free software: you can redistribute it and/or modify
+  ~ HyperMax is free software: you can redistribute it and/or modify
   ~ it under the terms of the GNU Affero General Public License as
   ~ published by the Free Software Foundation, either version 3 of the
   ~ License.
@@ -69,7 +69,7 @@
                 android:layout_height="90dp"
                 android:layout_gravity="center"
                 android:alpha="0.0"
-                android:background="@drawable/ic_hyperceiler_logo"
+                android:background="@drawable/ic_hypermax_logo"
                 android:backgroundTint="@color/logo_overlay_shade_color"
                 android:importantForAccessibility="no"
                 android:scaleType="fitXY" />

@@ -46,7 +46,7 @@ public final class HomeHideRecentCardsOS4 extends BaseHook {
     private final ThreadLocal<ArrayDeque<Call>> calls = ThreadLocal.withInitial(ArrayDeque::new);
     private static final Selection STOCK = new Selection(Set.of(), -1);
     private static final Call STOCK_CALL = new Call(STOCK, "");
-    private static String executionOwner() { return PropUtils.getProp("debug.hyperceiler.home_cards_owner", ""); }
+    private static String executionOwner() { return PropUtils.getProp("debug.hypermax.home_cards_owner", ""); }
     private volatile Selection selection;
     private volatile Context context;
     private volatile boolean closed;

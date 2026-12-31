@@ -1,7 +1,7 @@
 /*
   * This file is part of HyperMax.
 
-  * HyperCeiler is free software: you can redistribute it and/or modify
+  * HyperMax is free software: you can redistribute it and/or modify
   * it under the terms of the GNU Affero General Public License as
   * published by the Free Software Foundation, either version 3 of the
   * License.
@@ -538,7 +538,7 @@ internal class DockGlassClient(private val rendererBroker: DockGlassRendererBrok
         try {
             check(dispose(ticket)) { "Previous glass surface could not be detached" }
             if (rendererBroker.renderer() == null) {
-                // Wait for SystemUI to register; never start/protect the HyperCeiler process.
+                // Wait for SystemUI to register; never start/protect the HyperMax process.
                 deferForDependency(ticket)
                 return
             }
@@ -728,7 +728,7 @@ internal class DockGlassClient(private val rendererBroker: DockGlassRendererBrok
         }
     }
 
-    /** Verify HyperCeiler's own texture after its parent becomes visible again. */
+    /** Verify HyperMax's own texture after its parent becomes visible again. */
     fun resume(ticket: Ticket, allowFallback: Boolean = true,
         afterCommit: SurfaceControl.Transaction? = null, probeDelayMs: Long = 50L,
         force: Boolean = false) {

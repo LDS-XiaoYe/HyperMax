@@ -1,0 +1,130 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "fan.miuix",
+    "module": "popupwidget",
+    "version": "1.0.13.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.4.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "fan.miuix",
+          "module": "graphics",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "popupwidget-1.0.13.0.aar",
+          "url": "popupwidget-1.0.13.0.aar",
+          "size": 105443,
+          "sha512": "42cc50d7c3e87c0dd529628d7cd208fa12c1557156d470fd19796827b4f45da11128ecccf53649d8fd93ee4e3a255c97332c39972be82c092556ccd81594d7f8",
+          "sha256": "9e59c846e5ca9b81a9a4dd9c74d267ac1df0e7cf84f544000e482375f469b736",
+          "sha1": "c425efd5b641836673984d4b99b81abe26946aa0",
+          "md5": "721761ea39a40d1bc0d75840b8bae7bb"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "fan.miuix",
+          "module": "graphics",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "popupwidget-1.0.13.0.aar",
+          "url": "popupwidget-1.0.13.0.aar",
+          "size": 105443,
+          "sha512": "42cc50d7c3e87c0dd529628d7cd208fa12c1557156d470fd19796827b4f45da11128ecccf53649d8fd93ee4e3a255c97332c39972be82c092556ccd81594d7f8",
+          "sha256": "9e59c846e5ca9b81a9a4dd9c74d267ac1df0e7cf84f544000e482375f469b736",
+          "sha1": "c425efd5b641836673984d4b99b81abe26946aa0",
+          "md5": "721761ea39a40d1bc0d75840b8bae7bb"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "popupwidget-1.0.13.0-sources.jar",
+          "url": "popupwidget-1.0.13.0-sources.jar",
+          "size": 28611,
+          "sha512": "96b64cdb0dd11f7056b262af3affb90101007676aee21fd6e47418ab27948b6a0313721bc58dc904faebffbfbc7b2d2e03968d0a7a9c6dde23de73f40cadff19",
+          "sha256": "110af817b96a0cbae329cba2c505fec6f5e868e3a39fcd3a55a30f00120f279d",
+          "sha1": "8d3b020fa7da8045e5e9de1520d600b8f95c60e1",
+          "md5": "32dd5bb56d0b3ac6c1dca1e70d22da63"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseJavaDocPublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "javadoc",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "popupwidget-1.0.13.0-javadoc.jar",
+          "url": "popupwidget-1.0.13.0-javadoc.jar",
+          "size": 379487,
+          "sha512": "6834519bc4ed1bcd99367997186b88e991bee57c7dba43925d9417fe1f5344ca7e848713b5eda4c2b0ff6497a7df6f5f255e5a296a070054917e8aea8950fc89",
+          "sha256": "fadd0a9bf2c0cf19ed83fd75da1f91befd2d6b3a8cb7c7a0efc84006b825720f",
+          "sha1": "af273d444a3acc2ade7bfacb256b4a1aa207f3a5",
+          "md5": "f5b13f3cff0b3bf5b1b00c863ea8893a"
+        }
+      ]
+    }
+  ]
+}

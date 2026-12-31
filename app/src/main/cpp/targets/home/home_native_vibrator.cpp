@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 #include "home_native_vibrator.h"
 
-#if defined(__ANDROID__) && !defined(HYPERCEILER_HYOS_BACKEND)
+#if defined(__ANDROID__) && !defined(HYPERMAX_HYOS_BACKEND)
 #include "home_local_config_channel.h"
 #include "home_native_vibrator_contract.h"
 #include "home_recent_cards_live_image.h"
@@ -26,7 +26,7 @@ Binder service(nullptr,AIBinder_decStrong),token(nullptr,AIBinder_decStrong);
 enum class Backend {off,direct,cached,published};
 Backend backend() {
     char value[PROP_VALUE_MAX]{};
-    if(__system_property_get("debug.hyperceiler.home_haptic_backend",value)==0)
+    if(__system_property_get("debug.hypermax.home_haptic_backend",value)==0)
         return home_local_config::requested()?Backend::published:Backend::off;
     if(std::strcmp(value,"launcher")==0)return Backend::direct;
     if(std::strcmp(value,"launcher-cached")==0)return Backend::cached;
@@ -39,7 +39,7 @@ const AIBinder_Class* binder_class(const char* descriptor) {
 }
 bool policy_probe_selected() {
     char value[PROP_VALUE_MAX]{};
-    return __system_property_get("debug.hyperceiler.home_haptic_policy_probe",value)>0
+    return __system_property_get("debug.hypermax.home_haptic_policy_probe",value)>0
         &&std::strcmp(value,"1")==0;
 }
 std::pair<int,int> read_policy(uint64_t codes) {

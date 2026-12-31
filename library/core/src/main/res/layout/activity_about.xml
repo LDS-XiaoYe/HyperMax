@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?><!--
   ~ This file is part of HyperMax.
   ~
-  ~ HyperCeiler is free software: you can redistribute it and/or modify
+  ~ HyperMax is free software: you can redistribute it and/or modify
   ~ it under the terms of the GNU Affero General Public License as
   ~ published by the Free Software Foundation, either version 3 of the
   ~ License.
@@ -26,7 +26,7 @@
     android:paddingVertical="30dp">
 
     <ImageView
-        android:background="@drawable/ic_hyperceiler_settings_v140"
+        android:background="@drawable/ic_hypermax_settings_v140"
         android:layout_width="100dp"
         android:layout_height="100dp" />
 

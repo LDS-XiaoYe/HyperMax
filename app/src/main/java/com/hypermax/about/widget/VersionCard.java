@@ -327,7 +327,7 @@ public class VersionCard extends FrameLayout implements View.OnClickListener {
                     NotificationManager notificationManager = getSystemService(getContext(), NotificationManager.class);
                     int notificationId = "logo_channel_id".hashCode();
                     NotificationCompat.Builder builder = new NotificationCompat.Builder(getContext(), "logo_channel_id")
-                        .setSmallIcon(R.drawable.ic_hyperceiler)
+                        .setSmallIcon(R.drawable.ic_hypermax)
                         .setContentTitle(getResources().getString(R.string.logo_egg_NotificationName))
                         .setContentText(msg)
                         .setPriority(NotificationCompat.PRIORITY_DEFAULT)

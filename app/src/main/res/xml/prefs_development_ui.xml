@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?><!--
   ~ This file is part of HyperMax.
   ~
-  ~ HyperCeiler is free software: you can redistribute it and/or modify
+  ~ HyperMax is free software: you can redistribute it and/or modify
   ~ it under the terms of the GNU Affero General Public License as
   ~ published by the Free Software Foundation, either version 3 of the
   ~ License.
@@ -45,7 +45,7 @@
 
     <PreferenceCategory android:title="PreferenceCategory">
         <com.hypermax.prefs.PreferenceHeader
-            android:icon="@drawable/ic_hyperceiler_settings_v140"
+            android:icon="@drawable/ic_hypermax_settings_v140"
             android:title="PreferenceHeader" />
 
         <SeekBarPreference

@@ -2,7 +2,7 @@
 <!--
   ~ This file is part of HyperMax.
   ~
-  ~ HyperCeiler is free software: you can redistribute it and/or modify
+  ~ HyperMax is free software: you can redistribute it and/or modify
   ~ it under the terms of the GNU Affero General Public License as
   ~ published by the Free Software Foundation, either version 3 of the
   ~ License.
@@ -22,7 +22,7 @@
         <item
             android:id="@+id/quick_restart"
             android:icon="@drawable/ic_reboot_small"
-            android:title="@string/hyperceiler_restart_quick"
+            android:title="@string/hypermax_restart_quick"
             android:showAsAction="always" />
     </group>
 </menu>

@@ -1,7 +1,7 @@
 /*
  * This file is part of HyperMax.
 
- * HyperCeiler is free software: you can redistribute it and/or modify
+ * HyperMax is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as
  * published by the Free Software Foundation, either version 3 of the
  * License.
@@ -39,7 +39,7 @@ public class RestartAlertDialog extends AlertDialog {
 
     public RestartAlertDialog(Context context) {
         super(context);
-        setTitle(R.string.hyperceiler_restart_quick);
+        setTitle(R.string.hypermax_restart_quick);
         setView(createMultipleChoiceView(context));
     }
 

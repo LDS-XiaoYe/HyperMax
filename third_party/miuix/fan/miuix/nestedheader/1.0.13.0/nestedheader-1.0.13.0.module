@@ -1,0 +1,130 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "fan.miuix",
+    "module": "nestedheader",
+    "version": "1.0.13.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.4.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "fan.miuix",
+          "module": "cardview",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "nestedheader-1.0.13.0.aar",
+          "url": "nestedheader-1.0.13.0.aar",
+          "size": 38993,
+          "sha512": "01180e1d5abfca293a92a084ccda2632e7a9b76569aa8887b08b21cd5c96f196ef4427d5489cb574fa937a7d9f76ea6a7f22a57c7121e9e946af7acdd6ddb8a6",
+          "sha256": "b4f05f86c3794dad94eb4d7f515794353ec2b282ba8f5797dba3dc4773526836",
+          "sha1": "fa22e4e3b00a37af17a344023d4d2dfd7ba251dd",
+          "md5": "f41a5a7bdabcdc41d57a7ff9c747d6dd"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "fan.miuix",
+          "module": "cardview",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "nestedheader-1.0.13.0.aar",
+          "url": "nestedheader-1.0.13.0.aar",
+          "size": 38993,
+          "sha512": "01180e1d5abfca293a92a084ccda2632e7a9b76569aa8887b08b21cd5c96f196ef4427d5489cb574fa937a7d9f76ea6a7f22a57c7121e9e946af7acdd6ddb8a6",
+          "sha256": "b4f05f86c3794dad94eb4d7f515794353ec2b282ba8f5797dba3dc4773526836",
+          "sha1": "fa22e4e3b00a37af17a344023d4d2dfd7ba251dd",
+          "md5": "f41a5a7bdabcdc41d57a7ff9c747d6dd"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "nestedheader-1.0.13.0-sources.jar",
+          "url": "nestedheader-1.0.13.0-sources.jar",
+          "size": 13230,
+          "sha512": "8e8c8c2cfbb5111ad318387cd4041b3ed65af675cf6e00f31a32f55a4d5c91555ecc53bd6bce83d016288950bf4b2cc1974d7d975fc22b3abd0ce67cb42b0cb0",
+          "sha256": "33993a885ac54fd3a169d43bb8c08f62884f78891f1c36f7e516947ed8661ec8",
+          "sha1": "d8e24438f55b27a8989bb77146ff15a2fc933134",
+          "md5": "3952a89831fb8f6bd2877714582a055e"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseJavaDocPublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "javadoc",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "nestedheader-1.0.13.0-javadoc.jar",
+          "url": "nestedheader-1.0.13.0-javadoc.jar",
+          "size": 345936,
+          "sha512": "df42595cdb76bc3c7bb4a047054874ed331b2fcfe5e2f4923c9e5766af744a321ea6a111938c0707c5cb1156383359bce52936a42d3e4f6faf8dfffc379f5b5a",
+          "sha256": "c2bc3ea4758356e1d95a24e3ac788c1ff5b5a8429c974bb4779d697af8ea7e6d",
+          "sha1": "696a7f3d0d0d19e7905e06aa738ef4eb36b1ea37",
+          "md5": "9dbb76f579d47b9228016a3b63b9e636"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,123 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "fan.miuix",
+    "module": "stretchablewidget",
+    "version": "1.0.13.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.4.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "stretchablewidget-1.0.13.0.aar",
+          "url": "stretchablewidget-1.0.13.0.aar",
+          "size": 16540,
+          "sha512": "08018fbd5ee1ce87afeefdccb3ac1b59a88f9cbbd0ad6a4b560b8d357dfa0161adad9b92a5e55e5df2ce8b509e4e9d8a44893ef9360c7fb0e7078868f552af17",
+          "sha256": "d542bfb32fdd29820944beae58e130568963ca543b15c12c1a7bdb547043c0bf",
+          "sha1": "22923f68069a819f3610f7c0ad459dc3fde58027",
+          "md5": "171737e539649ce20f53098aa41b0b68"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "fan.miuix",
+          "module": "animation",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "stretchablewidget-1.0.13.0.aar",
+          "url": "stretchablewidget-1.0.13.0.aar",
+          "size": 16540,
+          "sha512": "08018fbd5ee1ce87afeefdccb3ac1b59a88f9cbbd0ad6a4b560b8d357dfa0161adad9b92a5e55e5df2ce8b509e4e9d8a44893ef9360c7fb0e7078868f552af17",
+          "sha256": "d542bfb32fdd29820944beae58e130568963ca543b15c12c1a7bdb547043c0bf",
+          "sha1": "22923f68069a819f3610f7c0ad459dc3fde58027",
+          "md5": "171737e539649ce20f53098aa41b0b68"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "stretchablewidget-1.0.13.0-sources.jar",
+          "url": "stretchablewidget-1.0.13.0-sources.jar",
+          "size": 3452,
+          "sha512": "5f1ad888e3a2f6bfcae606430168c23109db4c937a54d0832e6f5b90a3b0c5d8fd038f1a8016e27ae3ca96719a54a531318a3e985c44af12209c5dfbfd2ce328",
+          "sha256": "26fee2a964dd284d1abc70ca5cc10a631f5ca2562c5bd21fe92603f2a44d5266",
+          "sha1": "4493105ac1a9d137b24f5825856fab5ebaae08e3",
+          "md5": "9399a4d98d4e6cd8ac7c58d55580f27d"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseJavaDocPublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "javadoc",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "stretchablewidget-1.0.13.0-javadoc.jar",
+          "url": "stretchablewidget-1.0.13.0-javadoc.jar",
+          "size": 339115,
+          "sha512": "a9449d86de43311edc094058cf8250dfe01bf45749c7dece6c804c908bde07984bc06ccd1c794b037bd638571a9baf8575258d1e4465799ad7ea82e38fe8a5ab",
+          "sha256": "7597b29d18c8a51538b1e8b9bdcea7dceb144ae35438216216358388c0ddf2b0",
+          "sha1": "2d6224fa22f06cd98ec6f9e7287d16cd32702dcd",
+          "md5": "5c33f3db5a04b15e6b3f2958c474429a"
+        }
+      ]
+    }
+  ]
+}

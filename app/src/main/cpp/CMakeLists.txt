@@ -10,7 +10,7 @@ project(HyperMaxNative LANGUAGES CXX)
 add_library(HyperMaxNative SHARED
     nativehook/native_log.cpp
     nativehook/safe_mode.cpp
-    targets/home/hyperceiler_home.cpp)
+    targets/home/hypermax_home.cpp)
 
 # The Dart-side trampolines are hand-written: they follow the Dart AOT register
 # rules (x15 stack, x16/x17 scratch) rather than AAPCS, so the layout feature needs
@@ -46,19 +46,19 @@ target_sources(HyperMaxNative PRIVATE targets/home/home_layout_config.cpp
 # their own headers; the resolver locates every site from the image's own symbol table or
 # from a signature that must match exactly once, so nothing here carries a fixed address.
 enable_language(C)
-set(HYPERCEILER_TWEAKS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/targets/home/tweaks)
+set(HYPERMAX_TWEAKS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/targets/home/tweaks)
 target_sources(HyperMaxNative PRIVATE
-    ${HYPERCEILER_TWEAKS_DIR}/entry.cpp
-    ${HYPERCEILER_TWEAKS_DIR}/blob.cpp
-    ${HYPERCEILER_TWEAKS_DIR}/image.cpp
-    ${HYPERCEILER_TWEAKS_DIR}/scanner.cpp
-    ${HYPERCEILER_TWEAKS_DIR}/symtab.cpp
-    ${HYPERCEILER_TWEAKS_DIR}/ht_plan.cpp
-    ${HYPERCEILER_TWEAKS_DIR}/htcache.cpp
-    ${HYPERCEILER_TWEAKS_DIR}/xz/xz_crc32.c
-    ${HYPERCEILER_TWEAKS_DIR}/xz/xz_crc64.c
-    ${HYPERCEILER_TWEAKS_DIR}/xz/xz_dec_lzma2.c
-    ${HYPERCEILER_TWEAKS_DIR}/xz/xz_dec_stream.c)
+    ${HYPERMAX_TWEAKS_DIR}/entry.cpp
+    ${HYPERMAX_TWEAKS_DIR}/blob.cpp
+    ${HYPERMAX_TWEAKS_DIR}/image.cpp
+    ${HYPERMAX_TWEAKS_DIR}/scanner.cpp
+    ${HYPERMAX_TWEAKS_DIR}/symtab.cpp
+    ${HYPERMAX_TWEAKS_DIR}/ht_plan.cpp
+    ${HYPERMAX_TWEAKS_DIR}/htcache.cpp
+    ${HYPERMAX_TWEAKS_DIR}/xz/xz_crc32.c
+    ${HYPERMAX_TWEAKS_DIR}/xz/xz_crc64.c
+    ${HYPERMAX_TWEAKS_DIR}/xz/xz_dec_lzma2.c
+    ${HYPERMAX_TWEAKS_DIR}/xz/xz_dec_stream.c)
 # Third-party sources are held to the project's warning level only as far as they compile:
 # their style is not this repository's to fix, and -Werror would otherwise block the build.
 #
@@ -69,19 +69,19 @@ target_sources(HyperMaxNative PRIVATE
 # and trapped the launcher (SIGTRAP/BRKPT at entry.cpp:721, four deaths in three seconds, and the
 # desktop then entered its own safe mode). Re-enable that class by name so this exemption stays about
 # third-party style and never about correctness.
-file(GLOB HYPERCEILER_TWEAKS_SOURCES
-    ${HYPERCEILER_TWEAKS_DIR}/*.cpp ${HYPERCEILER_TWEAKS_DIR}/xz/*.c)
-set_source_files_properties(${HYPERCEILER_TWEAKS_SOURCES} PROPERTIES
+file(GLOB HYPERMAX_TWEAKS_SOURCES
+    ${HYPERMAX_TWEAKS_DIR}/*.cpp ${HYPERMAX_TWEAKS_DIR}/xz/*.c)
+set_source_files_properties(${HYPERMAX_TWEAKS_SOURCES} PROPERTIES
     COMPILE_OPTIONS "-Wno-everything;-Wnon-pod-varargs;-Wformat;-Werror=format-security")
 
-option(HYPERCEILER_DOCK_NATIVE_MOTION "Dynamically resolve OS4 native recents animation" ON)
-if(HYPERCEILER_DOCK_NATIVE_MOTION)
+option(HYPERMAX_DOCK_NATIVE_MOTION "Dynamically resolve OS4 native recents animation" ON)
+if(HYPERMAX_DOCK_NATIVE_MOTION)
     target_sources(HyperMaxNative PRIVATE
         targets/home/dock_native_hooks.cpp
         targets/home/home_recent_statusbar.cpp
         targets/home/dock_native_motion.cpp
         targets/home/dock_native_motion_arm64.S)
-    target_compile_definitions(HyperMaxNative PRIVATE HYPERCEILER_DOCK_NATIVE_MOTION=1)
+    target_compile_definitions(HyperMaxNative PRIVATE HYPERMAX_DOCK_NATIVE_MOTION=1)
 endif()
 
 target_compile_definitions(HyperMaxNative PRIVATE HYPERMAX_PACKAGE_ID="${HYPERMAX_PACKAGE_ID}")

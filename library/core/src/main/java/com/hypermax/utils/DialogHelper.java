@@ -1,7 +1,7 @@
 /*
  * This file is part of HyperMax.
 
- * HyperCeiler is free software: you can redistribute it and/or modify
+ * HyperMax is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as
  * published by the Free Software Foundation, either version 3 of the
  * License.
@@ -186,7 +186,7 @@ public class DialogHelper {
         String[] names = context.getResources().getStringArray(R.array.restart_apps_name_hyperos);
         String[] packages = context.getResources().getStringArray(R.array.restart_apps_packagename);
         if (names.length == packages.length && GlassPopupBridge.showDialog(context,
-            context.getString(R.string.hyperceiler_restart_quick), null, names, true,
+            context.getString(R.string.hypermax_restart_quick), null, names, true,
             context.getString(R.string.soft_reboot), indices -> {
                 String[] targets = new String[indices.length];
                 for (int i = 0; i < indices.length; i++) targets[i] = packages[indices[i]];
@@ -222,10 +222,10 @@ public class DialogHelper {
     private static void showRestartActions(Activity activity, int first, int second, Runnable onFirst, Runnable onSecond) {
         String[] choices = {activity.getString(first), activity.getString(second)};
         Runnable[] actions = {onFirst, onSecond};
-        if (GlassPopupBridge.showDialog(activity, activity.getString(R.string.hyperceiler_restart_quick),
+        if (GlassPopupBridge.showDialog(activity, activity.getString(R.string.hypermax_restart_quick),
             null, choices, false, "", indices -> actions[indices[0]].run())) return;
         new AlertDialog.Builder(activity)
-            .setTitle(R.string.hyperceiler_restart_quick)
+            .setTitle(R.string.hypermax_restart_quick)
             .setItems(choices, (dialog, which) -> actions[which].run())
             .setNegativeButton(android.R.string.cancel, null)
             .show();

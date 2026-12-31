@@ -13,7 +13,7 @@
 # --- AndroidX ---
 -keep class androidx.preference.** { *; }
 
-# --- HyperCeiler ---
+# --- HyperMax ---
 -keep class com.hypermax.hooker.** { *; }
 -keep class com.hypermax.sub.** { *; }
 -keep class com.hypermax.holiday.** { *; }

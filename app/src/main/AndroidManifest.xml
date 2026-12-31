@@ -2,7 +2,7 @@
 <!--
   ~ This file is part of HyperMax.
   ~
-  ~ HyperCeiler is free software: you can redistribute it and/or modify
+  ~ HyperMax is free software: you can redistribute it and/or modify
   ~ it under the terms of the GNU Affero General Public License as
   ~ published by the Free Software Foundation, either version 3 of the
   ~ License.
@@ -228,7 +228,7 @@
             android:exported="true"
             android:permission="${settingsPrefix}.permission.APP_CRASH">
             <intent-filter>
-                <action android:name="hyperceiler.intent.action.APP_CRASH" />
+                <action android:name="hypermax.intent.action.APP_CRASH" />
             </intent-filter>
         </receiver>
 
