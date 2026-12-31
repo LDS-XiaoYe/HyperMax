@@ -22,6 +22,7 @@ import com.hchen.database.HookBase;
 import com.hypermax.common.utils.PrefsBridge;
 import com.hypermax.libhook.appbase.systemframework.GlobalActionBootstrap;
 import com.hypermax.libhook.appbase.systemframework.TelemetryTransport;
+import com.hypermax.libhook.appbase.systemframework.UmmsVmStat;
 import com.hypermax.libhook.appbase.systemframework.ModulePackageTrust;
 import com.hypermax.libhook.base.BaseLoad;
 
@@ -40,6 +41,7 @@ public class SystemFrameworkB extends BaseLoad {
     @Override
     public void onPackageLoaded() {
         initHook(new TelemetryTransport(), true);
+        initHook(new UmmsVmStat(), PrefsBridge.getBoolean("system_framework_umms_vmstat"));
         initHook(new com.hypermax.libhook.rules.home.dock.HomeUnlockTransitionOS4(), true);
         // HYOS/Flutter launcher has no Java Activity entry. WMS owns its backdrop instead.
         initHook(new com.hypermax.libhook.rules.home.dock.HomeDockWindow(), true);
