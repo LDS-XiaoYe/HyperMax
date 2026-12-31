@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
-package com.sevtinge.hyperceiler.tests.dock;
+package com.hypermax.tests.dock;
 
-import com.sevtinge.hyperceiler.libhook.rules.home.dock.DockRotationPolicy;
+import com.hypermax.libhook.rules.home.dock.DockRotationPolicy;
 
 /**
  * Regression checks for the rotation gate that suspends wallpaper sampling.

@@ -2,7 +2,7 @@
 <!--
   ~ This file is part of HyperMax.
   ~
-  ~ HyperCeiler is free software: you can redistribute it and/or modify
+  ~ HyperMax is free software: you can redistribute it and/or modify
   ~ it under the terms of the GNU Affero General Public License as
   ~ published by the Free Software Foundation, either version 3 of the
   ~ License.
@@ -61,7 +61,7 @@
     <string name="new_cta_app_all_purpose_title">Welcome to HyperMax! This app relies on the Xposed framework to run. You can use this app to hijack and modify other supported apps to enhance the system. During usage, in order to provide you with more functions, we may apply for root permissions from you. You can manage it at any time by going to your root manager.\nBy continuing to use HyperMax, you agree to our <annotation key="protocol">User Agreement</annotation> and <annotation key="privacy">Privacy Policy</annotation>.</string>
     <string name="new_cta_app_all_purpose_agree">Agree &amp; Continue</string>
     <string name="new_cta_app_all_purpose_reject">Reject &amp; Exit</string>
-    <!--HyperCeiler Settings/About Page-->
+    <!--HyperMax Settings/About Page-->
     <string name="language">English</string>
     <string name="translator">HyperMax Official</string>
     <string name="translator_url">https://github.com/ReChronoRain</string>
@@ -78,7 +78,7 @@
     <string name="about_device_info_device">Device</string>
     <string name="about_device_info_android">Android version</string>
     <string name="about_device_info_os">OS version</string>
-    <string name="hyperceiler_notice">Pull down the status bar to display shortcut switches and system notifications</string>
+    <string name="hypermax_notice">Pull down the status bar to display shortcut switches and system notifications</string>
     <string name="debug_info">Cannot get debug info.</string>
     <string name="delete_all_dexkit_cache_desc">Are you sure you want to clear all DexKit cache?</string>
     <string name="delete_all_dexkit_cache_success">Successfully cleared all DexKit cache</string>

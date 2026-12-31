@@ -1,7 +1,7 @@
 /*
  * This file is part of HyperMax.
  *
- * HyperCeiler is free software: you can redistribute it and/or modify
+ * HyperMax is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as
  * published by the Free Software Foundation, either version 3 of the
  * License.
@@ -315,7 +315,7 @@ public final class HotReloadManager {
 
         // system_server 别名：LSPosed / 不同 framework 实现历史上对 system_server 的进程名
         // 写法不一致，常见的有 "system_server"（标准 Android 进程名）和 "system"
-        // （HyperCeiler / 部分 framework 内部约定）。两个互为别名。
+        // （HyperMax / 部分 framework 内部约定）。两个互为别名。
         // 注意 "android" 是 framework 自身的 manifest 包名，<b>不是</b> 进程名，不在此别名集合内。
         if (isSystemServerName(packageName) && isSystemServerName(processName)) {
             return true;

@@ -11,7 +11,7 @@
     <string name="miuix_appcompat_search_action_mode_cancel">取消</string>
     <string name="miuix_appcompat_search_input_description">搜索</string>
     <string name="miuix_appcompat_actionbar_immersion_button_more_description">更多</string>
-    <!--HyperCeiler Settings/About Page-->
+    <!--HyperMax Settings/About Page-->
     <string name="soft_reboot">重启</string>
     <string name="restart_app_desc">确定要立即重启%1$s吗？</string>
     <string name="tip">提示</string>
@@ -22,7 +22,7 @@
     <string name="pid_failed">目标应用未运行，不需要重启。</string>
     <string name="reboot_failed">重启失败，请检查是否为 HyperMax 授予了 Root/Su 权限</string>
     <string name="start_failed">启动 Activity 失败，请检查是否为 HyperMax 授予了 Root/Su 权限</string>
-    <!--HyperCeiler Tips-->
+    <!--HyperMax Tips-->
     <string name="warn">警告</string>
     <string name="module_title_1">基本信息</string>
     <string name="module_title_2">堆栈信息</string>
@@ -47,7 +47,7 @@
     <string name="error_build_time">构建时间</string>
     <string name="tip_default">Tip: 这里是默认 tip ~ 如果你能看见我，就说明 HyperMax 出现了问题，请及时且有效的反馈给开发者。</string>
     <string name="headtip_tip_auto_safe_mode">主动安全模式可以在部分应用多次崩溃时及时取消 hook 以确保安全。该功能需要 hook 作用域 \"系统框架\" 来运行，我们十分建议您勾选作用域 \"系统框架\" 以激活和运行主动安全模式。</string>
-    <string name="happy_birthday_hyperceiler">今天是 HyperMax 的生日！\n感谢与您岁月相伴之恩，愿来年再续前缘，共赴风雨，携手并进！</string>
+    <string name="happy_birthday_hypermax">今天是 HyperMax 的生日！\n感谢与您岁月相伴之恩，愿来年再续前缘，共赴风雨，携手并进！</string>
     <string name="headtip_tip_fuck_coolapk">历史上的今天：2022 年 7 月 14 日，绀漓发表重要讲话。</string>
     <string name="headtip_notice_dead_logger_errcode">当前设备 Log 服务异常，HyperMax 功能将被限制。\n请恢复 Log 服务，使其可以正常运行。\n错误代码: %1$s</string>
     <string name="headtip_notice_dead_logger">当前设备 Log 服务异常，HyperMax 功能将被限制。请恢复 Log 服务，使其可以正常运行。</string>

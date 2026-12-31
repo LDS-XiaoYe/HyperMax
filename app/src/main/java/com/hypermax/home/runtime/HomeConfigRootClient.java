@@ -35,7 +35,7 @@ public final class HomeConfigRootClient {
     private static Runnable retry;
     private static int failures;
     private static String lastFailure;
-    public static final String BACKEND_PROPERTY = "debug.hyperceiler.home_config_backend";
+    public static final String BACKEND_PROPERTY = "debug.hypermax.home_config_backend";
     private HomeConfigRootClient() { }
 
     public static void start(Context context) {

@@ -1,4 +1,4 @@
-package com.sevtinge.hyperceiler.libhook.utils.api;
+package com.hypermax.libhook.utils.api;
 
 import android.content.Context;
 

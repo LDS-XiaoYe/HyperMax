@@ -13,10 +13,10 @@ object EggHelper {
     fun focusBuild(string: String, context: Context): Bundle {
 
         val icon =
-            Icon.createWithResource(context, R.drawable.ic_hyperceiler)
+            Icon.createWithResource(context, R.drawable.ic_hypermax)
                 .apply { setTint(Color.WHITE) }
         val darkIcon =
-            Icon.createWithResource(context, R.drawable.ic_hyperceiler)
+            Icon.createWithResource(context, R.drawable.ic_hypermax)
                 .apply { setTint(Color.BLACK) }
         val baseinfo = FocusApi.baseinfo(basetype = 1, title = string)
 

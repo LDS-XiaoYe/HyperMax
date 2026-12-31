@@ -152,8 +152,8 @@ public class HomePageBannerManager {
         if (isBirthday()) {
             banners.add(createModuleTipBanner(
                 "happy_birthday",
-                context.getString(com.hypermax.core.R.string.happy_birthday_hyperceiler),
-                com.hypermax.core.R.drawable.ic_hyperceiler_cartoon,
+                context.getString(com.hypermax.core.R.string.happy_birthday_hypermax),
+                com.hypermax.core.R.drawable.ic_hypermax_cartoon,
                 null));
         }
     }
@@ -228,8 +228,8 @@ public class HomePageBannerManager {
     private static BannerBean createModuleTipBanner(String id, String summary, int iconRes, String actionOrUrl) {
         return applyStyle(
             createBanner(id, null, summary, iconRes, actionOrUrl),
-            com.hypermax.core.R.color.headtip_hyperceiler_text_color,
-            com.hypermax.core.R.drawable.headtip_hyperceiler_background
+            com.hypermax.core.R.color.headtip_hypermax_text_color,
+            com.hypermax.core.R.drawable.headtip_hypermax_background
         );
     }
 

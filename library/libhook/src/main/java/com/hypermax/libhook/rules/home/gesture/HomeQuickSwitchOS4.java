@@ -30,7 +30,7 @@ public final class HomeQuickSwitchOS4 {
     static boolean synchronous(int flags) { return (flags & android.os.IBinder.FLAG_ONEWAY) == 0; }
 
     private static void diagnostic(String text) {
-        if (android.os.SystemProperties.getBoolean("debug.hyperceiler.gesture_probe", false))
+        if (android.os.SystemProperties.getBoolean("debug.hypermax.gesture_probe", false))
             com.hypermax.common.log.ModuleLog.i("HyperMax.HomeGesture", text);
     }
 

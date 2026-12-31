@@ -1,7 +1,7 @@
 /*
   * This file is part of HyperMax.
 
-  * HyperCeiler is free software: you can redistribute it and/or modify
+  * HyperMax is free software: you can redistribute it and/or modify
   * it under the terms of the GNU Affero General Public License as
   * published by the Free Software Foundation, either version 3 of the
   * License.
@@ -1255,9 +1255,9 @@ class HomeDockWindow : BaseHook() {
                 layer = null
             }
             if (layer == null) {
-                val effect = Surfaces.buildLayer("HyperCeiler Dock blur", parent, false)
+                val effect = Surfaces.buildLayer("HyperMax Dock blur", parent, false)
                 var tint: Any? = null
-                try { tint = Surfaces.buildLayer("HyperCeiler Dock tint", effect, true) }
+                try { tint = Surfaces.buildLayer("HyperMax Dock tint", effect, true) }
                 finally { if (tint == null) Surfaces.destroySurface(effect) }
                 layer = Layer(parent, effect, tint)
                 layer.reveal.setStyle(settings.revealStyle)

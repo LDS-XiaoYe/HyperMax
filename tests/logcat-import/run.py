@@ -6,14 +6,14 @@ import subprocess
 import tempfile
 
 root = Path(__file__).resolve().parents[2]
-parser = root / 'app/src/main/java/com/sevtinge/hyperceiler/log/LogcatParser.java'
+parser = root / 'app/src/main/java/com/hypermax/log/LogcatParser.java'
 with tempfile.TemporaryDirectory(prefix='hc-logcat-test-') as temp:
     subprocess.run(['javac', '-d', temp, str(parser), str(Path(__file__).with_name('LogcatParserTest.java'))], check=True)
-    subprocess.run(['java', '-ea', '-cp', temp, 'com.sevtinge.hyperceiler.log.LogcatParserTest'], check=True)
+    subprocess.run(['java', '-ea', '-cp', temp, 'com.hypermax.log.LogcatParserTest'], check=True)
 
 # Execute the actual DAO SQL to ensure a LSPosed refresh does not erase imported logs
 # and the existing current-log export includes both sources without schema migration.
-dao = (root / 'app/src/main/java/com/sevtinge/hyperceiler/log/db/LogDao.java').read_text()
+dao = (root / 'app/src/main/java/com/hypermax/log/db/LogDao.java').read_text()
 queries = {name: ''.join(re.findall(r'"([^"\n]*)"', query))
            for query, name in re.findall(r'@Query\((.*?)\)\s*(?:List<LogEntry>|LogEntry|void)\s+(\w+)\(', dao, re.S)}
 db = sqlite3.connect(':memory:')

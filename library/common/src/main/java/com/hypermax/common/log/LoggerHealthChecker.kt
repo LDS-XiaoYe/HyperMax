@@ -1,7 +1,7 @@
 /*
  * This file is part of HyperMax.
  *
- * HyperCeiler is free software: you can redistribute it and/or modify
+ * HyperMax is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as
  * published by the Free Software Foundation, either version 3 of the
  * License.
@@ -48,7 +48,7 @@ object LoggerHealthChecker {
     @Volatile
     var localLogBaseDir: File? = null
 
-    private const val TAG = "HyperCeilerLogManager"
+    private const val TAG = "HyperMaxLogManager"
 
     const val ALIVE_THRESHOLD = 75
 

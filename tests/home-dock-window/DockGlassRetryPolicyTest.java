@@ -1,6 +1,6 @@
-package com.sevtinge.hyperceiler.tests.dock;
+package com.hypermax.tests.dock;
 
-import com.sevtinge.hyperceiler.libhook.rules.home.dock.DockGlassRetryPolicy;
+import com.hypermax.libhook.rules.home.dock.DockGlassRetryPolicy;
 
 public final class DockGlassRetryPolicyTest {
     private static void check(boolean condition, String message) {

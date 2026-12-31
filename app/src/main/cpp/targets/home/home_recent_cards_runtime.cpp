@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 #include "home_recent_cards_runtime.h"
-#if defined(__ANDROID__) && !defined(HYPERCEILER_HYOS_BACKEND)
+#if defined(__ANDROID__) && !defined(HYPERMAX_HYOS_BACKEND)
 #include "home_recent_cards_live_image.h"
 #include "home_recent_cards_reply.h"
 #include "home_recent_cards_listeners.h"
@@ -19,7 +19,7 @@ using home_layout::cards::Snapshot;
 using Query=sdk::Reply(*)(void*,int32_t,int32_t,int32_t);
 using NewBinder=AIBinder*(*)(const AIBinder_Class*,void*);
 constexpr char kTag[]="HyperMax.HomeLayout";
-constexpr char kOwner[]="debug.hyperceiler.home_cards_owner";
+constexpr char kOwner[]="debug.hypermax.home_cards_owner";
 struct Owner {
     std::array<char,PROP_VALUE_MAX> text{};
     bool native()const{return std::string_view(text.data()).starts_with("native:");}

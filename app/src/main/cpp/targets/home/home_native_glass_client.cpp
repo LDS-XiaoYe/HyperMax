@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 #include "home_native_glass_client.h"
-#if defined(__ANDROID__) && !defined(HYPERCEILER_HYOS_BACKEND)
+#if defined(__ANDROID__) && !defined(HYPERMAX_HYOS_BACKEND)
 #include "home_native_unlock_bundle.h"
 #endif
-#if defined(__ANDROID__) && !defined(HYPERCEILER_HYOS_BACKEND)
+#if defined(__ANDROID__) && !defined(HYPERMAX_HYOS_BACKEND)
 #include "home_native_binder_contract.h"
 #include "home_native_integer_contract.h"
 #include "home_native_parcel_contract.h"

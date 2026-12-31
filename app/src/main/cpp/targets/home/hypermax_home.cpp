@@ -22,13 +22,13 @@
 #include <cstring>
 #include <string_view>
 #include "native_home_entry.h"
-#ifdef HYPERCEILER_HYOS_BACKEND
+#ifdef HYPERMAX_HYOS_BACKEND
 #include "targets/hyos/hyos_control.h"
 #include "home_report_hooks.h"
 #endif
 
 // Runtime-discovered HyperOS 4 launcher layout targets (see home_layout_resolver.h). Gated on
-// debug.hyperceiler.home_layout_resolve so a release build stays silent.
+// debug.hypermax.home_layout_resolve so a release build stays silent.
 void resolve_home_layout_targets();
 void start_home_layout_hooks(const char *site, int (*hook)(void *, void *, void **),
     int (*unhook)(void *));
@@ -40,7 +40,7 @@ void prime_home_layout_first_render(int (*hook)(void *, void *, void **),int (*u
 
 void notify_home_layout_library_loaded();
 void notify_home_back_launcher_loaded();
-#ifndef HYPERCEILER_HYOS_BACKEND
+#ifndef HYPERMAX_HYOS_BACKEND
 void publish_home_back_preferences(int height, int width);
 #endif
 void home_layout_set_desktop_title_size(int sp);
@@ -54,7 +54,7 @@ void HomeLayoutEngineOnLibraryLoaded(const char *name);
 void HomeLayoutEnginePrepareForLauncherChild();
 }
 
-#ifdef HYPERCEILER_DOCK_NATIVE_MOTION
+#ifdef HYPERMAX_DOCK_NATIVE_MOTION
 void start_dock_native_motion(int (*hook)(void *, void *, void **), int (*unhook)(void *));
 void set_dock_motion_feature_enabled(bool enabled);
 void set_dock_motion_feature_enabled_quiet(bool enabled);
@@ -63,7 +63,7 @@ uint32_t dock_native_motion_state();
 
 namespace {
 
-constexpr char kLogTag[] = "HyperCeilerHomeNative";
+constexpr char kLogTag[] = "HyperMaxHomeNative";
 
 using HookFunction = int (*)(void *function, void *replacement, void **backup);
 using UnhookFunction = int (*)(void *function);
@@ -74,7 +74,7 @@ using NativeApiEntries = home_native::ApiEntries;
 HookFunction g_hook_function = nullptr;
 UnhookFunction g_unhook_function = nullptr;
 std::atomic_bool g_property_hook_installed = false;
-#ifndef HYPERCEILER_HYOS_BACKEND
+#ifndef HYPERMAX_HYOS_BACKEND
 std::atomic_bool g_process_name_hook_installed = false;
 #endif
 std::atomic_bool g_high_device_level = false;
@@ -84,19 +84,19 @@ std::atomic_bool g_configured = false;
 home_layout::LauncherProcessIdentity g_launcher_identity;
 // 0=not specialized yet, 1=launcher, 2=another app. The spawner's zero state is
 // inherited independently by every child.
-#ifndef HYPERCEILER_HYOS_BACKEND
+#ifndef HYPERMAX_HYOS_BACKEND
 std::atomic_int g_process_kind = 0;
 #endif
 
 using SystemPropertyGet = int (*)(const char *name, char *value);
 SystemPropertyGet g_original_system_property_get = nullptr;
 using SetProcessName = void (*)(const char *name);
-#ifndef HYPERCEILER_HYOS_BACKEND
+#ifndef HYPERMAX_HYOS_BACKEND
 SetProcessName g_original_setprogname = nullptr;
 #endif
 
 bool is_launcher_process() {
-#ifndef HYPERCEILER_HYOS_BACKEND
+#ifndef HYPERMAX_HYOS_BACKEND
     const bool cache_safe=g_process_name_hook_installed.load(std::memory_order_acquire);
 #else
     constexpr bool cache_safe=false;
@@ -111,10 +111,10 @@ bool is_launcher_process() {
 
 bool native_installation_blocked();
 
-#ifndef HYPERCEILER_HYOS_BACKEND
+#ifndef HYPERMAX_HYOS_BACKEND
 void start_motion_after_specialization() {
     if (native_installation_blocked()) return;
-#ifdef HYPERCEILER_DOCK_NATIVE_MOTION
+#ifdef HYPERMAX_DOCK_NATIVE_MOTION
     const int kind = g_process_kind.load(std::memory_order_acquire);
     // A launcher child re-asserts the start on every later signal. setprogname can run
     // before the hook API is published, and a start that failed at that moment is
@@ -179,7 +179,7 @@ int copy_property_value(char *destination, std::string_view value) {
 int hooked_system_property_get(const char *name, char *value) {
     if (native_installation_blocked()) return g_original_system_property_get == nullptr
         ? 0 : g_original_system_property_get(name, value);
-#ifndef HYPERCEILER_HYOS_BACKEND
+#ifndef HYPERMAX_HYOS_BACKEND
     // Impeller/gralloc also read properties on raster/background threads. Even
     // a single cold fallback can read maps/APKs, allocate or install a backend
     // there while the platform thread waits for a surface. Only the platform
@@ -206,11 +206,11 @@ int hooked_system_property_get(const char *name, char *value) {
 #endif
     // A stalled Binder poll must not keep an old affirmative preference alive.
     // Check the local lease at the read site; this never talks to Binder.
-#ifdef HYPERCEILER_HYOS_BACKEND
+#ifdef HYPERMAX_HYOS_BACKEND
     const bool managed = hyos_control::active();
     const bool high_models = managed ? hyos_control::feature_enabled(hyos_control::kHighModels)
                                     : g_high_device_level.load(std::memory_order_relaxed);
-    const bool disable_prestart = hyperceiler_home_prestart_disabled();
+    const bool disable_prestart = hypermax_home_prestart_disabled();
     const bool soft_glass = managed ? hyos_control::feature_enabled(hyos_control::kSoftGlass)
                                    : g_soft_glass.load(std::memory_order_relaxed);
 #else
@@ -245,7 +245,7 @@ int hooked_system_property_get(const char *name, char *value) {
         ? g_original_system_property_get(name, value) : 0;
 }
 
-#ifndef HYPERCEILER_HYOS_BACKEND
+#ifndef HYPERMAX_HYOS_BACKEND
 void hooked_setprogname(const char *name) {
     if (native_installation_blocked()) {
         if (g_original_setprogname != nullptr) g_original_setprogname(name);
@@ -263,7 +263,7 @@ void hooked_setprogname(const char *name) {
             home_layout_engine::StartHomeLayoutEngine();
         }
     }
-#ifdef HYPERCEILER_DOCK_NATIVE_MOTION
+#ifdef HYPERMAX_DOCK_NATIVE_MOTION
     // hyos_spawner calls setprogname after fork and before the launcher enters
     // its native runtime. The hook is inherited by the child, so this is an
     // exact post-specialization signal and does not depend on a later property
@@ -317,7 +317,7 @@ void install_property_hook() {
 void on_library_loaded(const char *name, void *) {
     if (name == nullptr || native_installation_blocked()) return;
     const bool launcher = is_launcher_process();
-#ifdef HYPERCEILER_HYOS_BACKEND
+#ifdef HYPERMAX_HYOS_BACKEND
     // Loader notifications are drained by the control worker. The exact Dart
     // snapshot observer owns first layout; retain the property-hook fallback.
     if (launcher && is_library(name, "libapp_launcher.so")) {
@@ -355,7 +355,7 @@ void on_library_loaded(const char *name, void *) {
         home_layout_engine::StartHomeLayoutEngine();
     }
     if ((launcher || is_hyos_spawner_process()) && launcher_library) install_property_hook();
-#ifdef HYPERCEILER_DOCK_NATIVE_MOTION
+#ifdef HYPERMAX_DOCK_NATIVE_MOTION
     // HYOS can map libapp.so outside the ordinary linker callback path. Keep
     // the specialization and property-hook fallback on later library loads.
     if (launcher) {
@@ -371,7 +371,7 @@ jint native_status() {
     if (g_configured.load(std::memory_order_acquire)) status |= 1 << 0;
     if (g_hook_function != nullptr) status |= 1 << 1;
     if (g_unhook_function != nullptr) status |= 1 << 2;
-#ifdef HYPERCEILER_DOCK_NATIVE_MOTION
+#ifdef HYPERMAX_DOCK_NATIVE_MOTION
     const uint32_t motion = dock_native_motion_state();
     if ((motion & 1U) != 0) status |= 1 << 3;
     if ((motion & 2U) != 0) status |= 1 << 4;
@@ -384,9 +384,9 @@ jint native_status() {
 
 }  // namespace
 
-bool hyperceiler_home_prestart_disabled() {
+bool hypermax_home_prestart_disabled() {
     if (native_installation_blocked()) return false;
-#ifdef HYPERCEILER_HYOS_BACKEND
+#ifdef HYPERMAX_HYOS_BACKEND
     // Do not let a bootstrap JNI value revive an expired/disabled authorization.
     return hyos_control::feature_enabled(hyos_control::kDisablePrestart);
 #else
@@ -394,29 +394,29 @@ bool hyperceiler_home_prestart_disabled() {
 #endif
 }
 
-void hyperceiler_home_runtime_options(bool high_models, bool disable_prestart,
+void hypermax_home_runtime_options(bool high_models, bool disable_prestart,
                                      bool soft_glass, bool dock_enabled, bool hide_report) {
     if (native_installation_blocked()) return;
     g_high_device_level.store(high_models, std::memory_order_relaxed);
     g_disable_prestart.store(disable_prestart, std::memory_order_relaxed);
     g_soft_glass.store(soft_glass, std::memory_order_relaxed);
     g_configured.store(true, std::memory_order_release);
-#ifdef HYPERCEILER_DOCK_NATIVE_MOTION
+#ifdef HYPERMAX_DOCK_NATIVE_MOTION
     set_dock_motion_feature_enabled_quiet(dock_enabled);
 #else
     (void) dock_enabled;
 #endif
-#ifdef HYPERCEILER_HYOS_BACKEND
+#ifdef HYPERMAX_HYOS_BACKEND
     home_report::set_enabled(hide_report);
 #else
     (void) hide_report;
 #endif
 }
 
-#ifdef HYPERCEILER_HYOS_BACKEND
-void hyperceiler_home_after_startup() {
+#ifdef HYPERMAX_HYOS_BACKEND
+void hypermax_home_after_startup() {
     if (native_installation_blocked()) return;
-#ifdef HYPERCEILER_DOCK_NATIVE_MOTION
+#ifdef HYPERMAX_DOCK_NATIVE_MOTION
     if (hyos_control::feature_enabled(hyos_control::kDock))
         start_dock_native_motion(g_hook_function, g_unhook_function);
 #endif
@@ -432,8 +432,8 @@ Java_com_hypermax_libhook_rules_home_other_NativeHomeHooksOS4_nativeConfigure(
     g_disable_prestart.store(disable_prestart == JNI_TRUE, std::memory_order_relaxed);
     g_soft_glass.store(soft_glass == JNI_TRUE, std::memory_order_relaxed);
     g_configured.store(true, std::memory_order_release);
-#ifndef HYPERCEILER_HYOS_BACKEND
-#ifdef HYPERCEILER_DOCK_NATIVE_MOTION
+#ifndef HYPERMAX_HYOS_BACKEND
+#ifdef HYPERMAX_DOCK_NATIVE_MOTION
     if (is_launcher_process() && g_hook_function != nullptr) {
         start_dock_native_motion(g_hook_function, g_unhook_function);
     }
@@ -461,7 +461,7 @@ Java_com_hypermax_libhook_rules_home_other_NativeHomeHooksOS4_nativeStatus(
     return native_status();
 }
 
-#ifndef HYPERCEILER_HYOS_BACKEND
+#ifndef HYPERMAX_HYOS_BACKEND
 extern "C" JNIEXPORT void JNICALL
 Java_com_hypermax_libhook_rules_home_other_NativeHomeHooksOS4_nativeSetBackGesture(
     JNIEnv *, jobject, jint height, jint width) {
@@ -482,7 +482,7 @@ extern "C" JNIEXPORT jint JNICALL
 Java_com_hypermax_libhook_rules_home_other_NativeHomeHooksOS4_nativeSetDockEnabled(
     JNIEnv *, jobject, jboolean enabled) {
     if (native_installation_blocked()) return native_status();
-#ifdef HYPERCEILER_DOCK_NATIVE_MOTION
+#ifdef HYPERMAX_DOCK_NATIVE_MOTION
     set_dock_motion_feature_enabled(enabled == JNI_TRUE);
 #endif
     return native_status();
@@ -539,7 +539,7 @@ NativeOnModuleLoaded native_init(const NativeApiEntries *entries) {
         nhk::native_log::writef(nhk::native_log::Level::warn, kLogTag,
             "native hooks suppressed by safe mode state=%s",
             nhk::home_safe_mode::state_name(safety.state));
-#ifdef HYPERCEILER_HYOS_BACKEND
+#ifdef HYPERMAX_HYOS_BACKEND
         // No Java bridge exists in the companion; flush through the existing
         // logcat fallback so this one diagnostic is not lost in the buffer.
         nhk::native_log::flush();
@@ -558,7 +558,7 @@ NativeOnModuleLoaded native_init(const NativeApiEntries *entries) {
     // Install before libapp_launcher/libapp run their static initialization and cache the
     // properties. The load callback remains as a retry path for unusual linker ordering.
     if (spawner || is_launcher_process()) install_property_hook();
-#ifndef HYPERCEILER_HYOS_BACKEND
+#ifndef HYPERMAX_HYOS_BACKEND
     if (is_launcher_process()) resolve_home_layout_targets();
     if (is_launcher_process()) {
         home_layout_prepare_for_launcher_child();
@@ -574,7 +574,7 @@ NativeOnModuleLoaded native_init(const NativeApiEntries *entries) {
     // rename observer; otherwise identity caching stays disabled forever and
     // every property query reads /proc/self/cmdline on the caller's thread.
     if (spawner || is_launcher_process()) install_process_name_hook();
-#ifdef HYPERCEILER_DOCK_NATIVE_MOTION
+#ifdef HYPERMAX_DOCK_NATIVE_MOTION
     // In the normal path the spawner does not contain libapp.so. Starting here
     // would spend the entire retry budget before a launcher child is forked.
     if (is_launcher_process()) start_dock_native_motion(g_hook_function, g_unhook_function);

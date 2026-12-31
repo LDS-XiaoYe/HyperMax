@@ -39,7 +39,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @Keep
 public final class HomeConfigRootService extends RootService {
     private static final String TAG="HyperMax.HomeLocal";
-    private static final String CARDS_OWNER="debug.hyperceiler.home_cards_owner";
+    private static final String CARDS_OWNER="debug.hypermax.home_cards_owner";
     private final String ownerSession=Long.toHexString(System.nanoTime());
     private long ownerEpoch;
     private Boolean nativeCardsOwner;
@@ -182,7 +182,7 @@ public final class HomeConfigRootService extends RootService {
             ModuleLog.i(TAG,"Helper capability probe interactive="+interactive+" locked="+locked
                 +" vibrator="+(vibrator!=null&&vibrator.hasVibrator())
                 +" amplitude="+(vibrator!=null&&vibrator.hasAmplitudeControl()));
-            if(android.os.SystemProperties.getBoolean("debug.hyperceiler.home_glass_probe",false)) {
+            if(android.os.SystemProperties.getBoolean("debug.hypermax.home_glass_probe",false)) {
                 var result=com.hypermax.libhook.provider.HomeDockGlassProbe.run(this);
                 ModuleLog.i(TAG,"Helper unparented glass probe frameCommitted="+result.getBoolean("frameCommitted")
                     +" error="+result.getString("error","")
@@ -218,7 +218,7 @@ public final class HomeConfigRootService extends RootService {
             byte[] bytes=parcel.marshall();
             byte[][] waves=null;
             if(waveChannel&&"launcher-published".equals(android.os.SystemProperties.get(
-                "debug.hyperceiler.home_haptic_backend","launcher-published"))) {
+                "debug.hypermax.home_haptic_backend","launcher-published"))) {
                 int count=profile.enabled()?8:profile.close()?1:0;
                 if(count>0)try {
                     var prepared=new byte[count][];

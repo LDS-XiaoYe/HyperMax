@@ -15,7 +15,7 @@
 #include <atomic>
 #include <mutex>
 
-#if defined(HYPERCEILER_DOCK_NATIVE_MOTION)
+#if defined(HYPERMAX_DOCK_NATIVE_MOTION)
 extern "C" std::atomic<uint64_t> dock_edit_packed;
 #endif
 
@@ -137,7 +137,7 @@ home_gestures::Decision observe(void *owner,void *event,bool back) {
     std::lock_guard guard(lock);
     if(!api.masked||(!settings.mask&&!settings.quick))return {};
     if(!back) {
-#if defined(HYPERCEILER_DOCK_NATIVE_MOTION)
+#if defined(HYPERMAX_DOCK_NATIVE_MOTION)
         if(dock_edit_packed.load(std::memory_order_acquire)&1u) {home_state.reset();return {};}
 #endif
         uint32_t mode=0;std::memcpy(&mode,static_cast<std::byte*>(owner)+api.home_mode,4);
@@ -224,7 +224,7 @@ bool hc_gestures_bind(uintptr_t base,const home_gestures::Targets&t) {
 }
 void hc_gestures_config(const home_gestures::Config &config) {
     char diagnostic[PROP_VALUE_MAX]{};
-    probe.store(__system_property_get("debug.hyperceiler.gesture_probe",diagnostic)>0&&diagnostic[0]=='1',std::memory_order_relaxed);
+    probe.store(__system_property_get("debug.hypermax.gesture_probe",diagnostic)>0&&diagnostic[0]=='1',std::memory_order_relaxed);
     std::lock_guard guard(lock);
     const unsigned mask=config.enabled?config.mask:0;
     const float density=float(config.density_dpi)/160.f,width=float(config.width);
@@ -304,7 +304,7 @@ extern "C" void hc_workspace_scene(void* owner,void* event) {
             if(e.action==0){workspace_start=e.time;stock_block_start=stock_block_end=0;}
             for(int i=0;i<std::min(e.count,2);++i){e.id[i]=api.pointer_id(event,i);e.x[i]=api.x(event,i);e.y[i]=api.y(event,i);}
             bool editing=!can_claim;
-#if defined(HYPERCEILER_DOCK_NATIVE_MOTION)
+#if defined(HYPERMAX_DOCK_NATIVE_MOTION)
             editing|=(dock_edit_packed.load(std::memory_order_acquire)&1u)!=0;
 #endif
             decision=workspace_state.accept(e,settings,editing);

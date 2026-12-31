@@ -1,7 +1,7 @@
 /*
  * This file is part of HyperMax.
  *
- * HyperCeiler is free software: you can redistribute it and/or modify
+ * HyperMax is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as
  * published by the Free Software Foundation, either version 3 of the
  * License.
@@ -64,7 +64,7 @@ class CrashMonitor(lpparam: PackageTarget) {
     }
 
     /**
-     * 允许 HyperCeiler 在后台启动界面
+     * 允许 HyperMax 在后台启动界面
      */
     private fun hookBackgroundActivityStart(classLoader: ClassLoader) {
         val bgControllerClassName = "com.android.server.wm.BackgroundActivityStartController"

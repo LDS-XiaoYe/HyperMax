@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 #include "home_native_context.h"
 #include "home_native_window_observer.h"
-#if defined(__ANDROID__) && !defined(HYPERCEILER_HYOS_BACKEND)
+#if defined(__ANDROID__) && !defined(HYPERMAX_HYOS_BACKEND)
 #include "home_native_context_contract.h"
 #include "home_native_extra_snapshot.h"
 #include "home_native_provider_contract.h"
@@ -40,11 +40,11 @@ int64_t now(){timespec t{};clock_gettime(CLOCK_BOOTTIME,&t);return int64_t(t.tv_
 bool needed() {
     if(home_local_config::requested())return true;
     char value[PROP_VALUE_MAX]={};
-    if(__system_property_get("debug.hyperceiler.home_keyguard_probe",value)>0&&std::strcmp(value,"1")==0)return true;
-    if(__system_property_get("debug.hyperceiler.home_input_probe",value)>0&&std::strcmp(value,"1")==0)return true;
-    if(__system_property_get("debug.hyperceiler.home_input_receive",value)>0&&std::strcmp(value,"1")==0)return true;
+    if(__system_property_get("debug.hypermax.home_keyguard_probe",value)>0&&std::strcmp(value,"1")==0)return true;
+    if(__system_property_get("debug.hypermax.home_input_probe",value)>0&&std::strcmp(value,"1")==0)return true;
+    if(__system_property_get("debug.hypermax.home_input_receive",value)>0&&std::strcmp(value,"1")==0)return true;
     return hc_native_extra_resident_selected()
-        ||(__system_property_get("debug.hyperceiler.home_extra_probe",value)>0&&std::strcmp(value,"1")==0);
+        ||(__system_property_get("debug.hypermax.home_extra_probe",value)>0&&std::strcmp(value,"1")==0);
 }
 bool read_pointer(uintptr_t address,const void*& out) {
     return sdk::read_live(address,std::as_writable_bytes(std::span(&out,1)));

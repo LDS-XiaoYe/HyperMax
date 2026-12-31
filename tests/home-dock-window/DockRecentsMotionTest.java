@@ -1,6 +1,6 @@
-package com.sevtinge.hyperceiler.tests.dock;
+package com.hypermax.tests.dock;
 
-import com.sevtinge.hyperceiler.libhook.rules.home.dock.DockRecentsMotion;
+import com.hypermax.libhook.rules.home.dock.DockRecentsMotion;
 
 public class DockRecentsMotionTest {
     private static void check(boolean condition, String message) {

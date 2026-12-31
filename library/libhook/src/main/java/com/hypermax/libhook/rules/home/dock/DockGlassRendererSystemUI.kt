@@ -14,7 +14,7 @@ import io.github.lingqiqi5211.ezhooktool.core.loadClass
 import io.github.lingqiqi5211.ezhooktool.xposed.dsl.createAfterHook
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Uses SystemUI's existing UI/RenderThread, not a service or another HyperCeiler process. */
+/** Uses SystemUI's existing UI/RenderThread, not a service or another HyperMax process. */
 class DockGlassRendererSystemUI : BaseHook() {
     private val installed = AtomicBoolean()
     @Volatile private var closed = false

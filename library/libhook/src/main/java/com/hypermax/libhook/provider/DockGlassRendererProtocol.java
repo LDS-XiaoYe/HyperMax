@@ -5,7 +5,7 @@ import android.os.IBinder;
 import android.os.Parcel;
 import android.os.RemoteException;
 
-/** Direct system_server -> SystemUI renderer IPC. No HyperCeiler provider/process dependency. */
+/** Direct system_server -> SystemUI renderer IPC. No HyperMax provider/process dependency. */
 public final class DockGlassRendererProtocol {
     public static final int REGISTER = 0x0048434E;
     public static final int ACK = 0x48434731;

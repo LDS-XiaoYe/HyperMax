@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 #include "home_native_input_receive.h"
-#if defined(__ANDROID__) && !defined(HYPERCEILER_HYOS_BACKEND)
+#if defined(__ANDROID__) && !defined(HYPERMAX_HYOS_BACKEND)
 #include "home_native_input_runtime_contract.h"
 #include "home_native_motion_view.h"
 #include "home_native_input_pilfer_runtime.h"
@@ -191,11 +191,11 @@ HomeInputStart start(bool resident) {
         __android_log_print(ANDROID_LOG_WARN,"HyperMax.HomeConfig","native input receive declined: runtime/channel/callback/completion ownership contract");return HomeInputStart::unsupported;
     }
     char property[PROP_VALUE_MAX]{};
-    const bool observe=resident||(__system_property_get("debug.hyperceiler.home_extra_probe",property)>0&&std::strcmp(property,"1")==0);
+    const bool observe=resident||(__system_property_get("debug.hypermax.home_extra_probe",property)>0&&std::strcmp(property,"1")==0);
     if(observe&&!home_native_input::motion_ndk_view(graph)) {
         __android_log_print(ANDROID_LOG_WARN,"HyperMax.HomeConfig","native input receive declined: SDK to NDK motion pointer contract");return HomeInputStart::unsupported;
     }
-    const bool execute=resident||(observe&&__system_property_get("debug.hyperceiler.home_extra_execute",property)>0&&std::strcmp(property,"1")==0);
+    const bool execute=resident||(observe&&__system_property_get("debug.hypermax.home_extra_execute",property)>0&&std::strcmp(property,"1")==0);
     const auto pilfer=execute?home_native_input::pilfer_contract(graph):std::nullopt;
     if(execute&&!pilfer){__android_log_print(ANDROID_LOG_WARN,"HyperMax.HomeConfig","native input receive declined: checked pilfer ownership contract");return HomeInputStart::unsupported;}
     const auto address=[&](sdk::Address at){return (*images)[at.image].base+at.va;};

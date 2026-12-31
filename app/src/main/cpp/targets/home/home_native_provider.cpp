@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 #include "home_native_provider.h"
-#if defined(__ANDROID__) && !defined(HYPERCEILER_HYOS_BACKEND)
+#if defined(__ANDROID__) && !defined(HYPERMAX_HYOS_BACKEND)
 #include "home_native_provider_contract.h"
 #include "home_native_context.h"
 #include "home_native_glass_probe.h"
@@ -212,12 +212,12 @@ void hc_native_provider_refresh() {
     // again cannot repair that lease and needlessly wakes the module process.
     const bool live=wanted&&home_local_config::peer_connected();
     char renderer[PROP_VALUE_MAX]={};
-    const bool keyguard=__system_property_get("debug.hyperceiler.home_keyguard_probe",renderer)>0&&std::strcmp(renderer,"1")==0;
-    const bool input=__system_property_get("debug.hyperceiler.home_input_probe",renderer)>0&&std::strcmp(renderer,"1")==0;
-    const bool receive=__system_property_get("debug.hyperceiler.home_input_receive",renderer)>0&&std::strcmp(renderer,"1")==0;
-    const bool extra=__system_property_get("debug.hyperceiler.home_extra_probe",renderer)>0&&std::strcmp(renderer,"1")==0;
+    const bool keyguard=__system_property_get("debug.hypermax.home_keyguard_probe",renderer)>0&&std::strcmp(renderer,"1")==0;
+    const bool input=__system_property_get("debug.hypermax.home_input_probe",renderer)>0&&std::strcmp(renderer,"1")==0;
+    const bool receive=__system_property_get("debug.hypermax.home_input_receive",renderer)>0&&std::strcmp(renderer,"1")==0;
+    const bool extra=__system_property_get("debug.hypermax.home_extra_probe",renderer)>0&&std::strcmp(renderer,"1")==0;
     const bool resident=hc_native_extra_resident_selected();
-    __system_property_get("debug.hyperceiler.home_glass_backend",renderer);
+    __system_property_get("debug.hypermax.home_glass_backend",renderer);
     const bool probe=wanted&&!glass_probe_started.load(std::memory_order_acquire)&&std::strcmp(renderer,"app-probe")==0;
     const bool visible=wanted&&std::strcmp(renderer,"app-visible-probe")==0;
     const bool native=wanted&&std::strcmp(renderer,"app-native")==0;

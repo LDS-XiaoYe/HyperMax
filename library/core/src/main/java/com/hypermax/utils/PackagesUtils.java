@@ -1,7 +1,7 @@
 /*
  * This file is part of HyperMax.
 
- * HyperCeiler is free software: you can redistribute it and/or modify
+ * HyperMax is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as
  * published by the Free Software Foundation, either version 3 of the
  * License.
@@ -210,7 +210,7 @@ public class PackagesUtils {
 
         mainIntent = new Intent();
         mainIntent.setAction(Intent.ACTION_SEND);
-        mainIntent.putExtra(Intent.EXTRA_TEXT, "HyperCeiler is the best!");
+        mainIntent.putExtra(Intent.EXTRA_TEXT, "HyperMax is the best!");
         mainIntent.setType("*/*");
         List<ResolveInfo> packs4 = pm.queryIntentActivities(mainIntent, PackageManager.MATCH_ALL);
 

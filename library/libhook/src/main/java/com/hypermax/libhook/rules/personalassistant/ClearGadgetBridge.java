@@ -28,7 +28,7 @@ import io.github.lingqiqi5211.ezhooktool.xposed.common.HookParam;
 import io.github.lingqiqi5211.ezhooktool.xposed.java.IMethodHook;
 
 /** Transport only. PA's original MAML parser, renderer, DAO and drag ACK own the item.
- * The resource is copied into PA's private files, so killing HyperCeiler changes nothing. */
+ * The resource is copied into PA's private files, so killing HyperMax changes nothing. */
 public final class ClearGadgetBridge extends BaseHook {
     public static final int WIRE_TYPE = 0x18430c01;
     private static final String PRODUCT = "hyperceiler.home.clear12.v1";
@@ -91,7 +91,7 @@ public final class ClearGadgetBridge extends BaseHook {
     }
 
     private static synchronized File ensureResource(Context context) throws Exception {
-        File directory = new File(context.getFilesDir(), "hyperceiler-gadget-bridge");
+        File directory = new File(context.getFilesDir(), "hypermax-gadget-bridge");
         if (!directory.isDirectory() && !directory.mkdirs()) throw new java.io.IOException("mkdir");
         File target = new File(directory, "clear12-v1.zip");
         if (target.isFile() && target.length() > 0) return target;
@@ -149,7 +149,7 @@ public final class ClearGadgetBridge extends BaseHook {
 
     public static String description() {
         return """
-            <theme><title>一键清理</title><author>HyperCeiler</author><designer>HyperCeiler</designer>
+            <theme><title>一键清理</title><author>HyperMax</author><designer>HyperMax</designer>
               <version>1</version><osVersion>2</osVersion><uiVersion>12</uiVersion><frame>0</frame>
               <description>桌面一键清理 1x1 负一屏桥接</description>
               <typeTag>theme_bind:com.miui.home</typeTag><editable>false</editable>

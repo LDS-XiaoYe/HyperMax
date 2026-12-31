@@ -1,7 +1,7 @@
 /*
  * This file is part of HyperMax.
  *
- * HyperCeiler is free software: you can redistribute it and/or modify
+ * HyperMax is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as
  * published by the Free Software Foundation, either version 3 of the
  * License.
@@ -37,7 +37,7 @@ public final class LogDisplayHelper {
     /**
      * 解析 Xposed 日志消息用于显示
      * 兼容新旧格式：
-     * 旧版: [HyperCeiler][I][pkg][ClassName]: detail message
+     * 旧版: [HyperMax][I][pkg][ClassName]: detail message
      * 新版: [pkg][ClassName]: detail message
      * @return [primary, secondary]
      */

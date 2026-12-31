@@ -1,4 +1,4 @@
-package com.sevtinge.hyperceiler.libhook.base;
+package com.hypermax.libhook.base;
 public class BaseHook {
     private static final java.util.Map<String, Object> state = new java.util.HashMap<>();
     public static void putHotReloadRuntimeState(String key, Object value) { state.put(key, value); }

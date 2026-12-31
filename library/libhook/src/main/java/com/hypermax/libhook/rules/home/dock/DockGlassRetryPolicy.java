@@ -1,7 +1,7 @@
 /*
  * This file is part of HyperMax.
 
- * HyperCeiler is free software: you can redistribute it and/or modify
+ * HyperMax is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as
  * published by the Free Software Foundation, either version 3 of the
  * License.
@@ -69,7 +69,7 @@ public final class DockGlassRetryPolicy {
     }
 
     /**
-     * {@code PackageManager} briefly could not resolve the HyperCeiler package, typically
+     * {@code PackageManager} briefly could not resolve the HyperMax package, typically
      * because it was being replaced by an in-place upgrade.
      *
      * <p>This is transient and unrelated to framework compatibility, so it never exhausts:

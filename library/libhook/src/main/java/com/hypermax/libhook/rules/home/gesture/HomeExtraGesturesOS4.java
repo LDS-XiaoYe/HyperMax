@@ -131,7 +131,7 @@ public final class HomeExtraGesturesOS4 extends BaseHook {
     }
     private final Runnable tick=new Runnable(){@Override public void run(){
         if(closed)return;
-        boolean nativeProbe=android.os.SystemProperties.getBoolean("debug.hyperceiler.home_extra_probe",false);
+        boolean nativeProbe=android.os.SystemProperties.getBoolean("debug.hypermax.home_extra_probe",false);
         boolean publishNative=nativeProbe||HomeExtraGestureEndpointOS4.residentSelected();
         try {
             boolean interactive=context.getSystemService(PowerManager.class).isInteractive()

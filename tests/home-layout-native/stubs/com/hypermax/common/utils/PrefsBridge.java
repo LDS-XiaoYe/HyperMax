@@ -1,4 +1,4 @@
-package com.sevtinge.hyperceiler.common.utils;
+package com.hypermax.common.utils;
 
 public final class PrefsBridge {
     private PrefsBridge() { }

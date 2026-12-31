@@ -8,7 +8,7 @@ final class LspdLoadFailure {
     private LspdLoadFailure() {}
 
     static boolean matches(String header) {
-        // Require our APK path, not another module mentioning HyperCeiler in a message.
+        // Require our APK path, not another module mentioning HyperMax in a message.
         if (header == null || !header.contains("/" + ProjectApi.mAppModulePkg + "-")
             || !header.contains("/base.apk")) return false;
         return header.contains("Unable to open '") || header.contains("Failed to open APK '")
@@ -17,7 +17,7 @@ final class LspdLoadFailure {
 
     static String explain(String message) {
         return "MODULE_APK_LOAD_FAILED: " + message
-            + "\nLSPosed could not read the HyperCeiler APK during process startup. "
+            + "\nLSPosed could not read the HyperMax APK during process startup. "
             + "The affected process may have skipped module hooks; Dock background requires "
             + "the system_server hook. Verify module scope and APK availability, then restart "
             + "the device and refresh logs. Restarting the launcher alone cannot reload system_server.";

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 #include "home_native_extra_snapshot.h"
-#if defined(__ANDROID__) && !defined(HYPERCEILER_HYOS_BACKEND)
+#if defined(__ANDROID__) && !defined(HYPERMAX_HYOS_BACKEND)
 #include "home_native_provider_endpoint.h"
 #include "home_native_provider.h"
 #include "home_native_input_receive.h"
@@ -171,7 +171,7 @@ std::shared_ptr<const home_extra_gestures::Snapshot> hc_native_extra_snapshot_ge
 }
 bool hc_native_extra_resident_selected() {
     char property[PROP_VALUE_MAX]{};
-    return __system_property_get("debug.hyperceiler.home_extra_resident",property)>0&&std::strcmp(property,"1")==0;
+    return __system_property_get("debug.hypermax.home_extra_resident",property)>0&&std::strcmp(property,"1")==0;
 }
 void hc_native_extra_snapshot_refresh(void* context,bool probe,bool receive,bool selected) {
     // Retire the current input path before switching modes, even if it has
@@ -268,7 +268,7 @@ void hc_native_extra_snapshot_refresh(void* context,bool probe,bool receive,bool
         "native extra snapshot accepted, source=%lld revision=%lld mask=%d geometry=%d owner=%llu",
         (long long)snapshot.producer,(long long)snapshot.revision,snapshot.mask,bool(snapshot.geometry),(unsigned long long)owner);
     char property[PROP_VALUE_MAX]{};
-    const bool handoff=resident||(__system_property_get("debug.hyperceiler.home_extra_handoff",property)>0&&std::strcmp(property,"1")==0);
+    const bool handoff=resident||(__system_property_get("debug.hypermax.home_extra_handoff",property)>0&&std::strcmp(property,"1")==0);
     if((handoff||session->owner)&&(!handoff||!reserve(snapshot))) {
         __android_log_print(ANDROID_LOG_WARN,"HyperMax.HomeConfig","native extra handoff stopped, owner request or generation unavailable");
         end_session();return;

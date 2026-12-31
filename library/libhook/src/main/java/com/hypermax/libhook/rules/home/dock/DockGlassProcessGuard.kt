@@ -1,7 +1,7 @@
 /*
   * This file is part of HyperMax.
 
-  * HyperCeiler is free software: you can redistribute it and/or modify
+  * HyperMax is free software: you can redistribute it and/or modify
   * it under the terms of the GNU Affero General Public License as
   * published by the Free Software Foundation, either version 3 of the
   * License.
@@ -27,13 +27,13 @@ import io.github.lingqiqi5211.ezhooktool.core.loadClass
 import io.github.lingqiqi5211.ezhooktool.xposed.dsl.createBeforeHook
 import java.util.ArrayList
 
-/** Protect only verified HyperCeiler render leases, never another application's UID. */
+/** Protect only verified HyperMax render leases, never another application's UID. */
 internal class DockGlassProcessGuard {
     private val policy = DockGlassProcessPolicy()
     private var serviceClass: Class<*>? = null
 
     /**
-     * UID of the HyperCeiler package.
+     * UID of the HyperMax package.
      *
      * <p>An upgrade keeps the UID and it outlives every renderer restart, so a successful
      * lookup is cached and re-validated with {@code getPackagesForUid} instead of asking
@@ -136,7 +136,7 @@ internal class DockGlassProcessGuard {
      *
      * <p>Called only on the IPC worker: no `PackageManager` or thaw call happens under WM locks.
      *
-     * @return false when the HyperCeiler package is temporarily unresolvable. The caller must
+     * @return false when the HyperMax package is temporarily unresolvable. The caller must
      *         then schedule a bounded retry; no lease was taken, so there is nothing to undo.
      *         Every other failure still throws, and no VM-fatal error is ever swallowed.
      */
@@ -156,7 +156,7 @@ internal class DockGlassProcessGuard {
                 val allModules = modules.getField("GREEZER_MODULE_ALL").getInt(null)
                 check(clazz.getDeclaredMethod("thawUid", Int::class.javaPrimitiveType,
                     Int::class.javaPrimitiveType, String::class.java)
-                    .invoke(service, uid, allModules, "HyperCeiler Dock renderer Start") == true) {
+                    .invoke(service, uid, allModules, "HyperMax Dock renderer Start") == true) {
                     "Renderer could not be thawed"
                 }
             }
