@@ -1,0 +1,151 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "fan.miuix",
+    "module": "viewpager",
+    "version": "1.0.13.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.4.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "androidx.core",
+          "module": "core",
+          "version": {
+            "requires": "1.18.0"
+          }
+        },
+        {
+          "group": "androidx.viewpager",
+          "module": "viewpager",
+          "version": {
+            "requires": "1.1.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "viewpager-1.0.13.0.aar",
+          "url": "viewpager-1.0.13.0.aar",
+          "size": 47460,
+          "sha512": "76d09e85d5ba8328be51ad0df812e6c55274e6903f09b402bf31b82de5101b464bad4adb199cfd8cf092c2ff1134c02cce5240b952eb94ac95c2c3b89035eea4",
+          "sha256": "fb9b454aa288cc0f2bc485302ebf50b37d52969238fb51a58fa091a3cc413945",
+          "sha1": "9df048e6337f5d5c98a58c5b78c56cabd338837e",
+          "md5": "4d3935b6051a37de2fa0b8e2a3494fff"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "org.lsposed.hiddenapibypass",
+          "module": "hiddenapibypass",
+          "version": {
+            "requires": "6.1"
+          }
+        },
+        {
+          "group": "androidx.core",
+          "module": "core",
+          "version": {
+            "requires": "1.18.0"
+          }
+        },
+        {
+          "group": "androidx.viewpager",
+          "module": "viewpager",
+          "version": {
+            "requires": "1.1.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "viewpager-1.0.13.0.aar",
+          "url": "viewpager-1.0.13.0.aar",
+          "size": 47460,
+          "sha512": "76d09e85d5ba8328be51ad0df812e6c55274e6903f09b402bf31b82de5101b464bad4adb199cfd8cf092c2ff1134c02cce5240b952eb94ac95c2c3b89035eea4",
+          "sha256": "fb9b454aa288cc0f2bc485302ebf50b37d52969238fb51a58fa091a3cc413945",
+          "sha1": "9df048e6337f5d5c98a58c5b78c56cabd338837e",
+          "md5": "4d3935b6051a37de2fa0b8e2a3494fff"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "viewpager-1.0.13.0-sources.jar",
+          "url": "viewpager-1.0.13.0-sources.jar",
+          "size": 32022,
+          "sha512": "2eb41bfa61cfe14ef0504af77deb60a9dbf6b590c95194cde524e5a2686980fd9514186181dcd5058494ea5c9a6b2f4590c5be8624f333a003f19b3305dcb689",
+          "sha256": "32f2d137a254e975e16984cc5f858143a64393b3b1c76cb3e94143249e74fbc6",
+          "sha1": "09c2588cac6735adaf35cc752cf7bebdf24dc4f6",
+          "md5": "75a5cabafa7412d030c357c23b6b91bd"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseJavaDocPublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "javadoc",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "viewpager-1.0.13.0-javadoc.jar",
+          "url": "viewpager-1.0.13.0-javadoc.jar",
+          "size": 383770,
+          "sha512": "86473d8a5185af2aac5f0b80131b1ec94337aa00964013264ac394f865d5a7c72d1de7bdb8189ed68310ea097a681bb7180ad09a9873803356438d30c589423a",
+          "sha256": "a8fe7536d5816a57e985dbda8d4347f84d74731d2875b7d740c9b07992b037a1",
+          "sha1": "1ea1d26cf0ab3a43d43e8aaddbc054be4c814d3e",
+          "md5": "f8749e1bae0b99e7c11b0bff7bc155e2"
+        }
+      ]
+    }
+  ]
+}

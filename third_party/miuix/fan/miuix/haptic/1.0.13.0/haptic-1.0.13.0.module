@@ -1,0 +1,137 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "fan.miuix",
+    "module": "haptic",
+    "version": "1.0.13.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.4.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "fan.miuix",
+          "module": "transition",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "haptic-1.0.13.0.aar",
+          "url": "haptic-1.0.13.0.aar",
+          "size": 6732,
+          "sha512": "4428a279800276dfbb2f6360580fa12456d856f14ec171e6c57b7853a617f3b701a31c788f01f04d1e8cfd275384dd8be39b95e69e143779358ad481f498d29d",
+          "sha256": "99baa3ad63840a51b7732a3850324024bf372f55641f2f825f68be4c6ef45aa6",
+          "sha1": "e4ff41c90d1318289d74f688ee0712a1b289a4ca",
+          "md5": "b8ec544e04cbedf191b5e2ce70da1358"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "org.lsposed.hiddenapibypass",
+          "module": "hiddenapibypass",
+          "version": {
+            "requires": "6.1"
+          }
+        },
+        {
+          "group": "fan.miuix",
+          "module": "transition",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "haptic-1.0.13.0.aar",
+          "url": "haptic-1.0.13.0.aar",
+          "size": 6732,
+          "sha512": "4428a279800276dfbb2f6360580fa12456d856f14ec171e6c57b7853a617f3b701a31c788f01f04d1e8cfd275384dd8be39b95e69e143779358ad481f498d29d",
+          "sha256": "99baa3ad63840a51b7732a3850324024bf372f55641f2f825f68be4c6ef45aa6",
+          "sha1": "e4ff41c90d1318289d74f688ee0712a1b289a4ca",
+          "md5": "b8ec544e04cbedf191b5e2ce70da1358"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "haptic-1.0.13.0-sources.jar",
+          "url": "haptic-1.0.13.0-sources.jar",
+          "size": 261,
+          "sha512": "1487e5a20c9e4d74f298e07c42e96a61be11b7a768c3fbc199ee138cd68e1fc2267d1cfe3f11f288acc05df755315344d052cc5f6f751f126ab4fe1caa5125ea",
+          "sha256": "c6deada2fac53b8ea6523dbda77597b128006674616f140f04df23264c6d1aa3",
+          "sha1": "2ad14aed781c4a73ed4dbb421966d408a0a06686",
+          "md5": "f43436d6bec321290f6af228ad602604"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseJavaDocPublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "javadoc",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "haptic-1.0.13.0-javadoc.jar",
+          "url": "haptic-1.0.13.0-javadoc.jar",
+          "size": 261,
+          "sha512": "1487e5a20c9e4d74f298e07c42e96a61be11b7a768c3fbc199ee138cd68e1fc2267d1cfe3f11f288acc05df755315344d052cc5f6f751f126ab4fe1caa5125ea",
+          "sha256": "c6deada2fac53b8ea6523dbda77597b128006674616f140f04df23264c6d1aa3",
+          "sha1": "2ad14aed781c4a73ed4dbb421966d408a0a06686",
+          "md5": "f43436d6bec321290f6af228ad602604"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,130 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "fan.miuix",
+    "module": "graphics",
+    "version": "1.0.13.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.4.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "fan.miuix",
+          "module": "springback",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "graphics-1.0.13.0.aar",
+          "url": "graphics-1.0.13.0.aar",
+          "size": 19859,
+          "sha512": "4ddd8d1292bb116cfd96eea7d5763faf07f9db7121ad458d0f3ad94ab727cde52174a69f3c3fc824a34a34249d675009aa8766bdfa34cdd032485d1ccdf43a72",
+          "sha256": "7d9143d9772c47d2eae219019e6f5aa9bbb2d38a68ce37aca8316037f09ce61c",
+          "sha1": "36c31aded96307ef332e1fe47223b443d5baa292",
+          "md5": "aa7d043679ee8afb27d5a83732666e86"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "fan.miuix",
+          "module": "springback",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "graphics-1.0.13.0.aar",
+          "url": "graphics-1.0.13.0.aar",
+          "size": 19859,
+          "sha512": "4ddd8d1292bb116cfd96eea7d5763faf07f9db7121ad458d0f3ad94ab727cde52174a69f3c3fc824a34a34249d675009aa8766bdfa34cdd032485d1ccdf43a72",
+          "sha256": "7d9143d9772c47d2eae219019e6f5aa9bbb2d38a68ce37aca8316037f09ce61c",
+          "sha1": "36c31aded96307ef332e1fe47223b443d5baa292",
+          "md5": "aa7d043679ee8afb27d5a83732666e86"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "graphics-1.0.13.0-sources.jar",
+          "url": "graphics-1.0.13.0-sources.jar",
+          "size": 6818,
+          "sha512": "535c29d946ace51a1658958a5d71be75459d866e567a33333387080e4374abef1c52e9c0ab9e1f39de602efdba4a2f798aa927b87bd600d9cea309aea8cfd425",
+          "sha256": "5a6ff7ad1e40abf4d446fc7869d21e64976a58a2e7a2ac3d070f73cd771bb927",
+          "sha1": "467748ff5d140ee872566bb261ebfb96e67d617b",
+          "md5": "fcd7ec947c9425950cab13fd65afe8a2"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseJavaDocPublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "javadoc",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "graphics-1.0.13.0-javadoc.jar",
+          "url": "graphics-1.0.13.0-javadoc.jar",
+          "size": 309356,
+          "sha512": "e5827f00a538d9ea287f9b09d5159cb2995299f6561bffd35f3ca8cde21bd1c08b45981598d09be273fa7be6b3d516c7a0393ace1815a0a06d63dfb23489d23c",
+          "sha256": "38e2d7797e8eb2b4b9e95e864803a353713c93d9d8e883bf827e28e28c9bad98",
+          "sha1": "c362db3f0ada07a9a4796d575af2437719dff4e8",
+          "md5": "558a085838a32d10fa26b8a3c4f7e3fe"
+        }
+      ]
+    }
+  ]
+}

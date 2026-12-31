@@ -1,0 +1,137 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "fan.miuix",
+    "module": "animation",
+    "version": "1.0.13.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.4.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "fan.miuix",
+          "module": "folme",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "animation-1.0.13.0.aar",
+          "url": "animation-1.0.13.0.aar",
+          "size": 400365,
+          "sha512": "d47a2233a915c2a1545f5225d031b09dc05824c95a56d04e970cce64256b342873a246b56b464df71ffecbfb995db89302b49be88bb499a6849ff39fb76aa17b",
+          "sha256": "afa917d59a190e38e5d6b80669bfe3d878567335e3e503692daa6b48e7ff4aaa",
+          "sha1": "ee8d5458e5d9b6956fee9c6d7de4dde2e7a8ff27",
+          "md5": "39d5d87d36e54cf8693346e8d27f535a"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "org.lsposed.hiddenapibypass",
+          "module": "hiddenapibypass",
+          "version": {
+            "requires": "6.1"
+          }
+        },
+        {
+          "group": "fan.miuix",
+          "module": "folme",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "animation-1.0.13.0.aar",
+          "url": "animation-1.0.13.0.aar",
+          "size": 400365,
+          "sha512": "d47a2233a915c2a1545f5225d031b09dc05824c95a56d04e970cce64256b342873a246b56b464df71ffecbfb995db89302b49be88bb499a6849ff39fb76aa17b",
+          "sha256": "afa917d59a190e38e5d6b80669bfe3d878567335e3e503692daa6b48e7ff4aaa",
+          "sha1": "ee8d5458e5d9b6956fee9c6d7de4dde2e7a8ff27",
+          "md5": "39d5d87d36e54cf8693346e8d27f535a"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "animation-1.0.13.0-sources.jar",
+          "url": "animation-1.0.13.0-sources.jar",
+          "size": 8615,
+          "sha512": "77e29cef975d9367b13692c1c5dd7697b7bea28ff7c4f79eadc3f8558f4e20cefcfee807c7e900fea6c79e32b97eab9af93874eb97a41a3537d44b2e4ef13850",
+          "sha256": "4d2903d5d25b960e0ad887734767e4565274230752d0f13ccfeb85dae323935c",
+          "sha1": "e8142d6aaeb52b350a7bed19230c6e35632d4e83",
+          "md5": "05eff1721a6b05cfdc9c96018acf287a"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseJavaDocPublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "javadoc",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "animation-1.0.13.0-javadoc.jar",
+          "url": "animation-1.0.13.0-javadoc.jar",
+          "size": 333700,
+          "sha512": "69b1b5f14316a0edb2d9e1f24f640247fe863f9ac04f5aeda486c562476ce7b2cce27408baeca6b2e04156e92ba55f03167aae22e9dba070d5b41661f0512556",
+          "sha256": "ad11ef852393588de06337492dfce7fa607cd3693d8a2c7dad562bd0e9c54721",
+          "sha1": "d369212d8f246d39f3b3eff799c57e8e2d9686da",
+          "md5": "96d94533ab7cfcf19ef79d8fa36d28fc"
+        }
+      ]
+    }
+  ]
+}

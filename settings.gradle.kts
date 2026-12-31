@@ -21,18 +21,11 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
         mavenLocal()
-        maven("https://maven.pkg.github.com/ReChronoRain/HyperCeiler") {
-            content {
-                includeGroup("fan.miuix")
-                includeGroup("com.sevtinge.hyperceiler")
+        exclusiveContent {
+            forRepository {
+                maven { url = uri(rootDir.resolve("third_party/miuix")) }
             }
-            val token = System.getenv("GIT_TOKEN")
-            if (!token.isNullOrBlank()) {
-                credentials {
-                    username = System.getenv("GIT_ACTOR")
-                    password = token
-                }
-            }
+            filter { includeGroup("fan.miuix") }
         }
         maven("https://jitpack.io")
         maven("https://api.xposed.info")

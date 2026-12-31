@@ -1,0 +1,151 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "fan.miuix",
+    "module": "bottomsheet",
+    "version": "1.0.13.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.4.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "androidx.coordinatorlayout",
+          "module": "coordinatorlayout",
+          "version": {
+            "requires": "1.3.0"
+          }
+        },
+        {
+          "group": "fan.miuix",
+          "module": "navigator",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "bottomsheet-1.0.13.0.aar",
+          "url": "bottomsheet-1.0.13.0.aar",
+          "size": 133828,
+          "sha512": "e0f15f0e7bc7796f2e814d763b57c6af521b83d8fb0d4f9d1316c93a6d67673bb6b2d0ae0dfdc6da6e6b774c1cae150e42eb83f7e3926bef79155dc0ed1c181b",
+          "sha256": "d74adfb316f0ab8eb89a8cea0ee60f588d3024c7a507b15e62288d9ea1265f19",
+          "sha1": "7ba8990907ae7c020d9cee5359f131691fb80eb7",
+          "md5": "948c1f01680ad160fae97d9f24570f0b"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "org.lsposed.hiddenapibypass",
+          "module": "hiddenapibypass",
+          "version": {
+            "requires": "6.1"
+          }
+        },
+        {
+          "group": "androidx.coordinatorlayout",
+          "module": "coordinatorlayout",
+          "version": {
+            "requires": "1.3.0"
+          }
+        },
+        {
+          "group": "fan.miuix",
+          "module": "navigator",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "bottomsheet-1.0.13.0.aar",
+          "url": "bottomsheet-1.0.13.0.aar",
+          "size": 133828,
+          "sha512": "e0f15f0e7bc7796f2e814d763b57c6af521b83d8fb0d4f9d1316c93a6d67673bb6b2d0ae0dfdc6da6e6b774c1cae150e42eb83f7e3926bef79155dc0ed1c181b",
+          "sha256": "d74adfb316f0ab8eb89a8cea0ee60f588d3024c7a507b15e62288d9ea1265f19",
+          "sha1": "7ba8990907ae7c020d9cee5359f131691fb80eb7",
+          "md5": "948c1f01680ad160fae97d9f24570f0b"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "bottomsheet-1.0.13.0-sources.jar",
+          "url": "bottomsheet-1.0.13.0-sources.jar",
+          "size": 35985,
+          "sha512": "262acf717f7a685e444ae5358da5fe7a13c85fb0e838251032969791dd0def0a0939de49c813e76265152af8270a2c5cc92362a82f27af0fa46b6b4baca773d6",
+          "sha256": "01201619dc70c87434ef17a78e06a2c15487e8f798854df42d487d70059ccd84",
+          "sha1": "59b4c5eaee9f0c523d282f4c3abe077626403ed9",
+          "md5": "d758cd9b1cc6361a58d26617052315c6"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseJavaDocPublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "javadoc",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "bottomsheet-1.0.13.0-javadoc.jar",
+          "url": "bottomsheet-1.0.13.0-javadoc.jar",
+          "size": 412337,
+          "sha512": "94402292c24367f2468c70d55b7871c1683a6d1a76f323e86f219568176dcda62462b92efca4bb6384c1151b51fe6986db4708604827fa06284bea35ba16176c",
+          "sha256": "6079cd8efc2fa6040d4230e1c7b27a08cf3e0c692aa72596cdff9651db129e52",
+          "sha1": "2d6fb943679d6da1c9923d70452a8f21bba346fc",
+          "md5": "8e6f624eb139b64b5df03015dbe1a0ee"
+        }
+      ]
+    }
+  ]
+}

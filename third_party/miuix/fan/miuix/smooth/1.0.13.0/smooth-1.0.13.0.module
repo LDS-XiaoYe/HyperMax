@@ -1,0 +1,130 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "fan.miuix",
+    "module": "smooth",
+    "version": "1.0.13.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.4.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "fan.miuix",
+          "module": "animation",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "smooth-1.0.13.0.aar",
+          "url": "smooth-1.0.13.0.aar",
+          "size": 34543,
+          "sha512": "e7e05ac9adc77006815d62895e8d71ffdc9238f413a559982f1c36c4ca490407865765f3c58567ebfcb08bc358fe4bccd8f7030554ec116c0a90e9d1087e14fe",
+          "sha256": "17de9727475c0465d51654a02b3d81b2b332af55d98d33d1a3bfd7af411cda8f",
+          "sha1": "b00d81de2b3f7563c12af961b5101c5c571bc6a4",
+          "md5": "94c9e7fbb549d9e0b21c977af050c77f"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "fan.miuix",
+          "module": "animation",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "smooth-1.0.13.0.aar",
+          "url": "smooth-1.0.13.0.aar",
+          "size": 34543,
+          "sha512": "e7e05ac9adc77006815d62895e8d71ffdc9238f413a559982f1c36c4ca490407865765f3c58567ebfcb08bc358fe4bccd8f7030554ec116c0a90e9d1087e14fe",
+          "sha256": "17de9727475c0465d51654a02b3d81b2b332af55d98d33d1a3bfd7af411cda8f",
+          "sha1": "b00d81de2b3f7563c12af961b5101c5c571bc6a4",
+          "md5": "94c9e7fbb549d9e0b21c977af050c77f"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "smooth-1.0.13.0-sources.jar",
+          "url": "smooth-1.0.13.0-sources.jar",
+          "size": 12954,
+          "sha512": "d00b295b1aad276c9a2d4d0e1b567d842db7b1fc24f11b9e80de67fd466490fdcf80382468976098c2e4c46a31efe5494ead7140736336d969e6990f9a9e9519",
+          "sha256": "5d1539820ad958d72d479b405f4fd492be7c9c720fd9d6b0fb21c3e3eab2a677",
+          "sha1": "ac752d0b2ac70a227db063c8dc62a131d5fb17df",
+          "md5": "628bcca4c78bc00be05f7a779446b781"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseJavaDocPublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "javadoc",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "smooth-1.0.13.0-javadoc.jar",
+          "url": "smooth-1.0.13.0-javadoc.jar",
+          "size": 365707,
+          "sha512": "eac758622bfa476b3da7af408a4156f8aadfeb879931a7d213decbb2144f7ec7ad2246d3e04a0c2cef881cd569887d841d4d26e0e474794eecaca6b471f54b89",
+          "sha256": "b7dfe0ea1be6a2c1e8c572b6c5c023000b7c969008aee87b8e67f2c7f0429c3c",
+          "sha1": "b953e29ce9ef241fb1ea6c9a0a55ff2e7d237ff6",
+          "md5": "7d66a7085ac3ca42840a78737c31ffa0"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,151 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "fan.miuix",
+    "module": "theme",
+    "version": "1.0.13.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.4.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "androidx.annotation",
+          "module": "annotation",
+          "version": {
+            "requires": "1.9.1"
+          }
+        },
+        {
+          "group": "androidx.core",
+          "module": "core",
+          "version": {
+            "requires": "1.18.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "theme-1.0.13.0.aar",
+          "url": "theme-1.0.13.0.aar",
+          "size": 174779,
+          "sha512": "cb8e9a1be267fb02f0836de8c1c85cec8b5ef47760e69843ffe669570a34f76fb0faa2d494f482163c364e6ec5e0bf5484815a12f180b46830b75351624c06ee",
+          "sha256": "904866dcf7ad122e69b4a8cfe24d9741206c11bc42513aa30cc17799d75e0295",
+          "sha1": "ec2972e5489d8ff832ef9eddc3ccb2ecc879f8de",
+          "md5": "0d4acf0eed05090dec499acbf3a3e4bb"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "org.lsposed.hiddenapibypass",
+          "module": "hiddenapibypass",
+          "version": {
+            "requires": "6.1"
+          }
+        },
+        {
+          "group": "androidx.annotation",
+          "module": "annotation",
+          "version": {
+            "requires": "1.9.1"
+          }
+        },
+        {
+          "group": "androidx.core",
+          "module": "core",
+          "version": {
+            "requires": "1.18.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "theme-1.0.13.0.aar",
+          "url": "theme-1.0.13.0.aar",
+          "size": 174779,
+          "sha512": "cb8e9a1be267fb02f0836de8c1c85cec8b5ef47760e69843ffe669570a34f76fb0faa2d494f482163c364e6ec5e0bf5484815a12f180b46830b75351624c06ee",
+          "sha256": "904866dcf7ad122e69b4a8cfe24d9741206c11bc42513aa30cc17799d75e0295",
+          "sha1": "ec2972e5489d8ff832ef9eddc3ccb2ecc879f8de",
+          "md5": "0d4acf0eed05090dec499acbf3a3e4bb"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "theme-1.0.13.0-sources.jar",
+          "url": "theme-1.0.13.0-sources.jar",
+          "size": 20175,
+          "sha512": "1ed3d1cf67029cfe0c97eef7f1c0d3babc4243694a6ea21395e50d8e994baa6e6eb87f76b596d28130b6917a5a88d477de8854ca27c056010b24de4b5f1c54ad",
+          "sha256": "c1cf6b18cb2a7e7deeb68d1f30aafaa2c39db6f7c844f16f0213d16747c3db9a",
+          "sha1": "d7a608de06dc613c9a72b6384299b0dd3d088533",
+          "md5": "fbcc280b549d1bfba81ecac93f9979da"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseJavaDocPublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "javadoc",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "theme-1.0.13.0-javadoc.jar",
+          "url": "theme-1.0.13.0-javadoc.jar",
+          "size": 389509,
+          "sha512": "303e21e70418efda9e7ca373710f0d5d0423097b97795ca7f525551d7f30dbc1a6b960331541cdfa56ba77917ec79333ff5e30b08956e4cbf7b944f03ce924ce",
+          "sha256": "2170e27ba51136a5f41206c6aecc0f7abb03ae8be6cad50c3040ab725db749a9",
+          "sha1": "81b924c41ffa54611da4927440503e20168941d9",
+          "md5": "034b4c04a257e22c5fc5728bb2ab048a"
+        }
+      ]
+    }
+  ]
+}

@@ -25,7 +25,6 @@ env:
 
 permissions:
   contents: read
-  packages: read
 
 jobs:
   set_tag_version:
@@ -83,9 +82,6 @@ jobs:
 
       - name: Run release ${{ matrix.task }}
         shell: bash
-        env:
-          GIT_ACTOR: ${{ github.event_name != 'pull_request' && secrets.GIT_ACTOR || github.actor }}
-          GIT_TOKEN: ${{ github.event_name != 'pull_request' && secrets.GIT_TOKEN || github.token }}
         run: |
           set -euo pipefail
           flags=(-PciUnsignedRelease=true -PciOfficialRepositories=true --console=plain

@@ -1,0 +1,151 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "fan.miuix",
+    "module": "preference",
+    "version": "1.0.13.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.4.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "fan.miuix",
+          "module": "appcompat",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "fan.miuix",
+          "module": "pickerwidget",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "preference-1.0.13.0.aar",
+          "url": "preference-1.0.13.0.aar",
+          "size": 333167,
+          "sha512": "4fd957c6e99da5b8a996b749d33c47e3323dc86de2f50791c668cfcc0635086ef496f0ca1ff8f2a31930bedd643fc55edfc6cf332b4aed36846787fa79d344f5",
+          "sha256": "bb7485f406a398a4411864a6dd6d90fa398562fc3ec28a148a3467426231db06",
+          "sha1": "7918dc6750988dfd33919cf73c01f3b029803fbb",
+          "md5": "675a288b7801cbd9d11160525bbf41a6"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "fan.miuix",
+          "module": "flexible",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "fan.miuix",
+          "module": "appcompat",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "fan.miuix",
+          "module": "pickerwidget",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "preference-1.0.13.0.aar",
+          "url": "preference-1.0.13.0.aar",
+          "size": 333167,
+          "sha512": "4fd957c6e99da5b8a996b749d33c47e3323dc86de2f50791c668cfcc0635086ef496f0ca1ff8f2a31930bedd643fc55edfc6cf332b4aed36846787fa79d344f5",
+          "sha256": "bb7485f406a398a4411864a6dd6d90fa398562fc3ec28a148a3467426231db06",
+          "sha1": "7918dc6750988dfd33919cf73c01f3b029803fbb",
+          "md5": "675a288b7801cbd9d11160525bbf41a6"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "preference-1.0.13.0-sources.jar",
+          "url": "preference-1.0.13.0-sources.jar",
+          "size": 155066,
+          "sha512": "ae7f4de79e88f280b30aafe9cffcc138931250a55ae79a53e0e8e98ae546c3ff0068c28e69d9dd6f0140fed3298904934de71197221291bae94e82a2aabcc83f",
+          "sha256": "3b33500f006f515f8a5d2b06cca0634a7b7fbdd12b9228abc9664db3d3d183b2",
+          "sha1": "c6810b4e63a6202448836d7ca48bec32960c0858",
+          "md5": "6c97e25662d30c86d567c5fd8b2608a8"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseJavaDocPublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "javadoc",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "preference-1.0.13.0-javadoc.jar",
+          "url": "preference-1.0.13.0-javadoc.jar",
+          "size": 763302,
+          "sha512": "fec80153e8ce2e6150be30f7cda69a521b1242db022e7317f33e02694c3b4c4d32683f1a99943ba9c9cda1a412996cfbb8b71b2ee1999cde98309b89b1b92bb6",
+          "sha256": "6d6785d2ffca4aafbeabd7d2c9f985413bc90939e6eb3fc715c26b2cad317770",
+          "sha1": "1aabec208fead41c8e4216e7d224ba735117031a",
+          "md5": "90a0451fcdf812f23bf8feebddecd265"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,179 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "fan.miuix",
+    "module": "appcompat",
+    "version": "1.0.13.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.4.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "fan.miuix",
+          "module": "slidingwidget",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "fan.miuix",
+          "module": "basewidget",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "fan.miuix",
+          "module": "popupwidget",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "fan.miuix",
+          "module": "stretchablewidget",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "appcompat-1.0.13.0.aar",
+          "url": "appcompat-1.0.13.0.aar",
+          "size": 1172788,
+          "sha512": "7d2c193f9f61584d64781b3e753363e663a6ae167b2dabe09372d17f76ce09837618a258e72d05b6cff1ed8ef7f41217cd32d748a95e434da8dfdfc7389c3bbe",
+          "sha256": "61c1e3d09333cf1a101eecb01547205a3dca154433046ed6e0f3b6b266defe93",
+          "sha1": "445042d6c5d459a6e4e56bef7f91c15bf5f728b2",
+          "md5": "98f8720a84c23f4e9fb80f49f4eca2f2"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "org.lsposed.hiddenapibypass",
+          "module": "hiddenapibypass",
+          "version": {
+            "requires": "6.1"
+          }
+        },
+        {
+          "group": "fan.miuix",
+          "module": "slidingwidget",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "fan.miuix",
+          "module": "basewidget",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "fan.miuix",
+          "module": "popupwidget",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "fan.miuix",
+          "module": "stretchablewidget",
+          "version": {
+            "requires": "1.0.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "appcompat-1.0.13.0.aar",
+          "url": "appcompat-1.0.13.0.aar",
+          "size": 1172788,
+          "sha512": "7d2c193f9f61584d64781b3e753363e663a6ae167b2dabe09372d17f76ce09837618a258e72d05b6cff1ed8ef7f41217cd32d748a95e434da8dfdfc7389c3bbe",
+          "sha256": "61c1e3d09333cf1a101eecb01547205a3dca154433046ed6e0f3b6b266defe93",
+          "sha1": "445042d6c5d459a6e4e56bef7f91c15bf5f728b2",
+          "md5": "98f8720a84c23f4e9fb80f49f4eca2f2"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "appcompat-1.0.13.0-sources.jar",
+          "url": "appcompat-1.0.13.0-sources.jar",
+          "size": 478238,
+          "sha512": "46781b741d3e8dda25b3eafac1ea323c4722fd0a64cc69e9d2861fab6650ee4eec4f61f5b0ac6c123b8b9d72df602e64853c196230e96c8fbec6b787ff346a8a",
+          "sha256": "0858d3715c7c9e5d33144ed2027fe312ad206d23f546a47da28373281c1e55e8",
+          "sha1": "e396374e45562c1f82df0b76d7ee7c0143ebd8ac",
+          "md5": "e7b1932bd8c9a5ca86462eeede433770"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseJavaDocPublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "javadoc",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "appcompat-1.0.13.0-javadoc.jar",
+          "url": "appcompat-1.0.13.0-javadoc.jar",
+          "size": 2391525,
+          "sha512": "87b84de800a0c90c5f802f6a44f8998987086bba9e42fef155a712425c7ffc3cba0318553d91d6a1d206be42ab8477f01cc230e1bef628feb018abe7cc0b4b1b",
+          "sha256": "f67e063b8584e94fd079f1ee931fa2c4012fe157f27011a6f1b39bc3e119b5ad",
+          "sha1": "7d9969cc1eaffe979256c0a189f6a1d4cf81851e",
+          "md5": "8f673727c234e778ae32e5c960e05233"
+        }
+      ]
+    }
+  ]
+}
