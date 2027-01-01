@@ -442,7 +442,7 @@
     <!--System Framework-->
     <string name="system_framework">System Framework</string>
     <string name="umms_vmstat">Fix UMMS memory statistics</string>
-    <string name="umms_vmstat_desc">Correct misplaced vmstat fields without changing the system reclaim policy. Select System Framework in the module scope and reboot after changing this setting.</string>
+    <string name="umms_vmstat_desc">Correct only confirmed vmstat field misalignments without changing the system reclaim policy. Select System Framework in the module scope and reboot after changing this setting.</string>
     <string name="system_framework_volume_title">Volume</string>
     <string name="system_framework_other_title">Others</string>
     <string name="system_framework_display_title">Display</string>

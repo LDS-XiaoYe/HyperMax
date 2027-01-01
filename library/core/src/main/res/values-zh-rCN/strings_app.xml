@@ -403,7 +403,7 @@
     <!--系统框架-->
     <string name="system_framework">系统框架</string>
     <string name="umms_vmstat">修复 UMMS 内存统计字段错位</string>
-    <string name="umms_vmstat_desc">校正 vmstat 字段位置，保留原厂内存回收策略。请勾选「系统框架」作用域，更改后重启手机生效。</string>
+    <string name="umms_vmstat_desc">仅在确认 vmstat 字段错位后校正对应位置，保留原厂内存回收策略。请勾选「系统框架」作用域，更改后重启手机生效。</string>
     <string name="system_framework_volume_title">音量</string>
     <string name="system_framework_other_title">其他</string>
     <string name="system_framework_display_title">显示</string>
