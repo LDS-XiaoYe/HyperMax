@@ -11,7 +11,7 @@
 
     <header
         android:fragment="com.hypermax.hooker.SystemFrameworkFragment"
-        android:icon="@drawable/ic_system_framework_new"
+        android:icon="@drawable/ic_default"
         android:id="@+id/system_framework"
         android:summary="system"
         android:title="@string/system_framework" />
