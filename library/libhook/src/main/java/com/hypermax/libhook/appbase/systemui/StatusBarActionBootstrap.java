@@ -101,6 +101,7 @@ public class StatusBarActionBootstrap extends BaseHook {
             );
             sReceiverRegistered = true;
             putHotReloadRuntimeState(HOT_RELOAD_CONTEXT_KEY, context);
+            registerHotReloadCleanup(receiver.gestureBar::reset);
             registerHotReloadCleanup(() -> {
                 synchronized (StatusBarActionBootstrap.class) {
                     try {
@@ -131,6 +132,8 @@ public class StatusBarActionBootstrap extends BaseHook {
     }
 
     private final class UnifiedReceiver extends BroadcastReceiver {
+        private final GestureBarSystemUI gestureBar = new GestureBarSystemUI();
+
         @Override
         public void onReceive(Context context, Intent intent) {
             String action = intent.getAction();
@@ -139,7 +142,7 @@ public class StatusBarActionBootstrap extends BaseHook {
             }
 
             if (GestureBarSystemUI.ACTION.equals(action)) {
-                if ("com.ss.android.ugc.aweme".equals(getSentFromPackage())) GestureBarSystemUI.reveal(context, intent);
+                if ("com.ss.android.ugc.aweme".equals(getSentFromPackage())) gestureBar.update(context, intent);
             } else if (StatusBarActionBridge.ACTION_CLEAR_MEMORY.equals(action)) {
                 handleClearMemory(context);
             } else if (StatusBarActionBridge.ACTION_OPEN_CONTROL_CENTER.equals(action)) {

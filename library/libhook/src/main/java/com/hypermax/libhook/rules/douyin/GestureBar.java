@@ -11,13 +11,13 @@ import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
+import android.os.Binder;
+import android.os.Bundle;
 import android.os.Looper;
 import android.os.MessageQueue;
 import android.provider.Settings;
-import android.view.MotionEvent;
 import android.view.PixelCopy;
 import android.view.View;
-import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.Window;
@@ -91,22 +91,12 @@ public final class GestureBar extends BaseHook {
             return;
         }
         boolean swipeHome = mode == 2 && PrefsBridge.getBoolean("douyin_single_swipe_home");
-        SwipeHome swipe = swipeHome ? new SwipeHome() : null;
+        if (swipeHome) {
+            process = new Binder();
+            revealMs = PrefsBridge.getInt("douyin_reveal_duration", 410);
+            registerHotReloadCleanup(this::restoreHandle);
+        }
         if (mode == 2) {
-            if (swipe != null) {
-                // Observe the window before Douyin dispatches or consumes the touch.
-                findAndHookMethod("com.android.internal.policy.DecorView", "dispatchTouchEvent", MotionEvent.class, swipe);
-                // Keep the handle hidden until the home transition begins.
-                hookAllMethods("android.view.InsetsController", "show", new IMethodHook() {
-                    @Override public void before(HookParam param) {
-                        if (swipe.window == null || param.getThisObject() != swipe.window
-                                || !(param.getArgs()[0] instanceof Integer types)
-                                || (types & WindowInsets.Type.navigationBars()) == 0) return;
-                        if (types == WindowInsets.Type.navigationBars()) param.setResult(null);
-                        else param.getArgs()[0] = types & ~WindowInsets.Type.navigationBars();
-                    }
-                });
-            }
             hookAllConstructors("com.ss.android.ugc.aweme.im.business.chat.feature.input.panel.SoftInputResizeFuncLayoutView",
                     new IMethodHook() {
                         @Override public void after(HookParam param) {
@@ -117,92 +107,50 @@ public final class GestureBar extends BaseHook {
         findAndHookMethod(Activity.class, "onWindowFocusChanged", boolean.class, new IMethodHook() {
             @Override public void after(HookParam param) {
                 Activity activity = (Activity) param.getThisObject();
-                if (!Boolean.TRUE.equals(param.getArgs()[0])) {
-                    if (swipe != null && swipe.owner.get() == activity) {
-                        swipe.owner.clear();
-                        swipe.reset();
-                    }
+                boolean focused = Boolean.TRUE.equals(param.getArgs()[0]);
+                if (focused) scheduleLogObserver(activity);
+                if (!focused || !usesGestures(activity)) {
+                    if (owner.get() == activity) restoreHandle();
                     return;
                 }
-                scheduleLogObserver(activity);
-                if (usesGestures(activity)) {
-                    Window window = activity.getWindow();
-                    if (swipe != null) {
-                        swipe.owner = new WeakReference<>(activity);
-                        // Keep navigation insets from resizing the feed as the handle is revealed.
-                        View decor = window.getDecorView();
-                        decor.setSystemUiVisibility(decor.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
-                    }
-                    hideBar(window, mode == 2 && !swipeHome, mode == 2);
+                Window window = activity.getWindow();
+                if (!swipeHome) {
+                    hideBar(window, mode == 2, mode == 2);
+                    return;
+                }
+                // Keep the navigation surface active. The launcher must own the entire
+                // gesture, including hold for recents, quick switch and cancellation.
+                View decor = window.getDecorView();
+                decor.setSystemUiVisibility(decor.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+                WindowInsetsController controller = window.getInsetsController();
+                if (controller != null) controller.show(WindowInsets.Type.navigationBars());
+                if (owner.get() != activity) {
+                    owner = new WeakReference<>(activity);
+                    sendHandleState(activity, true);
                 }
             }
         });
     }
 
-    // HyperOS sends the first swipe to the foreground app while the handle is hidden.
-    private static final class SwipeHome implements IMethodHook {
-        private WeakReference<Activity> owner = new WeakReference<>(null);
-        private long downTime = -1;
-        private float startX, startY;
-        private int distance;
-        private WindowInsetsController window;
-        private final int revealMs = PrefsBridge.getInt("douyin_reveal_duration", 410);
+    private WeakReference<Activity> owner = new WeakReference<>(null);
+    private Binder process;
+    private int revealMs;
 
-        private void reset() {
-            window = null;
-            downTime = -1;
-        }
+    private void restoreHandle() {
+        Activity activity = owner.get();
+        if (activity == null) return;
+        owner.clear();
+        sendHandleState(activity, false);
+    }
 
-        @Override public void before(HookParam param) {
-            MotionEvent event = (MotionEvent) param.getArgs()[0];
-            int action = event.getActionMasked();
-            if (action != MotionEvent.ACTION_DOWN) {
-                if (downTime == -1 || action == MotionEvent.ACTION_MOVE || event.getDownTime() != downTime) return;
-                if (action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_POINTER_DOWN) {
-                    reset();
-                    return;
-                }
-                if (action != MotionEvent.ACTION_UP) return;
-            }
-            Activity activity = owner.get();
-            View decor = (View) param.getThisObject();
-            if (activity == null || activity.getWindow().peekDecorView() != decor) return;
-            if (action == MotionEvent.ACTION_DOWN) {
-                reset();
-                WindowInsets insets = decor.getRootWindowInsets();
-                if (insets == null || insets.isVisible(WindowInsets.Type.ime())
-                        || insets.isVisible(WindowInsets.Type.navigationBars())) return;
-                int edge = insets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom;
-                if (edge <= 0 || event.getY() < decor.getHeight() - edge || !usesGestures(activity)) return;
-                window = decor.getWindowInsetsController();
-                downTime = event.getDownTime();
-                startX = event.getX();
-                startY = event.getY();
-                distance = Math.max(edge * 2, ViewConfiguration.get(activity).getScaledTouchSlop() * 4);
-                return;
-            }
-            float up = startY - event.getY();
-            if (up < distance || up < Math.abs(event.getX() - startX) * 1.5f
-                    || event.getEventTime() - event.getDownTime() > ViewConfiguration.getLongPressTimeout()
-                    || !activity.hasWindowFocus()) {
-                reset();
-                return;
-            }
-            // End the app's touch sequence without clicking the tab under the finger.
-            MotionEvent cancel = MotionEvent.obtain(event);
-            cancel.setAction(MotionEvent.ACTION_CANCEL);
-            activity.getWindow().superDispatchTouchEvent(cancel);
-            cancel.recycle();
-            param.setResult(true);
-            reset();
-            // The launcher owns the navigation surface as soon as the home transition starts.
-            Intent reveal = new Intent(GestureBarSystemUI.ACTION).setPackage("com.android.systemui")
-                    .addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY | Intent.FLAG_RECEIVER_FOREGROUND)
-                    .putExtra("duration", revealMs).putExtra("start", android.os.SystemClock.uptimeMillis());
-            activity.sendBroadcast(reveal, null, BroadcastOptions.makeBasic().setShareIdentityEnabled(true).toBundle());
-            activity.startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        }
+    private void sendHandleState(Activity activity, boolean hidden) {
+        Bundle extras = new Bundle();
+        extras.putBinder("owner", process);
+        Intent intent = new Intent(GestureBarSystemUI.ACTION).setPackage("com.android.systemui")
+                .addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY | Intent.FLAG_RECEIVER_FOREGROUND)
+                .putExtras(extras).putExtra("hidden", hidden)
+                .putExtra("duration", revealMs);
+        activity.sendBroadcast(intent, null, BroadcastOptions.makeBasic().setShareIdentityEnabled(true).toBundle());
     }
 
     private static boolean usesGestures(Activity activity) {
