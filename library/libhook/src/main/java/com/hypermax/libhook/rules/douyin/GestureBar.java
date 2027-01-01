@@ -95,6 +95,16 @@ public final class GestureBar extends BaseHook {
             process = new Binder();
             revealMs = PrefsBridge.getInt("douyin_reveal_duration", 410);
             registerHotReloadCleanup(this::restoreHandle);
+            // Douyin reapplies the navigation color when switching tabs or videos.
+            findAndHookMethod("com.android.internal.policy.PhoneWindow", "setNavigationBarColor", int.class,
+                    new IMethodHook() {
+                        @Override public void before(HookParam param) {
+                            Activity activity = owner.get();
+                            if (activity != null && activity.getWindow() == param.getThisObject()) {
+                                param.getArgs()[0] = Color.TRANSPARENT;
+                            }
+                        }
+                    });
         }
         if (mode == 2) {
             hookAllConstructors("com.ss.android.ugc.aweme.im.business.chat.feature.input.panel.SoftInputResizeFuncLayoutView",
@@ -122,6 +132,9 @@ public final class GestureBar extends BaseHook {
                 // gesture, including hold for recents, quick switch and cancellation.
                 View decor = window.getDecorView();
                 decor.setSystemUiVisibility(decor.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+                window.setNavigationBarContrastEnforced(false);
+                window.setNavigationBarDividerColor(Color.TRANSPARENT);
+                window.setNavigationBarColor(Color.TRANSPARENT);
                 WindowInsetsController controller = window.getInsetsController();
                 if (controller != null) controller.show(WindowInsets.Type.navigationBars());
                 if (owner.get() != activity) {
