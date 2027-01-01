@@ -9,7 +9,7 @@ import java.util.Properties
 import java.util.TimeZone
 
 plugins {
-    id("org.jetbrains.kotlin.plugin.compose") version "2.4.10"
+    id("org.jetbrains.kotlin.plugin.compose") version "2.5.0"
     alias(libs.plugins.android.application)
 }
 
