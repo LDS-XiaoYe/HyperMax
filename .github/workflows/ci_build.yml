@@ -258,6 +258,7 @@ jobs:
         env:
           GH_TOKEN: ${{ matrix.flavor == 'original' && github.token || secrets.LSPOSED_REPO_TOKEN }}
           FLAVOR: ${{ matrix.flavor }}
+          MESSAGE: ${{ github.event.head_commit.message }}
           CODE: ${{ needs.sign.outputs.code }}
           VERSION: ${{ needs.sign.outputs.version }}
           BETA: ${{ contains(github.event.head_commit.message, '[beta]') }}
@@ -289,5 +290,8 @@ jobs:
             }
             exit 0
           fi
-          notes="Source: https://github.com/$GITHUB_REPOSITORY/commit/$GITHUB_SHA"
+          notes="$(printf '%s\n' "$MESSAGE" | sed '1d;2{/^$/d;}')"
+          if [[ -z "$notes" ]]; then
+            notes="Source: https://github.com/$GITHUB_REPOSITORY/commit/$GITHUB_SHA"
+          fi
           gh release create "$tag" "$apk" --repo "$repo" --notes "$notes" "${args[@]}"
