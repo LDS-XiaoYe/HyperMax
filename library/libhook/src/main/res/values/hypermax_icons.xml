@@ -1,4 +1,4 @@
 <resources>
-    <item type="drawable" name="ic_hypermax_settings_v130">@drawable/hypermax_icon</item>
+    <item type="id" name="hypermax_settings_entry" />
     <item type="drawable" name="ic_hypermax_settings_v140">@drawable/hypermax_icon</item>
 </resources>

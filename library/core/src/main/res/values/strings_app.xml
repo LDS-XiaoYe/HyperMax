@@ -184,7 +184,7 @@
     <string name="settings_debug_title">Debug mode</string>
     <string name="settings_hide_app_icon">Home screen icon</string>
     <string name="settings_icon">Icon in Settings</string>
-    <string name="settings_icon_desc">Set where the module entry appears in system settings</string>
+    <string name="settings_icon_desc">Choose where HyperMax appears in Settings. Enable the Settings scope and restart the Settings app the first time.</string>
     <string name="settings_icon_disable">Disable</string>
     <string name="settings_icon_top">Top</string>
     <string name="settings_icon_medium">Middle</string>

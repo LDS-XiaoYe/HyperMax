@@ -150,7 +150,7 @@
     <string name="settings_debug_title">调试模式</string>
     <string name="settings_hide_app_icon">桌面图标</string>
     <string name="settings_icon">设置图标</string>
-    <string name="settings_icon_desc">设置模块入口在系统设置中的位置</string>
+    <string name="settings_icon_desc">选择 HyperMax 在系统设置首页的位置。首次使用请勾选「设置」作用域并重启设置应用。</string>
     <string name="settings_icon_disable">禁用</string>
     <string name="settings_icon_top">顶部</string>
     <string name="settings_icon_medium">中部</string>
