@@ -16,15 +16,21 @@
  *
  * Copyright (C) 2023-2026 HyperCeiler Contributions
  */
+// miuix-glass 0.9.5-rc07 exposes custom motion only on its internal popup surface.
+@file:Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
+
 package com.hypermax.glass
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import android.app.Activity
+import android.graphics.drawable.ColorDrawable
+import kotlin.math.roundToInt
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -36,8 +42,6 @@ import androidx.activity.OnBackPressedCallback
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -51,8 +55,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModelStoreOwner
@@ -68,13 +70,22 @@ import fan.appcompat.widget.Spinner
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.glass.GlassDropdownPopup
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.keyframes
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalLayoutDirection
+import top.yukonga.miuix.kmp.glass.GlassDropdownDefaults
+import top.yukonga.miuix.kmp.glass.GlassPopupSizing
+import top.yukonga.miuix.kmp.glass.GlassPopupSurface
+import top.yukonga.miuix.kmp.glass.arcFrame
 import top.yukonga.miuix.kmp.glass.GlassPopup
-import top.yukonga.miuix.kmp.glass.GlassPopupAnchor
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import top.yukonga.miuix.kmp.glass.GlassPopupVisuals
-import top.yukonga.miuix.kmp.glass.glassPopupAnchorValue
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -88,7 +99,6 @@ import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.compose.runtime.key
 import java.util.function.Consumer
 import java.util.function.IntConsumer
-import kotlin.math.roundToInt
 
 /**
  * One miuix 4 glass overlay per activity. The overlay draws the activity window into a
@@ -106,6 +116,8 @@ class GlassPopupHost private constructor(private val activity: Activity) {
 
     private class DropdownPopup(
         val anchor: Rect,
+        val row: View,
+        val valueView: View?,
         val value: Rect,
         val entries: List<String>,
         val selectedIndex: Int,
@@ -158,7 +170,10 @@ class GlassPopupHost private constructor(private val activity: Activity) {
     fun showDropdown(anchor: View, entries: List<String>, selectedIndex: Int,
                      onSelected: IntConsumer): Boolean {
         if (entries.isEmpty() || !canHost(anchor) || !attach()) return false
-        return present(DropdownPopup(windowBounds(anchor), valueBounds(anchor), entries, selectedIndex, onSelected))
+        val value = findView(anchor) { it is Spinner && it.isShown && it.width > 0 && it.height > 0 }
+            ?: anchor.findViewById<View>(android.R.id.summary)?.takeIf { it.isShown }
+        return present(DropdownPopup(windowBounds(anchor), anchor, value, windowBounds(value ?: anchor),
+            entries, selectedIndex, onSelected))
     }
 
     fun showMenu(anchor: View, items: List<GlassMenuItem>): Boolean {
@@ -169,9 +184,13 @@ class GlassPopupHost private constructor(private val activity: Activity) {
     }
 
     private fun present(popup: HostPopup): Boolean {
+        if (popup is DropdownPopup) {
+            popup.show = true
+        } else {
+            // Mount with show=false so GlassPopup can play its enter animation.
+            overlayView.post { if (state.popup === popup) popup.show = true }
+        }
         state.popup = popup
-        // Mount with show=false so GlassPopup can play its enter animation.
-        overlayView.post { if (state.popup === popup) popup.show = true }
         return true
     }
 
@@ -179,7 +198,7 @@ class GlassPopupHost private constructor(private val activity: Activity) {
         val popup = state.popup ?: return
         if (!popup.show) return
         popup.show = false
-        if (popup is SheetPopup || popup is DialogPopup || popup is InputPopup) return
+        if (popup !is MenuPopup) return
         overlayView.postDelayed({
             if (state.popup === popup && !popup.show) state.popup = null
         }, POPUP_EXIT_MS)
@@ -224,7 +243,8 @@ class GlassPopupHost private constructor(private val activity: Activity) {
         val night = isSystemInDarkTheme()
         val backdrop = rememberLayerBackdrop()
         Box(Modifier.fillMaxSize()) {
-            Box(
+            // A dropdown draws over the live row, so its value can fade without a window snapshot.
+            if (popup !is DropdownPopup) Box(
                 Modifier.fillMaxSize()
                     .layerBackdrop(backdrop)
                     .drawBehind {
@@ -273,9 +293,9 @@ class GlassPopupHost private constructor(private val activity: Activity) {
                         }
                     }
                 }
-                is DropdownPopup -> {
+                is DropdownPopup -> key(popup) {
                     if (popup.show) BackHandlerEffect(activity, ::dismiss)
-                    DropdownContent(popup, backdrop, night)
+                    DropdownContent(popup, night)
                 }
                 is MenuPopup -> {
                     if (popup.show) BackHandlerEffect(activity, ::dismiss)
@@ -288,20 +308,86 @@ class GlassPopupHost private constructor(private val activity: Activity) {
     @Composable
     private fun BoxScope.DropdownContent(
         popup: DropdownPopup,
-        backdrop: Backdrop,
         night: Boolean,
     ) {
-        val anchor = remember(popup) { GlassPopupAnchor() }
-        val visuals = popupVisuals(night)
+        val valueView = popup.valueView
+        val originalAlpha = remember { valueView?.alpha ?: 1f }
+        // Start at the first visible OS4 frame; composition and measurement already follow the tap.
+        val motion = remember { Animatable(.12f) }
+        val opacity = remember { Animatable(.25f) }
+        DisposableEffect(valueView) {
+            valueView?.alpha = originalAlpha * (1f - opacity.value)
+            onDispose { valueView?.alpha = originalAlpha }
+        }
+        val highlight = remember { Animatable(.075f) }
+        // Let the preference row clip its own highlight to the card outline.
+        val tint = remember(night) {
+            ColorDrawable(if (night) android.graphics.Color.WHITE else android.graphics.Color.BLACK).apply {
+                setBounds(0, 0, popup.row.width, popup.row.height)
+                alpha = (255 * highlight.value).roundToInt()
+            }
+        }
+        DisposableEffect(tint) {
+            popup.row.overlay.add(tint)
+            onDispose { popup.row.overlay.remove(tint) }
+        }
+        val shown = popup.show
+        LaunchedEffect(shown) {
+            if (shown) {
+                launch {
+                    opacity.animateTo(1f, tween(48, easing = CubicBezierEasing(.2f, .5f, .45f, 1f))) {
+                        valueView?.alpha = originalAlpha * (1f - value)
+                    }
+                }
+                launch {
+                    highlight.animateTo(.075f, keyframes {
+                        durationMillis = 410
+                        .14f at 40
+                        .14f at 160
+                        .10f at 245
+                    }) { tint.alpha = (value * 255).roundToInt() }
+                }
+                motion.animateTo(1f, tween(250, easing = CubicBezierEasing(.2f, .61f, .35f, 1f)))
+            } else {
+                // OS4 fades the panel as it contracts, then restores the row value with the highlight.
+                val exit = tween<Float>(200, easing = CubicBezierEasing(.2f, .12f, .32f, 1f))
+                launch { opacity.animateTo(0f, exit) }
+                launch { motion.animateTo(0f, exit) }
+                val restore = tween<Float>(120, delayMillis = 165)
+                launch {
+                    highlight.animateTo(0f, restore) { tint.alpha = (value * 255).roundToInt() }
+                }
+                Animatable(valueView?.alpha ?: originalAlpha).animateTo(originalAlpha, restore) {
+                    valueView?.alpha = value
+                }
+                if (state.popup === popup) state.popup = null
+            }
+        }
+
+        val sizing = remember { GlassPopupSizing(minWidth = 188.dp) }
+        val direction = LocalLayoutDirection.current
         Box(Modifier.fillMaxSize()) {
-            ValueAnchorProbe(popup.value, anchor)
-            GlassDropdownPopup(
-                show = popup.show,
+            GlassPopupSurface(
                 onDismissRequest = ::dismiss,
-                anchorBounds = popup.anchor,
-                backdrop = backdrop,
-                anchor = anchor,
-                visuals = visuals,
+                backdrop = null,
+                sizing = sizing,
+                visuals = popupVisuals(night),
+                contentPadding = PaddingValues(vertical = 6.dp),
+                panelLayer = { alpha = opacity.value },
+                shadowAlpha = { motion.value },
+                overlay = {},
+                frame = { end, window ->
+                    arcFrame(
+                        popup.anchor, popup.value, end, window, sizing.safeMargin.toPx(),
+                        motion.value, motion.value, GlassDropdownDefaults.CornerRadius,
+                        GlassDropdownDefaults.CornerRadius, direction,
+                    )
+                },
+                contentLayer = { _, _ ->
+                    scaleX = .69f + .31f * motion.value
+                    scaleY = scaleX
+                },
+                interactive = shown,
             ) {
                 popup.entries.forEachIndexed { index, text ->
                     GlassPopupItem(
@@ -355,21 +441,6 @@ class GlassPopupHost private constructor(private val activity: Activity) {
                 )
             }
         }
-    }
-
-    /** Marks where the popup came from so the exit animation lands on the value/trigger. */
-    @Composable
-    private fun ValueAnchorProbe(rect: Rect, anchor: GlassPopupAnchor) {
-        val density = LocalDensity.current
-        Box(
-            Modifier
-                .offset { IntOffset(rect.left.roundToInt(), rect.top.roundToInt()) }
-                .size(
-                    with(density) { rect.width.toDp() },
-                    with(density) { rect.height.toDp() },
-                )
-                .glassPopupAnchorValue(anchor)
-        )
     }
 
     @Composable
@@ -434,19 +505,6 @@ class GlassPopupHost private constructor(private val activity: Activity) {
             (location[0] - origin[0] + view.width).toFloat(),
             (location[1] - origin[1] + view.height).toFloat(),
         )
-    }
-
-    /** The OS4 drop-down row displays its value through the spinner next to the chevron. */
-    private fun valueBounds(anchor: View): Rect {
-        val spinner = findView(anchor) { it is Spinner }
-        if (spinner != null && spinner.isShown && spinner.width > 0 && spinner.height > 0) {
-            return windowBounds(spinner)
-        }
-        val summary = anchor.findViewById<View>(android.R.id.summary)
-        if (summary != null && summary.isShown && summary.width > 0 && summary.height > 0) {
-            return windowBounds(summary)
-        }
-        return windowBounds(anchor)
     }
 
     private fun findView(view: View, predicate: (View) -> Boolean): View? {
