@@ -207,7 +207,7 @@ public final class HomeLayoutNativeEndpointOS4 {
             value.knobEnabled().clone(), value.knobDeltaDp().clone(), value.tweaks().clone(),
             value.title().clone(), titles, value.widgetAllowMove(), value.folder().clone(),
             value.backGesture().clone(), value.folderAutoClose(), value.objectScales().clone(),
-            value.dockShowTitle(), value.recent, value.drawerHideSearch(), value.policies(), value.dockHorizontalDelta(), value.infiniteScroll(), value.titleForceWhite());
+            value.dockShowTitle(), value.recent, value.drawerHideSearch(), value.policies(), value.dockHorizontalDelta(), value.infiniteScroll(), value.titleForceWhite(), value.swipeHeightPx());
     }
 
     private static CombinedSnapshot unavailableCombined(PublishedSnapshot value) {
@@ -723,7 +723,7 @@ public final class HomeLayoutNativeEndpointOS4 {
     public record Snapshot(int acknowledgment, int gridEnabled, int cellX, int cellY,
         int[] knobEnabled, int[] knobDeltaDp, int[] tweaks, int[] title, String[][] customTitles,
         boolean widgetAllowMove, int[] folder, int[] backGesture, boolean folderAutoClose, int[] objectScales,
-        boolean dockShowTitle, int[] recent, boolean drawerHideSearch, long policies, int dockHorizontalDelta, boolean infiniteScroll, boolean titleForceWhite) {
+        boolean dockShowTitle, int[] recent, boolean drawerHideSearch, long policies, int dockHorizontalDelta, boolean infiniteScroll, boolean titleForceWhite, int swipeHeightPx) {
         public Snapshot {
             recent = recent == null ? null : recent.clone();
         }
@@ -736,7 +736,7 @@ public final class HomeLayoutNativeEndpointOS4 {
             return new Snapshot(ACK, 0, 0, 0, new int[knobCount], new int[knobCount],
                 new int[TWEAK_COUNT], new int[]{12, 12, -1, 0}, new String[0][], false,
                 new int[FOLDER_COUNT], new int[]{60, 100}, false, new int[]{0, 100, 0, 100, 0, 100},
-                false, RECENT_DEFAULTS, false, 0L, 0, false, false);
+                false, RECENT_DEFAULTS, false, 0L, 0, false, false, 0);
         }
     }
 
@@ -1047,7 +1047,7 @@ public final class HomeLayoutNativeEndpointOS4 {
                 | ICON_HIGHLIGHT_DISABLE | ICON_HIGHLIGHT_FADE | FADE_MS_MASK)) != 0) return denied("unsupported layout policy bits");
             final Snapshot accepted = new Snapshot(ACK, read.gridEnabled(), read.cellX(), read.cellY(),
             read.knobEnabled(), read.knobDeltaDp(), read.tweaks(), read.title(), read.customTitles(),
-            read.widgetAllowMove(), read.folder().clone(), read.backGesture().clone(), read.folderAutoClose(), read.objectScales().clone(), read.dockShowTitle(), read.recent, read.drawerHideSearch(), read.policies(), read.dockHorizontalDelta(), read.infiniteScroll(), read.titleForceWhite());
+            read.widgetAllowMove(), read.folder().clone(), read.backGesture().clone(), read.folderAutoClose(), read.objectScales().clone(), read.dockShowTitle(), read.recent, read.drawerHideSearch(), read.policies(), read.dockHorizontalDelta(), read.infiniteScroll(), read.titleForceWhite(), read.swipeHeightPx());
             final String summary = describe(accepted);
             if (!summary.equals(lastAccepted)) {
                 lastAccepted = summary;
@@ -1160,7 +1160,8 @@ public final class HomeLayoutNativeEndpointOS4 {
                 | (readBoolean(values, HomeLayoutPrefsSnapshot.SHORTCUT_MENU_KEY, false) ? SHORTCUT_MENU_POLICY : 0L)
                 | (readBoolean(values, HomeLayoutPrefsSnapshot.SHARE_APK_KEY, false) ? SHARE_APK_POLICY : 0L)
                 | (readBoolean(values, HomeLayoutPrefsSnapshot.FREEFORM_SHORTCUT_KEY, false) ? FREEFORM_SHORTCUT_POLICY : 0L),
-            readDockHorizontal(values), readBoolean(values, HomeLayoutPrefsSnapshot.INFINITE_KEY, false), overrideColor && color == -1);
+            readDockHorizontal(values), readBoolean(values, HomeLayoutPrefsSnapshot.INFINITE_KEY, false), overrideColor && color == -1,
+            boundedBack(readInt(values, "home_swipe_up_height", 0), 0, 150, 0));
     }
 
     private static int readDockHorizontal(java.util.Map<String,Object> values) {
@@ -1233,7 +1234,7 @@ public final class HomeLayoutNativeEndpointOS4 {
     public static final int ENDPOINT_DIAGNOSTICS_MAGIC = 0x48434431;
     public static final int ENDPOINT_DIAGNOSTICS_SCHEMA = 1;
     public static final int ENDPOINT_REVISION = 20261128;
-    public static final int ENDPOINT_CAPABILITIES = 2047;
+    public static final int ENDPOINT_CAPABILITIES = 4095;
 
     public static void writeShortcutMenu(Parcel reply, long policies) {
         reply.writeInt(0x4843534d);

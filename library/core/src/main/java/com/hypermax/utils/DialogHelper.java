@@ -209,19 +209,21 @@ public class DialogHelper {
     }
 
     public static void showHomeRestartActions(Activity activity) {
-        showRestartActions(activity, R.string.home_restart_launcher, R.string.home_restart_zygote,
-            () -> showRestartDialog(activity, "com.miui.home"), () -> showRestartZygoteDialog(activity));
+        showRestartActions(activity, new String[]{activity.getString(R.string.home_restart_launcher),
+                activity.getString(R.string.restart_system_ui), activity.getString(R.string.home_restart_zygote)},
+            () -> showRestartDialog(activity, "com.miui.home"),
+            () -> showRestartDialog(activity, "com.android.systemui"),
+            () -> showRestartZygoteDialog(activity));
     }
 
     public static void showDouyinRestartActions(Activity activity) {
-        showRestartActions(activity, R.string.douyin_restart_app, R.string.douyin_restart_system_ui,
+        showRestartActions(activity, new String[]{activity.getString(R.string.douyin_restart_app),
+                activity.getString(R.string.douyin_restart_system_ui)},
             () -> showRestartDialog(activity, activity.getString(R.string.douyin), "com.ss.android.ugc.aweme"),
             () -> showRestartDialog(activity, activity.getString(R.string.system_ui), "com.android.systemui"));
     }
 
-    private static void showRestartActions(Activity activity, int first, int second, Runnable onFirst, Runnable onSecond) {
-        String[] choices = {activity.getString(first), activity.getString(second)};
-        Runnable[] actions = {onFirst, onSecond};
+    private static void showRestartActions(Activity activity, String[] choices, Runnable... actions) {
         if (GlassPopupBridge.showDialog(activity, activity.getString(R.string.hypermax_restart_quick),
             null, choices, false, "", indices -> actions[indices[0]].run())) return;
         new AlertDialog.Builder(activity)

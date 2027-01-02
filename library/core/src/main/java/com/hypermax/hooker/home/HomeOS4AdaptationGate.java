@@ -52,7 +52,7 @@ public final class HomeOS4AdaptationGate {
         "prefs_key_home_gesture_line_long_press", "prefs_key_home_gesture_line_double_click",
         "prefs_key_home_gesture_up_swipe", "prefs_key_home_gesture_down_swipe",
         "prefs_key_home_gesture_up_swipe2", "prefs_key_home_gesture_down_swipe2",
-        "prefs_key_home_navigation_back_area_height", "prefs_key_home_navigation_back_area_width");
+        "prefs_key_home_swipe_up_height", "prefs_key_home_navigation_back_area_height", "prefs_key_home_navigation_back_area_width");
 
     private HomeOS4AdaptationGate() {}
 

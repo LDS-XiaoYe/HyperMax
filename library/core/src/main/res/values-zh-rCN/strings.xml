@@ -99,4 +99,7 @@
     <string name="home_recent_remove_icon_summary">重启桌面后稍等片刻生效</string>
     <string name="home_recent_hide_text_summary">重启桌面后稍等片刻生效</string>
     <string name="restart_device_title">重启设备</string>
+    <string name="restart_system_ui">重启系统界面</string>
+    <string name="home_swipe_up_height">上滑返回桌面热区高度</string>
+    <string name="home_swipe_up_height_desc">从屏幕底边向上计算。0 跟随系统。请勾选系统框架和系统桌面作用域。调整后需重启系统界面和系统桌面。</string>
 </resources>

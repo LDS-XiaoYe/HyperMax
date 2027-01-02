@@ -718,6 +718,12 @@ static bool read_layout_reply(const AParcel *output, Config &result, bool strict
         valid = has_title_color;
         if (valid) candidate.title_force_white = white != 0;
     }
+    if (valid && (endpoint.capabilities & kSwipeHeightCapability)) {
+        int32_t magic = 0, px = 0;
+        valid = read_extension(magic) && magic == 0x48535731
+            && read_extension(px) && px >= 0 && px <= 150;
+        if (valid) candidate.swipe_height_px = px;
+    }
     // Local publications always use this APK's complete payload.
     if(strict&&(count!=HC_LAYOUT_KNOB_COUNT
         ||endpoint_state!=EndpointDiagnosticState::Valid||endpoint.revision!=kEndpointRevision

@@ -52,6 +52,18 @@
             android:title="@string/home_navigation_disable_full_screen_back_gesture" />
 
         <SeekBarPreferenceCompat
+            android:key="prefs_key_home_swipe_up_height"
+            android:title="@string/home_swipe_up_height"
+            android:summary="@string/home_swipe_up_height_desc"
+            app:defaultValue="0"
+            app:defaultValueTitle="@string/array_default"
+            app:format="%s px"
+            app:maxValue="150"
+            app:minValue="0"
+            app:showSeekBarValue="true"
+            app:stepValue="1" />
+
+        <SeekBarPreferenceCompat
             android:key="prefs_key_home_navigation_back_area_height"
             android:title="@string/home_navigation_back_area_height"
             app:defaultValue="60"

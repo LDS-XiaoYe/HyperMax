@@ -117,4 +117,7 @@
     <string name="version_block_update">Update</string>
     <string name="version_block_no_browser">No app can open the project page</string>
     <string name="restart_device_title">Restart device</string>
+    <string name="restart_system_ui">Restart System UI</string>
+    <string name="home_swipe_up_height">Swipe-up home gesture height</string>
+    <string name="home_swipe_up_height_desc">Measured from the bottom edge. Set to 0 for the system default. Enable the System Framework and System Launcher scopes. Restart both System UI and System Launcher after changing the height.</string>
 </resources>

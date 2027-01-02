@@ -274,3 +274,56 @@ hc_native_columns_entry:
     ldr x17, [x17, :lo12:hc_native_columns_original]
     br x17
 .size hc_native_columns_entry, .-hc_native_columns_entry
+
+// Only the home-region conversion reaches this entry. Its original four instructions
+// divide s0 by the density base in w8, truncate to pixels and subtract from height.
+.p2align 2
+.global hc_swipe_height_entry
+.hidden hc_swipe_height_entry
+.type hc_swipe_height_entry, %function
+hc_swipe_height_entry:
+    adrp x17, hc_swipe_screen_px
+    str w28, [x17, :lo12:hc_swipe_screen_px]
+    adrp x17, hc_swipe_height_px
+    add x17, x17, :lo12:hc_swipe_height_px
+    ldar w17, [x17]
+    cbz w17, 1f
+    ucvtf s0, w17
+    fmov s1, w8
+    fmul s0, s0, s1
+1:
+    adrp x17, hc_swipe_height_original
+    ldr x17, [x17, :lo12:hc_swipe_height_original]
+    br x17
+.size hc_swipe_height_entry, .-hc_swipe_height_entry
+
+// Flutter uses logical view coordinates. Scale by the same physical height
+// used by the native rectangle, including after a fold or display rotation.
+// The displaced instructions reload the view and d2, compute d3 and compare local Y.
+.p2align 2
+.global hc_swipe_down_entry
+.hidden hc_swipe_down_entry
+.type hc_swipe_down_entry, %function
+hc_swipe_down_entry:
+    adrp x17, hc_swipe_height_px
+    add x17, x17, :lo12:hc_swipe_height_px
+    ldar w16, [x17]
+    cbz w16, 1f
+    adrp x17, hc_swipe_screen_px
+    ldr w17, [x17, :lo12:hc_swipe_screen_px]
+    cbz w17, 1f
+    ucvtf d3, w17
+    adrp x17, hc_swipe_view_slot
+    ldrsw x17, [x17, :lo12:hc_swipe_view_slot]
+    ldr x1, [x29, x17]
+    adrp x17, hc_swipe_height_field
+    ldrsw x17, [x17, :lo12:hc_swipe_height_field]
+    ldr d2, [x1, x17]
+    ucvtf d0, w16
+    fmul d0, d0, d2
+    fdiv d0, d0, d3
+1:
+    adrp x17, hc_swipe_down_original
+    ldr x17, [x17, :lo12:hc_swipe_down_original]
+    br x17
+.size hc_swipe_down_entry, .-hc_swipe_down_entry

@@ -269,4 +269,86 @@ inline std::optional<Targets> resolve(std::span<const std::byte> bytes) {
     return targets;
 }
 
+// The bottom strip is computed separately from the side-back rectangles and the indicator.
+// Locate its dp-to-px conversion and require the result to be subtracted from screen height.
+inline std::optional<uint64_t> swipe_height_site(const Image &image) {
+    const auto label = unique_literal(image, "update_home_region home_region: ");
+    if (!label) return {};
+    const auto fn = unique_function(image, *label);
+    if (!fn) return {};
+    constexpr std::array<uint32_t, 9> conversion{
+        0x1e2302c0, 0x1e220001, // ucvtf s0,w22; scvtf s1,w0
+        0x52a86408, 0xb9400269, // 160.0f in w8; load current rectangle
+        0x1e210800,             // fmul s0,s0,s1
+        0x1e270101, 0x1e211800, // fmov s1,w8; fdiv s0,s0,s1
+        0x1e380008, 0x4b080396  // fcvtzs w8,s0; sub w22,w28,w8
+    };
+    std::optional<uint64_t> site;
+    for (auto pc = fn->begin; pc + sizeof(conversion) <= fn->end; pc += 4) {
+        size_t i = 0;
+        while (i < conversion.size() && image.word(pc + i * 4) == conversion[i]) ++i;
+        if (i != conversion.size()) continue;
+        if (site) return {};
+        site = pc + sizeof(conversion) - 4 * sizeof(uint32_t);
+    }
+    return site;
+}
+
+struct SwipeRefresh {
+    uint64_t entry;
+    uint64_t runtime_state;
+};
+
+// The no-argument settings observer owns both monitor locks. Require its read of the
+// gesture-line setting and its call through GestureInputMonitor to this exact region.
+inline std::optional<SwipeRefresh> swipe_refresh(const Image &image, uint64_t conversion) {
+    const auto region = image.bounds(conversion);
+    if (!region) return {};
+    constexpr std::string_view key = "hide_gesture_line";
+    std::optional<SwipeRefresh> found;
+    for (const auto &segment : image.segments) {
+        if (segment.type != nhk::elf::kProgramTypeLoad || !(segment.flags & nhk::elf::kFlagExecute)
+            || !nhk::in_image(image.bytes.size(), segment.offset, segment.filesz)) continue;
+        for (uint64_t i = 8; i + 4 <= segment.filesz; i += 4) {
+            const auto *p = image.bytes.data() + segment.offset + i;
+            if (nhk::load_le32(p) != 0x52800222) continue; // mov w2, #17
+            const auto pc = segment.vaddr + i;
+            const std::array pair{nhk::load_le32(p - 8), nhk::load_le32(p - 4)};
+            const auto literal = nhk::arm64::decode_address_pair(pair, 0, pc - 8);
+            if (!literal || (pair[1] & 31) != 1) continue;
+            const auto offset = image.file_offset(*literal, key.size());
+            if (!offset || std::memcmp(image.bytes.data() + *offset, key.data(), key.size())) continue;
+            const auto fn = image.bounds(pc);
+            if (!fn || fn->end - fn->begin > 1024) continue;
+            // No incoming arguments consumed before the runtime check.
+            constexpr std::array<uint32_t, 4> frame{0xa9bd7bfd,0xf9000bf5,0xa9024ff4,0x910003fd};
+            auto start = fn->begin;
+            for (auto word : frame) {
+                if (image.word(start) != word) break;
+                start += 4;
+            }
+            if (start != fn->begin + sizeof(frame) || image.word(start + 8) != 0x88dffd08
+                || (image.word(start + 12).value_or(0) & 0xff00001f) != 0x35000008) continue;
+            const std::array state_pair{image.word(start).value_or(0), image.word(start+4).value_or(0)};
+            const auto state = nhk::arm64::decode_address_pair(state_pair, 0, start);
+            if (!state || (state_pair[1] & 31) != 8) continue;
+            for (auto at = pc; at + 4 <= fn->end; at += 4) {
+                if (image.word(at-4) != 0x1a9f07e2 || image.word(at-16) != 0x2a1303e1) continue;
+                const auto call = nhk::arm64::branch_target(at, image.word(at).value_or(0), true);
+                if (!call) continue;
+                const auto monitor = image.bounds(*call);
+                if (!monitor || monitor->begin != *call || monitor->end - *call > 512) continue;
+                for (auto j = *call + 12; j + 4 <= monitor->end; j += 4) {
+                    if (image.word(j-12) != 0x2a1403e1 || image.word(j-8) != 0x2a1303e2
+                        || image.word(j-4) != 0x2a1f03e3
+                        || nhk::arm64::branch_target(j, image.word(j).value_or(0), true) != region->begin) continue;
+                    if (found) return {};
+                    found = SwipeRefresh{fn->begin, *state};
+                }
+            }
+        }
+    }
+    return found;
+}
+
 } // namespace home_layout::elf_targets

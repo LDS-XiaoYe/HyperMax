@@ -23,6 +23,7 @@
 namespace home_layout {
 
 constexpr int32_t kTitleColorCapability = 1024;
+constexpr int32_t kSwipeHeightCapability = 2048;
 constexpr int32_t kTitleColorMagic = 0x48435443; // HCTC
 
 /* One knob's requested state, in logical pixels (dp) - the launcher's own unit. */
@@ -99,6 +100,7 @@ struct Config {
     int title_drawer_sp = 12;
     int title_color = -1;
     bool title_force_white = false;
+    int32_t swipe_height_px = 0;
     bool title_hide_new_install = false;
     bool dock_show_title = false;
     bool drawer_hide_search = false;

@@ -7,6 +7,7 @@
             android:showAsAction="always">
             <menu>
                 <item android:id="@id/quick_restart" android:title="@string/home_restart_launcher" />
+                <item android:id="@+id/home_restart_system_ui" android:title="@string/restart_system_ui" />
                 <item android:id="@+id/home_restart_zygote" android:title="@string/home_restart_zygote" />
             </menu>
         </item>

@@ -129,4 +129,28 @@ public:
 private:
     std::vector<Function> functions_;
 };
+
+// GestureModeAppWidget._acceptMissedDown compares local Y with view height
+// minus the strip, then reuses the original strip for the optional side check.
+// Only replace the vertical comparison, after the original height was saved.
+inline std::optional<uint32_t> swipe_down_site(const Code& code) {
+    using namespace home_dynamic;
+    std::optional<uint32_t> result;
+    for (const auto& fn : code.functions()) {
+        const auto& b = fn.words;
+        for (size_t i = 5; i + 8 < b.size(); ++i) {
+            if (b[i+2] != 0x1e603843 || b[i+3] != 0x1e632020 // fsub d3,d2,d0; fcmp d1,d3
+                || !stx(b[i-5],29,0) || (b[i-4] >> 26) != 0x25
+                || !ldx(b[i-3],29,0) || !std_(b[i-2],29,0) || !ldd(b[i-1],0,1)
+                || !ldx(b[i],29,1) || !frame_slot(b,imm9(b[i])) || imm9(b[i]) != imm9(b[i-5])
+                || !ldd(b[i+1],1,2) || !field(imm9(b[i+1])) || imm9(b[i+1]) != imm9(b[i-1])
+                || b[i+4] != 0x910082d0 || b[i+5] != 0x9100c2d1
+                || b[i+6] != 0x9a91a202 || !stx(b[i+7],29,2)
+                || (b[i+8] & 0xfff8001f) != 0x36200002) continue;
+            if (result) return {};
+            result = fn.va + uint32_t(i * 4);
+        }
+    }
+    return result;
+}
 } // namespace home_layout::features

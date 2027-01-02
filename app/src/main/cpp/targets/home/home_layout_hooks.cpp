@@ -198,6 +198,13 @@ void* hc_dock_title_model_original[2]{};
 uint32_t hc_dock_title_model_enabled=0;
 uint64_t hc_dock_title_model_hits[2]{},hc_dock_title_model_hotseat_hits[2]{};
 
+void hc_swipe_height_entry();
+void *hc_swipe_height_original = nullptr;
+uint32_t hc_swipe_height_px = 0;
+uint32_t hc_swipe_screen_px = 0;
+int32_t hc_swipe_view_slot = 0, hc_swipe_height_field = 0;
+void hc_swipe_down_entry();
+void *hc_swipe_down_original = nullptr;
 void hc_native_columns_entry();
 void *hc_native_columns_original = nullptr;
 uint32_t hc_native_columns_request = 0;
@@ -807,6 +814,13 @@ std::atomic_uint64_t g_back_generation{1};
 std::atomic_uint64_t g_back_stock_generation{0};
 std::atomic_flag g_back_stock_writer=ATOMIC_FLAG_INIT;
 home_layout::BindingRetry g_back_discovery_retry;
+std::atomic_uint32_t g_swipe_height{0};
+std::array<Slot, 1> g_swipe_slots{};
+Slot g_swipe_refresh{};
+uintptr_t g_swipe_runtime_state{};
+home_layout::BindingRetry g_swipe_retry;
+std::array<Slot, 1> g_swipe_down_slots{};
+home_layout::BindingRetry g_swipe_down_retry;
 home_layout::BindingRetry g_back_install_retry;
 std::atomic_bool g_back_library_notified{false};
 struct BackWindowApplication {
@@ -917,6 +931,7 @@ void sync_title_config(const home_layout::Config &config) {
     if(scales_changed)__android_log_print(ANDROID_LOG_INFO,kTag,
         "render scales icon=%.4f small_folder=%.2f big_folder=%.2f widget=%.2f",
         icon_scale,config.object_scales[0].factor(),config.object_scales[1].factor(),config.object_scales[2].factor());
+    g_swipe_height.store(config.swipe_height_px, std::memory_order_release);
     g_back_gesture_config.store(static_cast<uint32_t>(config.back_gesture.height)
         | (static_cast<uint32_t>(config.back_gesture.width) << 16), std::memory_order_release);
     const auto previous = std::atomic_load_explicit(&g_title_names, std::memory_order_acquire);
@@ -1588,6 +1603,7 @@ struct DartLibrary {
 
 std::optional<DartLibrary> g_dart;
 struct RuntimeFeatures {
+    std::optional<uint32_t> swipe_down;
     home_layout::features::IconBloom bloom;
     std::optional<home_layout::features::CapacityFeature> capacity;
     std::optional<home_layout::features::FolderClosedSize> closed_size;
@@ -1991,6 +2007,7 @@ bool ensure_runtime_features() {
         found.folder_row=home_layout::features::layout_scalar_feature(*code,grid_config,false);
     }
     found.ratio=home_layout::features::animation_ratio_feature(*code);
+    found.swipe_down = home_layout::features::swipe_down_site(*code);
     found.magic=home_layout::features::animation_magic_feature(*code);
     found.bloom=g_runtime_features.bloom.enabled ? g_runtime_features.bloom
                                                  : home_layout::features::icon_bloom(*code);
@@ -2512,7 +2529,81 @@ void maintain_back_regions(uint64_t now, bool verify_mapping = false) {
     }
 }
 
+// Use the existing launcher worker and mapping checks, independently of side-back settings.
+void service_swipe_height(uint64_t now) {
+    const auto px = g_swipe_height.load(std::memory_order_acquire);
+    if (!px && !__atomic_load_n(&hc_swipe_height_px, __ATOMIC_RELAXED)) return;
+    if (nhk::home_safe_mode::decision().blocked) {
+        __atomic_store_n(&hc_swipe_height_px, 0u, __ATOMIC_RELEASE);
+        return;
+    }
+    auto &slot = g_swipe_slots.front();
+    if (!nhk::slot_ready(slot)) {
+        if (!g_swipe_retry.due(now) || nhk::slot_has_pending(slot)) return;
+        if (!slot.address) {
+            std::ifstream maps("/proc/self/maps");
+            const auto all = nhk::parse_file_mappings(maps);
+            const auto path = launcher_apk(all);
+            if (!path) return;
+            const auto lib = open_library(*path, "libapp_launcher.so", all);
+            if (!lib) return;
+            const auto image = home_layout::elf_targets::parse(lib->bytes);
+            if (!image) return;
+            const auto site = home_layout::elf_targets::swipe_height_site(*image);
+            if (!site || !bind_target(*lib, *site, slot.address, slot.source, slot.original_words)) {
+                __android_log_print(ANDROID_LOG_WARN, kTag, "home swipe geometry not recognized");
+                return;
+            }
+            const auto refresh = home_layout::elf_targets::swipe_refresh(*image, *site);
+            if (refresh && bind_target(*lib, refresh->entry, g_swipe_refresh.address,
+                    g_swipe_refresh.source, g_swipe_refresh.original_words)) {
+                g_swipe_runtime_state = lib->at(refresh->runtime_state).value_or(0);
+            }
+            slot.replacement = reinterpret_cast<void *>(hc_swipe_height_entry);
+            slot.original = &hc_swipe_height_original;
+        }
+        auto host = slot_host();
+        host.read_slot = stable_back_read;
+        constexpr std::array<size_t, 1> order{0};
+        if (!nhk::ensure_slots_live(g_swipe_slots, host, order)) return;
+    }
+    if (px != g_swipe_height.load()) return;
+    if (__atomic_load_n(&hc_swipe_height_px, __ATOMIC_RELAXED) != px) {
+        __atomic_store_n(&hc_swipe_height_px, px, __ATOMIC_RELEASE);
+        __android_log_print(ANDROID_LOG_INFO, kTag, "home swipe strip height=%u px", px);
+        // Already-created monitors cached the stock rectangle before Binder was ready.
+        // Run the OEM observer once per change, never from the gesture or loader hook.
+        Words live{};
+        uint32_t state = 0;
+        if (g_swipe_runtime_state && stable_back_read(g_swipe_refresh, live)
+            && live == g_swipe_refresh.original_words
+            && nhk::safe_read(g_swipe_runtime_state, std::as_writable_bytes(std::span(&state, 1)))
+            && state == 0) {
+            reinterpret_cast<void (*)()>(g_swipe_refresh.address)();
+        }
+    }
+
+    // Only the Flutter fallback for DOWNs outside the stock widget needs the
+    // expanded hit area. Keep the system widget size and all drag rules intact.
+    auto &down = g_swipe_down_slots.front();
+    if (!px || nhk::slot_ready(down) || !g_dart || !g_swipe_down_retry.due(now)
+        || nhk::slot_has_pending(down) || !ensure_runtime_features()) return;
+    if (!down.address) {
+        const auto va = g_runtime_features.swipe_down;
+        if (!va || !bind_dart_target(*va, down.address, down.source, down.original_words)) return;
+        hc_swipe_view_slot = home_dynamic::imm9(down.original_words[0]);
+        hc_swipe_height_field = home_dynamic::imm9(down.original_words[1]);
+        down.replacement = reinterpret_cast<void *>(hc_swipe_down_entry);
+        down.original = &hc_swipe_down_original;
+    }
+    auto host = slot_host();
+    constexpr std::array<size_t, 1> order{0};
+    if (nhk::ensure_slots_live(g_swipe_down_slots, host, order))
+        __android_log_print(ANDROID_LOG_INFO, kTag, "Flutter swipe DOWN height linked to native strip");
+}
+
 void discover_back_regions(uint64_t now) {
+    service_swipe_height(now);
     if (g_back_library_notified.exchange(false, std::memory_order_acq_rel))
         g_back_discovery_retry.reset();
     if (g_back_regions_ready.load(std::memory_order_acquire)
@@ -6277,9 +6368,10 @@ void *worker(void *) {
     for (int attempt = 0; attempt < 20; ++attempt) {
 #ifndef HYPERMAX_HYOS_BACKEND
         // A direct preference publish can be ready before the layout Binder.
-        if (g_live_back_config.load(std::memory_order_acquire) != 0
+        const bool need_back = g_live_back_config.load(std::memory_order_acquire) != 0
             && back_gesture_config() != kStockBackConfig
-            && !g_back_regions_ready.load(std::memory_order_acquire)
+            && !g_back_regions_ready.load(std::memory_order_acquire);
+        if ((need_back || g_swipe_height.load() != 0)
             && !g_loader_priming.test_and_set(std::memory_order_acquire)) {
             service_back_regions();
             g_loader_priming.clear(std::memory_order_release);
@@ -6303,6 +6395,7 @@ void *worker(void *) {
         if(!config.dock_show_title)(void)sync_dock_titles(false);
     }
     if (!queried && !kDockEditPolicy && back_gesture_config() == kStockBackConfig
+        && !g_swipe_height.load()
         && g_dock_title_requested.load(std::memory_order_acquire) != 1
         && g_title_desktop_sp.load(std::memory_order_acquire) == 12
         && g_title_drawer_sp.load(std::memory_order_acquire) == 12
@@ -6398,6 +6491,7 @@ void *worker(void *) {
         || config.tweaks.animation_open_enabled || config.tweaks.animation_recents_enabled
         || config.tweaks.hotseat_unlimited || config.widget_allow_move || config.folder_auto_close || config.dock_show_title
         || back_gesture_config() != kStockBackConfig
+        || g_swipe_height.load() != 0
         || config.back_gesture.height != 60 || config.back_gesture.width != 100
         || config.folder.full_width || config.folder.title_center
         || nhk::source_words_owned(g_dock_title_words);
@@ -8384,6 +8478,21 @@ bool adopt_layout_state() {
         hc_dock_edit_original=nullptr; hc_dock_edit_controller_field=hc_dock_edit_value_field=0;
     }
     invalidate_back_regions();
+    g_swipe_height.store(0);
+    __atomic_store_n(&hc_swipe_height_px, 0u, __ATOMIC_RELEASE);
+    g_swipe_retry.reset();
+    g_swipe_down_retry.reset();
+    __atomic_store_n(&hc_swipe_screen_px, 0u, __ATOMIC_RELEASE);
+    if (!g_swipe_down_slots[0].backend_owned && !nhk::slot_has_pending(g_swipe_down_slots[0])) {
+        g_swipe_down_slots = {};
+        hc_swipe_down_original = nullptr;
+    }
+    if (!g_swipe_slots[0].backend_owned && !nhk::slot_has_pending(g_swipe_slots[0])) {
+        g_swipe_slots = {};
+        g_swipe_refresh = {};
+        g_swipe_runtime_state = 0;
+        hc_swipe_height_original = nullptr;
+    }
     g_back_window_observed.store(false, std::memory_order_relaxed);
     g_back_window_reported = false;
     g_back_cleanup_reported = false;

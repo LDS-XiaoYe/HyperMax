@@ -71,6 +71,8 @@ public final class HomeLayoutWire {
         HomeLayoutNativeEndpointOS4.writeShortcutActions(reply, policies);
         reply.writeInt(0x48435443); // HCTC: distinguish forced white from the legacy default.
         reply.writeInt(value.titleForceWhite() ? 1 : 0);
+        reply.writeInt(0x48535731); // HSW1: bottom swipe start height in pixels.
+        reply.writeInt(value.swipeHeightPx());
         String medium=java.util.Arrays.toString(scales);
         if(!medium.equals(lastMediumDiagnostic)) {
             lastMediumDiagnostic=medium;android.util.Log.i("HyperMax.HomeConfig","wire scales="+medium);

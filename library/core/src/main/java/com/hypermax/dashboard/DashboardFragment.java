@@ -183,6 +183,12 @@ public class DashboardFragment extends SettingsPreferenceFragment {
                     if (activity != null) DialogHelper.showHomeRestartActions(activity);
                     return true;
                 }
+                if (item.getItemId() == R.id.home_restart_system_ui
+                    && "com.miui.home".equals(mQuickRestartPackageName)) {
+                    Activity activity = getActivity();
+                    if (activity != null) DialogHelper.showRestartDialog(activity, "com.android.systemui");
+                    return true;
+                }
                 if (item.getItemId() == R.id.home_restart_zygote
                     && "com.miui.home".equals(mQuickRestartPackageName)) {
                     Activity activity = getActivity();

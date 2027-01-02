@@ -57,6 +57,7 @@ public final class HomeLayoutPrefsSnapshot {
         {"integer", "home_gesture_down_swipe2_action"},
         {"integer", "home_navigation_back_area_height"},
         {"integer", "home_navigation_back_area_width"},
+        {"integer", "home_swipe_up_height"},
         {"boolean", "home_layout_unlock_grids_new"},
         {"integer", "home_layout_unlock_grids_cell_x"},
         {"integer", "home_layout_unlock_grids_cell_y"},
