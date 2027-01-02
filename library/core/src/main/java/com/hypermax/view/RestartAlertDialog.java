@@ -18,66 +18,31 @@
  */
 package com.hypermax.view;
 
-import static com.hypermax.common.utils.ShellUtils.checkRootPermission;
-
 import android.content.Context;
-import android.content.res.Resources;
 
 import com.hypermax.core.R;
-import com.hypermax.libhook.utils.hookapi.tool.AppsTool;
-import com.hypermax.utils.DialogHelper;
 
 import java.util.Arrays;
-import java.util.List;
+import java.util.function.Consumer;
 
 import fan.appcompat.app.AlertDialog;
 
 public class RestartAlertDialog extends AlertDialog {
-
-    private List<String> mAppNameList;
-    private List<String> mAppPackageNameList;
-
-    public RestartAlertDialog(Context context) {
+    public RestartAlertDialog(Context context, String[] names, Consumer<int[]> restart) {
         super(context);
         setTitle(R.string.hypermax_restart_quick);
-        setView(createMultipleChoiceView(context));
-    }
-
-    private MultipleChoiceView createMultipleChoiceView(Context context) {
-        Resources mRes = context.getResources();
         MultipleChoiceView view = new MultipleChoiceView(context);
-        mAppNameList = Arrays.asList(mRes.getStringArray(R.array.restart_apps_name_hyperos));
-        mAppPackageNameList = Arrays.asList(mRes.getStringArray(R.array.restart_apps_packagename));
-        view.setData(mAppNameList, null);
+        view.setData(Arrays.asList(names), null);
         view.deselectAll();
-        view.setOnCheckedListener(sparseBooleanArray -> {
+        view.setOnCheckedListener(checked -> {
             dismiss();
-            int size = sparseBooleanArray.size();
-            if (checkRootPermission() != 0) {
-                DialogHelper.showAlertDialog(context, false, true);
-                return;
+            int[] indices = new int[checked.size()];
+            int count = 0;
+            for (int i = 0; i < checked.size(); i++) {
+                if (checked.valueAt(i)) indices[count++] = checked.keyAt(i);
             }
-            for (int i = 0; i < size; i++) {
-                if (sparseBooleanArray.get(i)) {
-                    // ShellUtils.execCommand("pkill -l 9 -f " + mAppPackageNameList.get(i), true, false);
-                    // String test = "XX";
-                    String packageGet = mAppPackageNameList.get(i);
-                    AppsTool.killApps(packageGet);
-                }
-            }
+            restart.accept(Arrays.copyOf(indices, count));
         });
-        return view;
+        setView(view);
     }
-
-    /*public void restartApp(Context context, String packageName) {
-        Intent intent = new Intent(GlobalActions.ACTION_PREFIX + "RestartApps");
-        intent.putExtra("packageName", packageName);
-        context.sendBroadcast(intent);
-    }
-
-    public void restartSystemUI(Context context) {
-        Intent intent = new Intent(GlobalActions.ACTION_PREFIX + "RestartSystemUI");
-        intent.setPackage("com.android.systemui");
-        context.sendBroadcast(intent);
-    }*/
 }

@@ -29,6 +29,8 @@ import android.content.DialogInterface;
 import android.view.View;
 import android.widget.EditText;
 
+import java.util.LinkedHashMap;
+import java.util.Set;
 import java.util.function.Consumer;
 
 import com.hypermax.common.utils.GlassPopupBridge;
@@ -182,17 +184,40 @@ public class DialogHelper {
                 .show();
     }
 
+    // Only restart supported app processes. The framework has its own restart flow.
+    static LinkedHashMap<String, String> restartTargets(Context context, Set<String> scope) {
+        var apps = new LinkedHashMap<String, String>();
+        apps.put("com.android.systemui", context.getString(R.string.system_ui));
+        apps.put("com.miui.home", context.getString(R.string.mihome));
+        apps.put("com.android.settings", context.getString(R.string.system_settings));
+        apps.put("com.miui.personalassistant", context.getString(R.string.personal_assistant));
+        apps.put("com.android.camera", context.getString(R.string.palette_camera));
+        apps.put("com.miui.mediaeditor", context.getString(R.string.palette_editor));
+        apps.put("com.ss.android.ugc.aweme", context.getString(R.string.douyin));
+        if (scope != null) apps.keySet().retainAll(scope);
+        apps.keySet().retainAll(ScopeManager.filterInstalledScopePackages(context, apps.keySet()));
+        return apps;
+    }
+
     public static void showRestartDialog(Context context) {
-        String[] names = context.getResources().getStringArray(R.array.restart_apps_name_hyperos);
-        String[] packages = context.getResources().getStringArray(R.array.restart_apps_packagename);
-        if (names.length == packages.length && GlassPopupBridge.showDialog(context,
-            context.getString(R.string.hypermax_restart_quick), null, names, true,
-            context.getString(R.string.soft_reboot), indices -> {
-                String[] targets = new String[indices.length];
-                for (int i = 0; i < indices.length; i++) targets[i] = packages[indices[i]];
-                doRestart(context, targets, false);
-            })) return;
-        new RestartAlertDialog(context).show();
+        var apps = restartTargets(context, ScopeManager.peekNormalizedScopeSync());
+        if (apps.isEmpty()) {
+            android.widget.Toast.makeText(context, R.string.settings_hot_reload_no_scoped_apps,
+                android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String[] names = apps.values().toArray(new String[0]);
+        String[] packages = apps.keySet().toArray(new String[0]);
+        Consumer<int[]> restart = indices -> {
+            if (indices.length == 0) return;
+            String[] targets = new String[indices.length];
+            for (int i = 0; i < indices.length; i++) targets[i] = packages[indices[i]];
+            doRestart(context, targets, false);
+        };
+        if (!GlassPopupBridge.showDialog(context, context.getString(R.string.hypermax_restart_quick),
+            null, names, true, context.getString(R.string.soft_reboot), restart)) {
+            new RestartAlertDialog(context, names, restart).show();
+        }
     }
 
     public static void showRestartDialog(Context context, String packageName) {
